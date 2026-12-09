@@ -1,0 +1,53 @@
+name: 線路のデータの誤り
+description: 繋がっているはずの線路が切れている、繋がっていないはずが繋がっている、軌間や電化が違う
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        線路の形・軌間・電化などが OpenStreetMap で間違っているときは、OSM で直すのがいちばん早い（次のデータのビルドで地図に入る）。
+        OSM で直せない誤りは、ここに書くと `data/overrides.yaml` で補正する。補正には、読む人が開ける出典が要る。
+  - type: dropdown
+    id: kind
+    attributes:
+      label: 何が違うか
+      options:
+        - 繋がっているはずの線路が切れている
+        - 繋がっていないはずの線路が繋がっている
+        - 軌間・電化・種別などの属性が違う
+        - 線路が足りない・余計にある
+        - その他
+    validations:
+      required: true
+  - type: input
+    id: place
+    attributes:
+      label: 場所
+      description: 駅名・路線名・地名など
+      placeholder: 青函トンネル 新中小国信号場
+    validations:
+      required: true
+  - type: input
+    id: osm
+    attributes:
+      label: OSM の way ID か URL
+      description: 地図で線路を押すと出る路線名や、openstreetmap.org の way の URL
+      placeholder: https://www.openstreetmap.org/way/123456789
+  - type: textarea
+    id: details
+    attributes:
+      label: 正しくはどうなっているか
+    validations:
+      required: true
+  - type: textarea
+    id: source
+    attributes:
+      label: 根拠の出典
+      description: 事業者の発表・配線略図.net のページなど、読む人が開ける URL
+    validations:
+      required: true
+  - type: input
+    id: url
+    attributes:
+      label: そのときの railnet の URL
+      placeholder: https://railnet.takuk.me/#rules=per-01110-any-0

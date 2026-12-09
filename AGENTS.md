@@ -1,91 +1,88 @@
-# Agent instructions
+# エージェント向けの決まり
 
-Standing rules for any agent working in this repository. Rules live here only; the
-repository has no other agent instruction file.
+この repo で作業するエージェントが毎回守る決まり。決まりはこのファイルだけに書き、ほかに
+エージェント向けの指示ファイルは置かない。
 
-## Language and references
+## 言葉と書き方
 
-- Write everything in this repository in English: code comments, configuration
-  comments, documentation, commit messages, PR and issue text, and review comments.
-  Japanese stays only where it is data whose exact wording matters, such as an OSM
-  `name` tag, a line name shown in the web UI or a fixture value. Agents talk with the
-  owner in Japanese outside the repository (chat and threads).
-- Rules, docs and issues say "an agent" and never name the agent product that does a
-  piece of work, because the tools in use change.
-- Show the concrete thing (an OSM way ID, a file, a field of the graph format or a code
-  excerpt) instead of coining a term for it. Secret values and private inputs are never
-  shown.
-- Write every PR, issue, commit, workflow run and URL as a Markdown link, never a bare
-  `#123`, SHA or URL. Use short SHAs.
-- Give times in UTC with Japan time in parentheses, for example
-  `09:20 UTC (18:20 JST)`.
+- この repo の文書（README・`docs/`・このファイル・`.github/` のテンプレート）、コミット
+  メッセージ、PR・issue・レビューのコメントは日本語で書く（オーナー 2026-12-09 20:39 UTC
+  （12-10 05:39 JST）「Repoは日本語でいいです」。それまでは英語だった）。
+- コードの識別子は英語。コードとその設定ファイルのコメントは、そのファイルの今のコメントと
+  同じ言葉で書く（今はどれも英語）。
+- `docs/` のうち英語のまま残っているファイルは、まとめて日本語に直すまで、ファイルの中で
+  言葉を混ぜないように英語で書き足す
+  （[issue #29](https://github.com/risu729/railnet/issues/29)）。
+- 決まり・文書・issue では、作業したエージェントの製品名を書かず「エージェント」と書く。
+  使う道具は変わるため。
+- 言葉を新しく作らず、具体的なもの（OSM の way ID・ファイル・グラフ形式のフィールド・
+  コードの抜粋）を示す。秘密の値と非公開の入力は示さない。
+- PR・issue・コミット・ワークフローの実行・URL は Markdown のリンクで書き、裸の `#123`・
+  SHA・URL にしない。SHA は短い形で書く。
+- 時刻は UTC で書き、日本時間を括弧で添える。例：`09:20 UTC（18:20 JST）`。
 
-## Decisions live in the repository
+## 決めたことは repo に残す
 
-- Read [docs/README.md](docs/README.md) and the owning document before changing code,
-  data or configuration. [docs/connectivity.md](docs/connectivity.md) is the contract
-  between the pipeline and the web app; change both sides and the document together.
-- Record every design decision the owner makes in the repository: larger ones in an
-  ADR under `docs/adr/` (status, date, context, options considered, decision,
-  consequences, verification), others in the owning `docs/` page with the date and
-  time. Land the record with the implementation or as its own docs PR. A decision that
-  exists only in a chat, thread or agent memory is not recorded.
-- Earlier decisions and owner instructions are not authoritative by themselves. Judge
-  them on merit against the code and current evidence, and propose a better design to
-  the owner when one exists.
-- While a design is under discussion with the owner, write no ADR, code or PR for it
-  until the owner approves.
-- Keep only the current design in the file tree. Remove superseded designs and their
-  files instead of archiving them in place; Git history keeps them.
-- Keep current behavior, proposed work and dated evidence distinct. Passing local
-  checks, a Git push, a workflow run and a deployment are distinct outcomes.
+- コード・データ・設定を変える前に [docs/README.md](docs/README.md)
+  と、その部分を受け持つ 文書を読む。[docs/connectivity.md](docs/connectivity.md)
+  はパイプラインと Web アプリの 間の約束なので、両側とこの文書を一緒に変える。
+- オーナーが決めた設計はすべて repo に記録する。大きいものは `docs/adr/` の ADR（状態・
+  日付・背景・比べた案・決めたこと・結果・確かめ方）、ほかは受け持つ `docs/`
+  の文書に日時と 一緒に書く。記録は実装と同じ PR か、文書だけの PR
+  で入れる。チャット・スレッド・
+  エージェントの記憶にしかない決定は、記録されていないものとして扱う。
+- 前の決定やオーナーの指示も、それだけで正しいとはしない。コードと今の根拠に照らして判断し、
+  もっと良い設計があればオーナーに提案する。
+- オーナーと設計を話し合っている間は、承認されるまでその設計の ADR・コード・PR
+  を書かない。
+- ファイルツリーには今の設計だけを置く。古くなった設計とそのファイルは、その場に残さず
+  消す。Git の履歴に残る。
+- 今の動き・これからの作業・日付つきの根拠を区別して書く。手元のチェックが通ったこと・
+  Git の push・ワークフローの実行・デプロイは、それぞれ別の結果として書く。
 
-## Data and licensing
+## データとライセンス
 
-- Never commit OpenStreetMap extracts (`*.osm.pbf`), replication state or diffs, or
-  generated output (`dist/`: tiles, `graph.bin`, `graph.meta.json`, `latest.json`).
-  Only the small synthetic fixtures under `tests/fixtures/` are committed.
-- Every entry in `data/overrides.yaml` carries a `source:` URL to evidence a reader can
-  open (an operator press release, a 配線略図.net page and the like). An entry without
-  one is not merged.
-- The code is MIT ([LICENSE](LICENSE)). The generated tiles and graph are a database
-  derived from OpenStreetMap and are published under the ODbL, as is
-  `data/overrides.yaml`, which is merged into them. Every map view shows
-  "© OpenStreetMap contributors". Do not copy content from sources whose licence
-  does not allow it ([data](docs/data.md)).
-- CI never downloads the Japan extract (about 2 GB). PR checks run the pipeline on the
-  synthetic fixtures only; only the scheduled data build downloads OSM data, and it
-  follows Geofabrik's guidance on responsible downloads ([data](docs/data.md)).
+- OpenStreetMap の抽出ファイル（`*.osm.pbf`）・レプリケーションの状態や差分・生成物
+  （`dist/` の tiles・`graph.bin`・`graph.meta.json`・`latest.json`）はコミットしない。
+  コミットするのは `tests/fixtures/` の小さな合成フィクスチャだけ。
+- `data/overrides.yaml` のどの項目にも、読む人が開ける根拠（事業者の発表・配線略図.net
+  の ページなど）の `source:` URL を付ける。付いていない項目はマージしない。
+- コードは MIT（[LICENSE](LICENSE)）。生成したタイルとグラフは OpenStreetMap から作った
+  データベースで ODbL で公開し、そこに混ぜる `data/overrides.yaml` も
+  ODbL。地図の画面には 必ず「© OpenStreetMap
+  contributors」を出す。ライセンスが許さない出典の中身は写さない
+  （[データ](docs/data.md)）。
+- CI は日本全体の抽出ファイル（約 2 GB）を落とさない。PR
+  のチェックは合成フィクスチャだけで パイプラインを動かし、OSM
+  のデータを落とすのは定期のデータビルドだけで、そのときは Geofabrik
+  の節度ある取得の案内に従う（[データ](docs/data.md)）。
 
-## Remote changes
+## repo の外を変えるとき
 
-- A request to prepare or review a change does not authorize applying it. Obtain the
-  owner's approval before new spending, deletion or replacement, any deployment
-  setup, and any credential or permission expansion, in Cloudflare or GitHub
-  (repository settings, secrets, rulesets).
-- Never commit credentials, API tokens or unencrypted secrets, and do not print secret
-  values. The owner completes passwords, passkeys and MFA.
+- 変更の用意やレビューを頼まれても、適用してよいことにはならない。Cloudflare と GitHub
+  （repo の設定・secret・ruleset）で、新しい出費・削除や置き換え・デプロイの設定・
+  資格情報や権限を広げることは、オーナーの承認を得てから行う。
+- 資格情報・API トークン・暗号化していない秘密はコミットせず、秘密の値を表示しない。
+  パスワード・パスキー・多要素認証はオーナーが済ませる。
 
-## Configuration defaults
+## 設定の既定値
 
-- Do not set a configuration option to the value its tool already uses. Leave it unset
-  unless the repository needs a different value. Check the default in the tool's source
-  at the version in use, not in its documentation.
-- Keep a value equal to the default when it overrides a different value from an
-  extended preset, and say in a comment what it overrides.
+- ツールがもともと使う値を設定に書かない。repo に別の値が要るときだけ書く。既定値は
+  文書ではなく、使っている版のツールのソースで確かめる。
+- extends したプリセットの別の値を上書きするために既定値と同じ値を書くときは残し、何を
+  上書きしているかをコメントに書く。
 
-## Checks and review
+## チェックとレビュー
 
-- Use mise tasks and the shared hk checks ([development](docs/development.md)). Run
-  `mise run fix`, then `mise run check` before pushing. State in the PR body which
-  commands ran and their result, and say what was not run.
-- Never skip, disable or loosen a check or test to get a passing result. Fix the cause.
-- One PR per scope: each PR does one independently reviewable thing, with its owning
-  docs.
-- Every PR an agent writes that changes code, configuration, scripts or workflows gets
-  an independent subagent review before merge; the reviewer did not author the change.
-  Resolve actionable findings, and review again after material changes.
+- mise のタスクと共通の hk のチェックを使う（[開発](docs/development.md)）。push の前に
+  `mise run fix`、続けて `mise run check` を実行する。PR
+  の本文に、実行したコマンドと結果、 実行しなかったものを書く。
+- 通すためにチェックやテストを飛ばしたり、止めたり、緩めたりしない。原因を直す。
+- 1つの PR では1つのことをする。それぞれ単独でレビューでき、受け持つ文書の変更も含める。
+- エージェントが書いた PR のうち、コード・設定・スクリプト・ワークフローを変えるものは、
+  マージの前に別のサブエージェントのレビューを受ける。レビューするのは、その変更を書いて
+  いないもの。直すべき指摘を片付け、大きく変えたら再びレビューを受ける。
 
-## Merging
+## マージ
 
-Follow [merging](docs/delivery.md#merging). Squash is the only merge method.
+[マージ](docs/delivery.md#merging)に従う。マージの方法は squash だけ。
