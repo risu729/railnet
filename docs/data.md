@@ -158,7 +158,10 @@ case is unverified until then.
 - Every build also writes `work/networks.json`: each network under the default rules
   with its name, length and the IDs of the OSM ways in it. The next build compares
   against it (`--previous <networks.json>`), pairing each network with the network of
-  the other build that shares the most ways, so a renamed network is still the same
+  the other build that has the highest share of ways in common (shared ways over the
+  ways of either; a way can be in several networks when parts of it are in different
+  blocks, and the share keeps a short fragment paired with its own copy rather than
+  with a long network it shares one way with), so a renamed network is still the same
   network and two networks with one name stay apart. A pair whose longer side has at
   least 20 km and whose length changes by more than 10% fails the build
   (`--min-network-km`, `--max-network-change`); a split or a merge fails through the

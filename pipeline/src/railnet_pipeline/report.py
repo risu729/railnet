@@ -45,16 +45,24 @@ def network_snapshot(build: BuildResult, build_id: str) -> dict[str, Any]:
     }
 
 
-def _best_matches(overlap: dict[tuple[int, int], int], side: int, other_km: list[float]) -> dict[int, int]:
-    """For each network on one side, the network on the other side sharing the most
-    ways (ties: the longer, then the lower index)."""
-    best: dict[int, tuple[int, float, int]] = {}
+def _best_matches(
+    overlap: dict[tuple[int, int], int], side: int, sizes: tuple[list[int], list[int]], other_km: list[float]
+) -> dict[int, int]:
+    """For each network on one side, the most similar network on the other side: the
+    highest share of ways in common (shared ways over the ways of either), then the
+    most shared ways, the longer, and the lower index.
+
+    The share keeps a small fragment that shares one way with a long network (a way
+    can be in several networks when parts of it are in different blocks) matched to
+    its own copy in the other build rather than to the long network."""
+    best: dict[int, tuple[float, int, float, int]] = {}
     for pair, count in overlap.items():
         mine, theirs = pair[side], pair[1 - side]
-        candidate = (count, other_km[theirs], -theirs)
+        share = count / (sizes[side][mine] + sizes[1 - side][theirs] - count)
+        candidate = (share, count, other_km[theirs], -theirs)
         if mine not in best or candidate > best[mine]:
             best[mine] = candidate
-    return {mine: -value[2] for mine, value in best.items()}
+    return {mine: -value[3] for mine, value in best.items()}
 
 
 def diff_networks(
@@ -62,8 +70,8 @@ def diff_networks(
 ) -> dict[str, Any]:
     """Compare two network snapshots, matching networks by the OSM ways they share.
 
-    Each network is paired with the network of the other build that shares the most
-    ways with it; a network without any shared way is paired with nothing (0 km). A
+    Each network is paired with the most similar network of the other build (see
+    `_best_matches`); a network without any shared way is paired with nothing (0 km). A
     pair fails when the longer side has at least `min_km` and the length changes by
     more than `max_change`. A split or a merge therefore fails through the smaller
     part, whose best match is the whole network on the other side. With `accepted`,
@@ -81,8 +89,9 @@ def diff_networks(
         for way in network["ways"]:
             for j in after_of_way.get(way, ()):
                 overlap[(i, j)] += 1
-    forward = _best_matches(overlap, 0, after_km)
-    backward = _best_matches(overlap, 1, before_km)
+    sizes = ([len(n["ways"]) for n in before], [len(n["ways"]) for n in after])
+    forward = _best_matches(overlap, 0, sizes, after_km)
+    backward = _best_matches(overlap, 1, sizes, before_km)
     pairs = {(i, forward.get(i)) for i in range(len(before))} | {(backward.get(j), j) for j in range(len(after))}
     changes = []
     for i, j in sorted(pairs, key=lambda p: (-1 if p[0] is None else p[0], -1 if p[1] is None else p[1])):
