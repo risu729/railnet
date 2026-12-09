@@ -2,9 +2,9 @@
 
 日本の線路を、物理的に繋がっている「網」ごとに色分けして見る地図。
 
-**公開先（予定）: [railnet.takuk.me](https://railnet.takuk.me)**
+**公開先（予定）：[railnet.takuk.me](https://railnet.takuk.me)**
 
-まだデプロイしていない。デプロイの仕組みは [PR #9](https://github.com/risu729/railnet/pull/9) で用意していて、Cloudflare の資格情報が揃ってからマージし、公開する。
+まだデプロイしていない。デプロイの仕組みは [PR #9](https://github.com/risu729/railnet/pull/9) で用意していて、Cloudflare の資格情報と main での最初のデータのビルドが揃うと公開できる。
 
 ## できること
 

@@ -1,5 +1,13 @@
 [MD013]
-# Japanese prose is not hard-wrapped (AGENTS.md): a line break between two CJK
-# characters shows as a space in some browsers, and reflow inserts one when it joins
-# such lines. 0 turns the line length check off.
-line_length = 0
+line_length = 88
+code_blocks = false
+reflow = true
+
+# Files written in Japanese are not hard-wrapped (AGENTS.md): a line break between two
+# CJK characters shows as a space in some browsers. docs/ joins this list as its files
+# are translated.
+[per-file-ignores]
+"AGENTS.md" = ["MD013"]
+"README.md" = ["MD013"]
+# A PR body is part of the PR page, so it starts at a level 2 heading.
+".github/pull_request_template.md" = ["MD013", "MD041"]
