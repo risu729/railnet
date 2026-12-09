@@ -1,0 +1,18 @@
+# Expected connectivity in Kanto (docs/data.md#validation). Same format as
+# hokkaido-tohoku.yaml; the format is described in pipeline/src/railnet_pipeline/expected.py.
+bbox: [138.4, 34.8, 140.9, 37.2]
+station_radius_m: 300
+checks:
+  # 汐留連絡線: 大江戸線 cars are towed to 浅草線's 馬込車両検修場 (override way 858821674).
+  - name: 大江戸線 joins 浅草線 through the 汐留連絡線
+    source: https://www.kotsu.metro.tokyo.jp/initiatives/safety/measures_safety/subway/maintenance/
+    note: >-
+      The owner asked on 2026-12-09 18:29 UTC (03:29 JST on 12-10) where 大江戸線 joins the network of 浅草線.
+    same:
+      - 都営地下鉄大江戸線
+      - 都営地下鉄浅草線
+  - name: Without tow-only connections, 大江戸線 is separate from 浅草線
+    rules: {includeTowOnly: false}
+    different:
+      - 都営地下鉄大江戸線
+      - 都営地下鉄浅草線

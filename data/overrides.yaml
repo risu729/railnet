@@ -22,5 +22,8 @@
 # An entry that matches no included way or node, or changes nothing, fails the build,
 # as do two entries that set different values.
 #
-# No entries yet: OSM way IDs are chosen from the first real build's report.
-[]
+- way: 858821674
+  tow_only: true
+  source: https://www.kotsu.metro.tokyo.jp/initiatives/safety/measures_safety/subway/maintenance/
+  note: >-
+    汐留連絡線 between 大江戸線 汐留 and 浅草線 (in use since 2006-04-01, https://www.kotsu.metro.tokyo.jp/about/ayumi/subway.html). 大江戸線 cars use linear motors and cannot run on 浅草線, so an E5000 electric locomotive tows them to 馬込車両検修場. OSM tags this way as 都営地下鉄大江戸線 but it is in no route relation, and it is the only track in the API map of 139.757,35.660,139.767,35.668 (read on 2026-12-09) that joins 大江戸線 to 浅草線 (way 843583537 at node 8005875031). The way is 730 m long: its first 300 m lie in the 汐留 station area, where it meets the 大江戸線 main line (way 858821675) and short crossovers (ways 858821670, 858821671), so that part is flagged too; the main line ways are not.

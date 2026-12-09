@@ -93,13 +93,13 @@ up with is removed this way.
   source: https://example.com/track-diagram
 ```
 
-The file has no entries yet: way and node IDs are chosen from the report of the first
-real build. OSM tags the 1067 mm side of the Seikan Tunnel as one passenger line, so it
-stays connected when freight track is excluded until an override sets
-`freight_only: true` on the 1067 mm-only ways that lead into the dual-gauge section.
-Flags apply to whole blocks, so the dual-gauge ways themselves must not get the flag:
-that would also disable their 1435 mm side. The expected-connectivity check for this
-case is unverified until then.
+The first entry marks the 汐留連絡線 between 大江戸線 and 浅草線 as `tow_only`. Further
+entries are chosen from the build reports; for example, OSM tags the 1067 mm side of the
+Seikan Tunnel as one passenger line, so it stays connected when freight track is
+excluded until an override sets `freight_only: true` on the 1067 mm-only ways that lead
+into the dual-gauge section. Flags apply to whole blocks, so the dual-gauge ways
+themselves must not get the flag: that would also disable their 1435 mm side. The
+expected-connectivity check for this case is unverified until then.
 
 ## Validation
 
@@ -109,7 +109,10 @@ case is unverified until then.
   suspended sections of 津軽線 and 米坂線), is checked against every real build in the
   scheduled data build. Its checks say that named lines and stations are in one network
   (`same`), in different networks (`different`) or reach no enabled track (`absent`)
-  under the default rules or the rules a check names. The connections the table lists
+  under the default rules or the rules a check names.
+  [`data/expected/kanto.yaml`](../data/expected/kanto.yaml) checks that 大江戸線 joins
+  浅草線 only through the tow-only 汐留連絡線: one network by default, separate without
+  tow-only connections. The connections the table lists
   but nobody has verified (津軽鉄道, 弘南鉄道, 福島交通, 岩手開発鉄道, 秋田内陸縦貫鉄道
   at 鷹巣, and others noted in the file) are `unverified: true`, and so is the JR
   Freight station 秋田港, whose nearby tracks reach no network under the default rules
