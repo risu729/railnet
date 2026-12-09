@@ -18,6 +18,8 @@ export interface BlockInput {
   powers?: readonly string[];
   name?: string | undefined;
   lengthM: number;
+  /** West, south, east, north in degrees; defaults to a point at 139.7, 35.7. */
+  bbox?: readonly [number, number, number, number];
   kind: string;
   status?: number;
   flags?: number;
@@ -79,7 +81,8 @@ function encodeArrays(
   const powerAt = gaugesAt + nblocks * 4;
   const nameAt = powerAt + nblocks * 4;
   const lengthAt = nameAt + nblocks * 4;
-  const kindAt = lengthAt + nblocks * 4;
+  const bboxAt = lengthAt + nblocks * 4;
+  const kindAt = bboxAt + nblocks * 16;
   const statusAt = kindAt + nblocks;
   const flagsAt = statusAt + nblocks;
   const linksAt = align4(flagsAt + nblocks);
@@ -106,6 +109,9 @@ function encodeArrays(
       true,
     );
     view.setFloat32(lengthAt + b * 4, block.lengthM, true);
+    (block.bbox ?? [139.7, 35.7, 139.7, 35.7]).forEach((value, i) => {
+      view.setFloat32(bboxAt + b * 16 + i * 4, value, true);
+    });
     view.setUint8(kindAt + b, kind);
     view.setUint8(statusAt + b, block.status ?? 0);
     view.setUint8(flagsAt + b, block.flags ?? 0);

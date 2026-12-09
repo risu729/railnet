@@ -24,13 +24,14 @@
 
 1. `latest.json` (fetched with `cache: "no-cache"`) gives the build ID.
 2. `graph/<build_id>/graph.meta.json` and `graph.bin` are fetched together. The reader
-   checks that the build ID is a single path segment (word characters, dots and
-   hyphens, not starting with a dot), the magic `SNRG`, the version, that the counts
-   match the metadata, the exact byte length, zero padding, that every block has at
-   least one gauge bit and no bit outside `meta.gauges`, every name, kind, status and
-   flag value, that every length is finite and not negative, and that every link joins
-   two distinct existing blocks. Any mismatch is an error shown in the panel, not a
-   partly drawn map.
+   checks that the build ID is a single path segment (word characters, dots and hyphens,
+   not starting with a dot), the magic `SNRG`, the version, that the counts match the
+   metadata, the exact byte length, zero padding, that every block has at least one
+   gauge bit and no bit outside `meta.gauges`, every name, kind, status and flag value,
+   that every length is finite and not negative, that every bounding box is one (finite,
+   west not east of east, south not north of north, within ±180° and ±90°), and that
+   every link joins two distinct existing blocks. Any mismatch is an error shown in the
+   panel, not a partly drawn map.
 3. The tracks come from the vector tiles `tiles/<build_id>/{z}/{x}/{y}.pbf` (layers
    `track` and `boundary`, source `maxzoom` 12 so that MapLibre overzooms beyond it,
    `promoteId: { track: "block", boundary: "link" }`).
@@ -68,8 +69,8 @@ message that cannot be read, the waiting request and every later one fail with t
 error, which the panel shows.
 
 Benchmark (`mise run //apps/web:bench`, not run in CI): a random graph of 200,000
-blocks and 300,000 links (5.4 MB `graph.bin`), bun 1.4.5 on a 4-core 2.1 GHz Xeon
-cloud VM, 2026-12-09: parsing and validation 7 to 9 ms; one computation 44 to 110 ms
+blocks and 300,000 links (9.4 MB `graph.bin`, with the bounding boxes), bun 1.4.5 on
+a cloud VM, 2026-12-10: parsing and validation 11 ms; one computation 49 to 84 ms
 (median per rule set over 7 runs, after warm-up) with 11,000 to 67,000 networks.
 WebAssembly is not needed at this size.
 
@@ -94,7 +95,8 @@ whole source again. The main thread is busy for nearly all of the remaining time
 with software WebGL much of it is drawing (clearing the selection is mostly the
 300 ms opacity transition, drawn frame by frame), so a machine with a GPU is faster.
 Choosing a network in the list takes about 0.4 s longer than clearing before any state
-is set; that includes the `querySourceFeatures` call that finds where to zoom.
+is set; that was measured when the zoom target came from `querySourceFeatures` over
+the loaded tiles, before the per-block bounding boxes.
 
 ## Map
 
@@ -133,7 +135,9 @@ is set; that includes the `querySourceFeatures` call that finds where to zoom.
   value, as it does for the block), state and
   flags (such as リニアモーター), and length. Choosing a network in the list selects and
   zooms to it without showing a clicked track; one of its blocks holds the selection, so
-  it follows the network when the rules change.
+  it follows the network when the rules change. The zoom target is the union of the
+  network's block bounding boxes from `graph.bin`, up to zoom 15, so a short network
+  that no loaded tile shows is found too.
 - Boundary markers: the symbol layer `boundary` (a ▲ drawn into an image at start-up)
   shows the points of the tiles' `boundary` layer, or of `sample/boundaries.geojson`,
   from zoom 9. Every point is in the layer, and feature state `cut` per link makes it
@@ -142,11 +146,6 @@ is set; that includes the `querySourceFeatures` call that finds where to zoom.
   links, [boundaries](connectivity.md#boundaries)). Clicking a visible marker opens a
   popup that names the reasons, such as 軌間が違う（1067 mm と 1435 mm）, instead of
   selecting a track; a change of rules closes it.
-
-Known limit: the graph carries no geometry, so zooming to a network uses the features
-of the tiles that are loaded. From the initial view of all of Japan the low-zoom tiles
-cover every network that tippecanoe kept at that zoom; a network outside every loaded
-tile is highlighted but not zoomed to.
 
 ## Interface
 

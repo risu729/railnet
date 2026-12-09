@@ -26,20 +26,20 @@ describe("parseGraph", () => {
   });
 
   test("lays out the arrays with padding to a multiple of four", () => {
-    // 6 blocks: 16 + 96 + 18 = 130 bytes, padded to 132, then 5 links of 8 bytes.
-    expect(graphByteLength(6, 5)).toBe(172);
+    // 6 blocks: 16 + 96 + 96 + 18 = 226 bytes, padded to 228, then 5 links of 8 bytes.
+    expect(graphByteLength(6, 5)).toBe(268);
     const { bin } = encoded();
-    expect(bin.byteLength).toBe(172);
+    expect(bin.byteLength).toBe(268);
     expect(new TextDecoder().decode(bin.slice(0, 4))).toBe("SNRG");
     const view = new DataView(bin);
-    expect(view.getUint32(4, true)).toBe(2);
-    expect(view.getUint32(132, true)).toBe(0);
-    expect(view.getUint32(136, true)).toBe(2);
+    expect(view.getUint32(4, true)).toBe(3);
+    expect(view.getUint32(228, true)).toBe(0);
+    expect(view.getUint32(232, true)).toBe(2);
   });
 
   test("aligns offsets beyond 2^31 bytes", () => {
-    expect(graphByteLength(200_000_000, 0)).toBe(16 + 200_000_000 * 19);
-    expect(graphByteLength(200_000_001, 0)).toBe(16 + 200_000_001 * 19 + 1);
+    expect(graphByteLength(200_000_000, 0)).toBe(16 + 200_000_000 * 35);
+    expect(graphByteLength(200_000_001, 0)).toBe(16 + 200_000_001 * 35 + 1);
   });
 
   test("marks unnamed blocks with 0xFFFFFFFF", () => {
@@ -78,12 +78,18 @@ describe("parseGraph", () => {
     ["negative length", (v: DataView) => v.setFloat32(16 + 72, -1, true), /length/],
     ["infinite length", (v: DataView) => v.setFloat32(16 + 72, Infinity, true), /length/],
     ["NaN length", (v: DataView) => v.setFloat32(16 + 72, Number.NaN, true), /length/],
-    ["kind outside meta.kinds", (v: DataView) => v.setUint8(16 + 96, 1), /kind/],
-    ["status that is not 0 or 1", (v: DataView) => v.setUint8(16 + 102, 2), /status/],
-    ["unknown flags", (v: DataView) => v.setUint8(16 + 108, 16), /flags/],
-    ["non-zero padding", (v: DataView) => v.setUint8(130, 1), /padding/],
-    ["link outside the blocks", (v: DataView) => v.setUint32(132, 6, true), /outside the blocks/],
-    ["link to itself", (v: DataView) => v.setUint32(136, 0, true), /itself/],
+    [
+      "bounding box west of its east",
+      (v: DataView) => v.setFloat32(16 + 96, 180, true),
+      /bounding box/,
+    ],
+    ["NaN bounding box", (v: DataView) => v.setFloat32(16 + 100, Number.NaN, true), /bounding box/],
+    ["kind outside meta.kinds", (v: DataView) => v.setUint8(16 + 192, 1), /kind/],
+    ["status that is not 0 or 1", (v: DataView) => v.setUint8(16 + 198, 2), /status/],
+    ["unknown flags", (v: DataView) => v.setUint8(16 + 204, 16), /flags/],
+    ["non-zero padding", (v: DataView) => v.setUint8(226, 1), /padding/],
+    ["link outside the blocks", (v: DataView) => v.setUint32(228, 6, true), /outside the blocks/],
+    ["link to itself", (v: DataView) => v.setUint32(232, 0, true), /itself/],
   ] as const)("rejects %s", (_label, edit, message) => {
     expect(corrupt(edit)).toThrow(message);
   });

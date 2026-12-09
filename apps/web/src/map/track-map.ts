@@ -21,6 +21,7 @@ import "maplibre-gl/dist/maplibre-gl.css";
 import maplibreWorkerUrl from "maplibre-gl/dist/maplibre-gl-worker.mjs?url";
 import type { Graph } from "../graph/format.ts";
 import type { TrackSource } from "../graph/load.ts";
+import { networkBounds } from "../networks/bounds.ts";
 import type { NetworkResult } from "../networks/compute.ts";
 import { OPENFREEMAP_ATTRIBUTION, OSM_ATTRIBUTION, type Basemap } from "./basemap.ts";
 import {
@@ -76,6 +77,7 @@ export class TrackMap {
   private readonly sourceLayer: string | undefined;
   /** Feature state as last set, per block, to skip unchanged keys. */
   private readonly applied: AppliedStates;
+  private readonly graph: Graph;
   private colorsOf: NetworkResult | undefined;
   private colors: string[] = [];
   private dimmed = false;
@@ -99,6 +101,7 @@ export class TrackMap {
   constructor(options: TrackMapOptions) {
     const { container, basemap, source, graph } = options;
     this.sourceLayer = source.kind === "tiles" ? TRACK_SOURCE_LAYER : undefined;
+    this.graph = graph;
     this.applied = new AppliedStates(graph.gauges);
     this.appliedCuts = new Uint8Array(graph.nlinks);
     this.boundarySource =
@@ -188,7 +191,7 @@ export class TrackMap {
     this.map.addLayer(boundaryLayer(this.boundarySource.source, this.boundarySource.sourceLayer));
     if (source.kind === "sample") {
       this.map.once("idle", () =>
-        this.fitLoadedFeatures(() => true, { top: 40, bottom: 40, left: 40, right: 40 }),
+        this.fitLoadedFeatures({ top: 40, bottom: 40, left: 40, right: 40 }),
       );
     }
   }
@@ -244,17 +247,18 @@ export class TrackMap {
   }
 
   /**
-   * Zooms to the network's lines among the loaded tiles. The graph carries no
-   * geometry, so a network outside every loaded tile cannot be located.
+   * Zooms to the network's extent, from the per-block bounding boxes of the graph, so
+   * that a short network far from the view is found too.
    */
   fitNetwork(net: number, result: NetworkResult, padding: PaddingOptions): boolean {
-    return this.fitLoadedFeatures(
-      (block) => result.primary[block] === net || result.secondary[block] === net,
-      padding,
-    );
+    const bounds = networkBounds(this.graph, result, net);
+    if (bounds === null) return false;
+    this.map.fitBounds(bounds, { padding, maxZoom: 15, duration: 600 });
+    return true;
   }
 
-  private fitLoadedFeatures(include: (block: number) => boolean, padding: PaddingOptions): boolean {
+  /** Zooms to every loaded track feature; used for the development sample at start-up. */
+  private fitLoadedFeatures(padding: PaddingOptions): boolean {
     const features = this.map.querySourceFeatures(TRACK_SOURCE, {
       ...(this.sourceLayer === undefined ? {} : { sourceLayer: this.sourceLayer }),
     });
@@ -262,7 +266,7 @@ export class TrackMap {
     let found = false;
     for (const feature of features) {
       const block = blockOf(feature);
-      if (block === null || !include(block)) continue;
+      if (block === null) continue;
       found = extendBounds(bounds, feature.geometry) || found;
     }
     if (found) this.map.fitBounds(bounds, { padding, maxZoom: 13, duration: 600 });

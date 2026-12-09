@@ -154,6 +154,12 @@ export const SAMPLE_LINKS: [number, number][] = [
 const EARTH_RADIUS_M = 6_371_008.8;
 const radians = (degrees: number) => (degrees * Math.PI) / 180;
 
+function lineBbox(line: Coordinates): [number, number, number, number] {
+  const lngs = line.map(([lng]) => lng);
+  const lats = line.map(([, lat]) => lat);
+  return [Math.min(...lngs), Math.min(...lats), Math.max(...lngs), Math.max(...lats)];
+}
+
 function lineLength(line: Coordinates): number {
   let total = 0;
   for (let i = 1; i < line.length; i++) {
@@ -193,6 +199,7 @@ export const sampleGraph = (): GraphInput => ({
     ...block,
     powers: samplePowers({ line, ...block }),
     lengthM: lineLength(line),
+    bbox: lineBbox(line),
   })),
   links: SAMPLE_LINKS,
 });
