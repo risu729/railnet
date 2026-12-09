@@ -123,11 +123,25 @@ def flags_from_tags(tags: Mapping[str, str], passenger_route: bool) -> int:
 
 
 def is_station(tags: Mapping[str, str]) -> bool:
+    """A named station: `railway=station|halt`, or `public_transport=station` with a rail
+    mode. A node, a closed way or a multipolygon relation."""
     if "name" not in tags:
         return False
     if tags.get("railway") in STATION_RAILWAY:
         return True
     return tags.get("public_transport") == "station" and any(tags.get(mode) == "yes" for mode in STATION_MODES)
+
+
+def is_railway_landuse(tags: Mapping[str, str]) -> bool:
+    """A named `landuse=railway` area. Some freight stations are mapped only this way,
+    such as 仙台北港 (way 1498023093); expected.py uses such an area only when no
+    station of that name exists."""
+    return tags.get("landuse") == "railway" and "name" in tags
+
+
+def is_anchor_area(tags: Mapping[str, str]) -> bool:
+    """A closed way or multipolygon relation whose name can anchor a station reference."""
+    return is_station(tags) or is_railway_landuse(tags)
 
 
 def is_crossing(tags: Mapping[str, str]) -> bool:

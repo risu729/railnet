@@ -1,6 +1,7 @@
 """Small geometry helpers on WGS 84 coordinates."""
 
 import math
+from collections.abc import Sequence
 from itertools import pairwise
 
 EARTH_RADIUS_M = 6_371_008.8
@@ -46,6 +47,49 @@ def point_line_distance_m(point: tuple[float, float], coords: list[tuple[float, 
         t = 0.0 if length2 == 0 else max(0.0, min(1.0, -(x1 * dx + y1 * dy) / length2))
         best = min(best, math.hypot(x1 + t * dx, y1 + t * dy))
     return best
+
+
+def polygon_centroid(
+    outers: Sequence[Sequence[tuple[float, float]]], inners: Sequence[Sequence[tuple[float, float]]] = ()
+) -> tuple[float, float] | None:
+    """Area centroid (lon, lat) of closed rings, holes subtracted; the mean vertex of the
+    outer rings when they enclose no area. None without vertices.
+
+    Computed in degrees: a centroid is preserved by the affine scaling of a local
+    projection, and station areas are small enough for the plane to be exact enough.
+    """
+
+    def moments(ring: Sequence[tuple[float, float]]) -> tuple[float, float, float]:
+        area = cx = cy = 0.0
+        lon0, lat0 = ring[0]
+        for (x1, y1), (x2, y2) in pairwise(ring):
+            x1, y1, x2, y2 = x1 - lon0, y1 - lat0, x2 - lon0, y2 - lat0
+            cross = x1 * y2 - x2 * y1
+            area += cross
+            cx += (x1 + x2) * cross
+            cy += (y1 + y2) * cross
+        # Unsigned: the orientation of an OSM ring is arbitrary.
+        sign = 1.0 if area >= 0 else -1.0
+        area = abs(area) / 2
+        if area == 0:
+            return 0.0, 0.0, 0.0
+        return area, lon0 + sign * cx / (6 * area), lat0 + sign * cy / (6 * area)
+
+    total = sx = sy = 0.0
+    for rings, weight in ((outers, 1.0), (inners, -1.0)):
+        for ring in rings:
+            if len(ring) < 3:
+                continue
+            area, x, y = moments(ring)
+            total += weight * area
+            sx += weight * area * x
+            sy += weight * area * y
+    if total > 0:
+        return sx / total, sy / total
+    vertices = [point for ring in outers for point in ring]
+    if not vertices:
+        return None
+    return sum(p[0] for p in vertices) / len(vertices), sum(p[1] for p in vertices) / len(vertices)
 
 
 class UnionFind:

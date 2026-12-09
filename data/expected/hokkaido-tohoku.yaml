@@ -5,7 +5,9 @@
 # build checks it against every real build; a failing check that is not
 # `unverified: true` fails the build. References are OSM names: line names match route
 # relation and way names (a leading "JR" and a trailing "(...)" are ignored), stations
-# match railway=station|halt nodes and the tracks within `station_radius_m` of them.
+# match railway=station|halt nodes and station areas (or, without these, named
+# landuse=railway areas) and the tracks within `station_radius_m` of them. A station
+# that OSM does not name gives its point with `at: [lon, lat]` and a `source:` URL.
 # `gauge` picks that gauge's network in the per-gauge mode, for stations that also have
 # Shinkansen tracks. The `absent` checks of abolished sections set `allow_missing: true`:
 # once the tracks are removed or retagged as abandoned in OSM, their line and station
@@ -138,14 +140,28 @@ checks:
       - {station: 会津高原尾瀬口}
       - {station: 新藤原}
   - name: JR Freight branches and port railways connected to JR in Tohoku
+    note: >-
+      The build of 2026-12-08 (https://github.com/risu729/railnet/issues/10) found no station node for 酒田港, 石巻港, 仙台北港 or 仙台埠頭. 仙台北港 is mapped as the landuse=railway area https://www.openstreetmap.org/way/1498023093. On 2026-12-09 Nominatim found no railway feature named 石巻港 or 仙台埠頭, and 酒田港 was not checked, so these three give their point with `at`: the station point of the GSI place-name search for 酒田港 and 石巻港, and ja.wikipedia for 仙台埠頭, for which no primary source with coordinates was found.
+    same:
+      - 東北本線
+      - station: 酒田港
+        at: [139.824881, 38.920925]
+        source: https://msearch.gsi.go.jp/address-search/AddressSearch?q=%E9%85%92%E7%94%B0%E6%B8%AF%E9%A7%85
+      - station: 石巻港
+        at: [141.284079, 38.420448]
+        source: https://msearch.gsi.go.jp/address-search/AddressSearch?q=%E7%9F%B3%E5%B7%BB%E6%B8%AF%E9%A7%85
+      - {station: 北沼}
+      - {station: 仙台北港}
+      - station: 仙台埠頭
+        at: [141.0125, 38.273556]
+        source: https://ja.wikipedia.org/wiki/%E4%BB%99%E5%8F%B0%E8%87%A8%E6%B5%B7%E9%89%84%E9%81%93
+  - name: JR Freight 秋田港 is connected to JR in Tohoku
+    note: >-
+      Split from the check above. Run https://github.com/risu729/railnet/actions/runs/48355064914 (OSM data of 2026-12-08 21:21 UTC) found the station 秋田港, but none of the tracks within its radius is in a network under the default rules; the likely cause is that they are tagged disused, which nobody has checked yet. The owner was asked to let failing station references stop blocking publication and answered on 2026-12-09 17:02 UTC (02:02 JST on 12-10) that station names are not that important, so this one station reference is reported but does not block the build.
+    unverified: true
     same:
       - 東北本線
       - {station: 秋田港}
-      - {station: 酒田港}
-      - {station: 石巻港}
-      - {station: 北沼}
-      - {station: 仙台北港}
-      - {station: 仙台埠頭}
   - name: 津軽線 蟹田-三厩 is suspended (since 2022; 新中小国信号場-三厩 to be abolished on 2027-04-01)
     unverified: true
     note: Holds only once OSM or an override marks the suspended section.

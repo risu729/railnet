@@ -31,8 +31,17 @@ Node = tuple[float, float] | tuple[float, float, dict[str, str]]
 STAMP = datetime(2026, 12, 1, tzinfo=UTC)
 
 
-def write_osm(path: Path, nodes: dict[int, Node], ways: dict[int, tuple[list[int], dict[str, str]]]) -> Path:
-    """Write a small OSM file: nodes are (lon, lat[, tags]), ways (node IDs, tags)."""
+Member = tuple[str, int, str]
+
+
+def write_osm(
+    path: Path,
+    nodes: dict[int, Node],
+    ways: dict[int, tuple[list[int], dict[str, str]]],
+    relations: dict[int, tuple[list[Member], dict[str, str]]] | None = None,
+) -> Path:
+    """Write a small OSM file: nodes are (lon, lat[, tags]), ways (node IDs, tags),
+    relations (members as (type, ID, role), tags)."""
     writer = osmium.SimpleWriter(str(path), overwrite=True)
     try:
         for node_id, (lon, lat, *rest) in sorted(nodes.items()):
@@ -42,6 +51,10 @@ def write_osm(path: Path, nodes: dict[int, Node], ways: dict[int, tuple[list[int
             )
         for way_id, (refs, tags) in sorted(ways.items()):
             writer.add_way(osmium.osm.mutable.Way(id=way_id, version=1, timestamp=STAMP, nodes=refs, tags=tags))
+        for relation_id, (members, tags) in sorted((relations or {}).items()):
+            writer.add_relation(
+                osmium.osm.mutable.Relation(id=relation_id, version=1, timestamp=STAMP, members=members, tags=tags)
+            )
     finally:
         writer.close()
     return path
@@ -52,9 +65,10 @@ def build_osm(
     nodes: dict[int, Node],
     ways: dict[int, tuple[list[int], dict[str, str]]],
     overrides: list[dict] | None = None,
+    relations: dict[int, tuple[list[Member], dict[str, str]]] | None = None,
 ) -> BuildResult:
     parsed = parse_overrides(overrides or [])
-    return build_graph(extract(write_osm(path, nodes, ways), set(parsed.ways)), parsed)
+    return build_graph(extract(write_osm(path, nodes, ways, relations), set(parsed.ways)), parsed)
 
 
 def rail(gauge: str | None = "1067", **tags: str) -> dict[str, str]:

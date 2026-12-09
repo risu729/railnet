@@ -1,9 +1,12 @@
 """Read railway data from an OSM file with pyosmium in two passes (ADR 0001).
 
-Pass 1 streams the input once, keeps the railway ways, the station nodes and the
-route relations, and lets `BackReferenceWriter` add the nodes they reference to a
-small file. Pass 2 reads only that small file with a node-location cache, so the
-pipeline never builds a location index for the whole of Japan.
+Pass 1 streams the input once, keeps the railway ways, the route relations and the
+named objects that locate a station (station nodes, and closed ways and multipolygon
+relations tagged as a station or `landuse=railway`), and lets `BackReferenceWriter`
+add the objects they reference to a small file. Pass 2 reads only that small file with
+a node-location cache, so the pipeline never builds a location index for the whole of
+Japan; it joins the member ways of the station multipolygons into rings itself, so it
+needs no area index either.
 """
 
 import tempfile
@@ -15,10 +18,13 @@ from pathlib import Path
 import osmium
 import osmium.filter
 
+from .geo import polygon_centroid
 from .model import ROUTE_TYPES
-from .tags import classify_way, is_crossing, is_station
+from .tags import classify_way, is_anchor_area, is_crossing, is_station
 
-FILTER_KEYS = ("railway", "disused:railway", "route", "public_transport")
+# `landuse` passes every landuse object of the input to Python, which drops all but the
+# named `landuse=railway` areas; the subset stays small.
+FILTER_KEYS = ("railway", "disused:railway", "route", "public_transport", "landuse")
 
 
 @dataclass
@@ -31,10 +37,19 @@ class RawWay:
 
 @dataclass
 class Station:
+    """A named point that locates a station for expected.py, and nothing else: it never
+    becomes track or changes the graph.
+
+    A node is its own point; an area (`osm_type` way or relation) is located at its
+    centroid. `landuse` marks a `landuse=railway` area that is not tagged as a station.
+    """
+
     id: int
     name: str
     lon: float
     lat: float
+    osm_type: str = "node"
+    landuse: bool = False
 
 
 @dataclass
@@ -56,6 +71,10 @@ def _keep_relation(tags: osmium.osm.TagList) -> bool:
     return tags.get("type") == "route" and tags.get("route") in ROUTE_TYPES
 
 
+def _keep_area_relation(tags: osmium.osm.TagList) -> bool:
+    return tags.get("type") == "multipolygon" and is_anchor_area(tags)
+
+
 def _iso(value: datetime) -> str:
     return value.astimezone(UTC).strftime("%Y-%m-%dT%H:%M:%SZ")
 
@@ -75,9 +94,9 @@ def filter_railways(source: Path, target: Path, extra_ways: Collection[int] = ()
             if obj.is_node():
                 keep = is_station(obj.tags)
             elif obj.is_way():
-                keep = _keep_way(obj.tags, obj.id, extra_ways)
+                keep = _keep_way(obj.tags, obj.id, extra_ways) or (obj.is_closed() and is_anchor_area(obj.tags))
             else:
-                keep = _keep_relation(obj.tags)
+                keep = _keep_relation(obj.tags) or _keep_area_relation(obj.tags)
             if keep:
                 writer.add(obj)
     finally:
@@ -85,10 +104,64 @@ def filter_railways(source: Path, target: Path, extra_ways: Collection[int] = ()
     return timestamp
 
 
+@dataclass
+class _AreaRelation:
+    """A multipolygon relation that names a station, with its member ways by role."""
+
+    id: int
+    tags: dict[str, str]
+    members: list[tuple[int, str]]
+
+
+def _area_relations(subset: Path) -> dict[int, _AreaRelation]:
+    """Relations come after ways in a file, so pass 2 reads the subset's relations first
+    to know which ways it must keep the geometry of."""
+    found: dict[int, _AreaRelation] = {}
+    for obj in osmium.FileProcessor(str(subset), osmium.osm.RELATION):
+        if _keep_area_relation(obj.tags):
+            members = [(m.ref, m.role) for m in obj.members if m.type == "w"]
+            found[obj.id] = _AreaRelation(obj.id, dict(obj.tags), members)
+    return found
+
+
+def _anchor(osm_id: int, osm_type: str, tags: dict[str, str], outers: list, inners: list) -> Station | None:
+    point = polygon_centroid(outers, inners)
+    if point is None:
+        return None
+    # is_anchor_area holds, so a non-station is a named landuse=railway area.
+    landuse = not is_station(tags)
+    return Station(osm_id, tags["name"], point[0], point[1], osm_type=osm_type, landuse=landuse)
+
+
+def _rings(parts: list[list[tuple[int, float, float]]]) -> list[list[tuple[float, float]]]:
+    """Join ways that share end nodes into closed rings; parts that close no ring are
+    dropped."""
+    pending = [part for part in parts if len(part) >= 2]
+    rings: list[list[tuple[float, float]]] = []
+    while pending:
+        ring = list(pending.pop())
+        while ring[0][0] != ring[-1][0]:
+            for index, part in enumerate(pending):
+                if part[-1][0] == ring[-1][0]:
+                    part = part[::-1]
+                if part[0][0] == ring[-1][0]:
+                    ring.extend(part[1:])
+                    del pending[index]
+                    break
+            else:
+                break
+        if ring[0][0] == ring[-1][0] and len(ring) >= 4:
+            rings.append([(lon, lat) for _, lon, lat in ring])
+    return rings
+
+
 def read_railways(subset: Path, extra_ways: Collection[int] = ()) -> RawData:
     """Pass 2: build ways with coordinates, crossings, stations and route names."""
     data = RawData()
     newest: datetime | None = None
+    area_relations = _area_relations(subset)
+    member_ways = {way for relation in area_relations.values() for way, _ in relation.members}
+    member_geometry: dict[int, list[tuple[int, float, float]]] = {}
     for obj in osmium.FileProcessor(str(subset)).with_locations():
         stamp = obj.timestamp
         if stamp is not None and stamp.timestamp() > 0 and (newest is None or stamp > newest):
@@ -99,6 +172,15 @@ def read_railways(subset: Path, extra_ways: Collection[int] = ()) -> RawData:
             if is_station(obj.tags) and obj.location.valid():
                 data.stations.append(Station(obj.id, obj.tags["name"], obj.location.lon, obj.location.lat))
         elif obj.is_way():
+            anchor_way = obj.is_closed() and is_anchor_area(obj.tags)
+            if anchor_way or obj.id in member_ways:
+                geometry = [(n.ref, n.location.lon, n.location.lat) for n in obj.nodes if n.location.valid()]
+                if obj.id in member_ways:
+                    member_geometry[obj.id] = geometry
+                if anchor_way:
+                    station = _anchor(obj.id, "way", dict(obj.tags), _rings([geometry]), [])
+                    if station is not None:
+                        data.stations.append(station)
             if not _keep_way(obj.tags, obj.id, extra_ways):
                 continue
             nodes: list[int] = []
@@ -120,6 +202,12 @@ def read_railways(subset: Path, extra_ways: Collection[int] = ()) -> RawData:
             for member in obj.members:
                 if member.type == "w":
                     data.routes.setdefault(member.ref, []).append((obj.tags["route"], name))
+    for relation in area_relations.values():
+        outers = [member_geometry[w] for w, role in relation.members if w in member_geometry and role != "inner"]
+        inners = [member_geometry[w] for w, role in relation.members if w in member_geometry and role == "inner"]
+        station = _anchor(relation.id, "relation", relation.tags, _rings(outers), _rings(inners))
+        if station is not None:
+            data.stations.append(station)
     data.osm_timestamp = _iso(newest) if newest else "1970-01-01T00:00:00Z"
     return data
 
