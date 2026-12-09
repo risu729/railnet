@@ -156,15 +156,29 @@ and are not otherwise.
 
 Flag `8` isolated. OSM draws museum and display track, amusement rides and the rails
 left of closed lines as ordinary `railway=rail`, with nothing on the track that tells
-them apart. The pipeline therefore looks at whole pieces: it joins every included
-segment at every join, whatever its gauge, electrification, status or flags, and flags
-every segment of a piece as isolated when no way in the piece is a member of a route
-relation (`route=railway`, `train`, `subway`, `light_rail`, `tram` or `monorail`, with
-a name) and none has `usage=main`, `branch`, `industrial`, `freight` or `military`. A
-piece of a working railway reaches at least one such way; a private siding that joins
-nothing else keeps its `usage=industrial`. The build report lists the isolated pieces
-with their length, so a real line that loses its route relation and `usage` shows up
-there.
+them apart, and a wrong `gauge` tag or a station track left active in a suspended
+section leaves a short piece of track that the default rules cannot join to anything.
+The pipeline therefore looks at pieces that the default rules join: it joins included
+segments at every join where both have the same gauges and the same status, whatever
+their electrification or flags. A piece is part of a working line when
+
+1. it holds the longest part of a route relation that it carries (`route=railway`,
+   `train`, `subway`, `light_rail`, `tram` or `monorail`, with a name), or the longest
+   part that is not suspended; or
+2. it carries no route relation and has a way with `usage=main` or `branch`; or
+3. it joins a piece that is part of a working line, shares a gauge with it and a route
+   relation, and has its status or is suspended.
+
+Every other piece is flagged isolated. That covers the rails of a line left elsewhere
+(short pieces of the suspended 肥薩線 and 美祢線 that are mapped as active), a stub
+tagged with another gauge than its line, an unnamed siding with two gauges at a
+dual-gauge station, track that is reached only through a suspended section, and track
+that reaches no line at all, such as a factory's own siding with `usage=industrial`,
+a traverser's rails in a depot and an amusement ride. The suspended section of a line
+is not isolated by rule 3, so the 休止区間 switch still shows it. The build report lists
+the isolated pieces with their length, and every network under 1 km under the default
+rules with its gauges, kinds and ways, so a real line that loses its route relation
+shows up there.
 
 ## Blocks and links
 

@@ -54,3 +54,10 @@ Smaller owner decisions:
   ([connectivity](connectivity.md#automatic-joins)), and hiding by default the track
   that reaches no route relation and no main, branch, industrial, freight or military
   track.
+- 2026-12-09 20:23 UTC (05:23 JST on 12-10): the owner asked that the networks under
+  1 km, which are mostly wrong, be checked and left out "not all by distance". All 119
+  were checked: rails of lines left elsewhere, stubs with another gauge than their line,
+  track reached only through a suspended section, and track that reaches no line. The
+  isolated flag now covers all four by rule, without a length limit, and a piece that
+  reaches only `usage=industrial`, `freight` or `military` track is isolated too
+  ([connectivity](connectivity.md#isolated-track)).

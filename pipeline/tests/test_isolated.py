@@ -1,4 +1,4 @@
-"""Isolated track: pieces that reach no route relation and no working usage."""
+"""Isolated track: everything that is not part of a working line (docs/connectivity.md#isolated-track)."""
 
 import pytest
 from conftest import block_of_way, build_osm, rail
@@ -25,13 +25,23 @@ def flagged(build, way: int) -> bool:
     return bool(build.graph.block_flags[block_of_way(build, way)] & FLAG_ISOLATED)
 
 
-@pytest.mark.parametrize("usage", ["main", "branch", "industrial", "freight", "military"])
-def test_track_reached_by_a_working_usage_is_not_isolated(tmp_path, usage):
+def route(relation: int, name: str, *ways: int) -> dict:
+    return {relation: ([("w", w, "") for w in ways], {"type": "route", "route": "railway", "name": name})}
+
+
+@pytest.mark.parametrize("usage", ["main", "branch"])
+def test_track_reached_by_a_main_usage_is_not_isolated(tmp_path, usage):
     build = _pieces(tmp_path, usage=usage)
     assert flagged(build, 11)
     assert not flagged(build, 21) and not flagged(build, 22)
     assert [(p.name, p.way) for p in build.isolated] == [("展示線", 11)]
     assert build.isolated[0].km == pytest.approx(0.085, abs=0.001)
+
+
+@pytest.mark.parametrize("usage", ["industrial", "freight", "military", "tourism"])
+def test_track_that_reaches_only_other_usages_is_isolated(tmp_path, usage):
+    build = _pieces(tmp_path, usage=usage)
+    assert flagged(build, 21) and flagged(build, 22)
 
 
 def test_track_in_a_route_relation_is_not_isolated(tmp_path):
@@ -47,6 +57,59 @@ def test_track_without_routes_or_usage_is_isolated_and_hidden_by_default(tmp_pat
     assert all(hidden.primary[block_of_way(build, w)] == -1 for w in (11, 21, 22))
     shown = compute_networks(build.graph, Rules(includeIsolated=True))
     assert len(shown.networks) == 2
+
+
+def _line(tmp_path, stub: dict[str, str], line: dict[str, str] | None = None, relations=None):
+    """The line A: ways 1 and 2 (1067 mm, 2 km), and way 3, a short stub joined at node 3."""
+    nodes = {
+        1: (140.0, LAT),
+        2: (140.01, LAT),
+        3: (140.02, LAT),
+        4: (140.0201, LAT),
+        9: (141.0, LAT),
+        10: (141.0002, LAT),
+    }
+    ways = {
+        1: ([1, 2], rail(**(line or {}))),
+        2: ([2, 3], rail(**(line or {}))),
+        3: ([3, 4], stub),
+        # A rest of line A far away, cut off from the rest.
+        4: ([9, 10], rail()),
+    }
+    relations = relations if relations is not None else route(90, "A線", 1, 2, 3, 4)
+    return build_osm(tmp_path / "b.osm.pbf", nodes, ways, relations=relations)
+
+
+def test_a_piece_of_a_line_left_elsewhere_is_isolated(tmp_path):
+    build = _line(tmp_path, rail())
+    assert not flagged(build, 1) and not flagged(build, 3)
+    assert flagged(build, 4)
+
+
+def test_a_stub_of_another_gauge_is_isolated(tmp_path):
+    build = _line(tmp_path, rail(gauge="1435"))
+    assert flagged(build, 3) and not flagged(build, 2)
+
+
+def test_a_dual_gauge_part_of_the_line_is_not_isolated(tmp_path):
+    build = _line(tmp_path, rail(gauge="1067;1435"))
+    assert not flagged(build, 3)
+
+
+def test_an_unnamed_dual_gauge_stub_is_isolated(tmp_path):
+    build = _line(tmp_path, rail(gauge="1067;1435", usage="", service="siding"), relations=route(90, "A線", 1, 2, 4))
+    assert flagged(build, 3) and not flagged(build, 2)
+
+
+def test_active_track_reached_only_through_a_suspended_section_is_isolated(tmp_path):
+    suspended = {"railway": "disused", "gauge": "1067", "usage": "main"}
+    nodes = {1: (139.9, LAT), 2: (140.01, LAT), 3: (140.02, LAT), 4: (140.0201, LAT)}
+    ways = {1: ([1, 2], rail()), 2: ([2, 3], suspended), 3: ([3, 4], rail(service="siding"))}
+    build = build_osm(tmp_path / "c.osm.pbf", nodes, ways, relations=route(90, "A線", 1, 2, 3))
+    assert not flagged(build, 1)
+    # The suspended section is part of the line, so the 休止区間 switch shows it.
+    assert not flagged(build, 2)
+    assert flagged(build, 3)
 
 
 def test_report_lists_isolated_pieces(tmp_path):
