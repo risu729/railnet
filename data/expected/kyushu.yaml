@@ -1,0 +1,55 @@
+# Expected connectivity in Kyushu (docs/data.md#validation). Same format as
+# hokkaido-tohoku.yaml; the format is described in
+# pipeline/src/railnet_pipeline/expected.py.
+#
+# Each check says whether a railway's tracks physically join another railway's, as the
+# `source` shows (an operator, a newspaper or a 配線略図.net track diagram, checked on
+# 2026-12-09 and 2026-12-10). `unverified: true` marks the ones whose evidence is weak;
+# they are reported but never fail the build.
+bbox: [128.5, 30.9, 132.2, 34.3]
+station_radius_m: 300
+checks:
+  - name: JR 肥薩線 八代-吉松 is closed, so くま川鉄道 is cut off from JR
+    source: https://www.jrkyushu.co.jp/news/__icsFiles/afieldfile/2026/06/29/260629_hisatsu-line_2.pdf
+    note: >-
+      Closed since the July 2020 floods; data/overrides.yaml marks it suspended. くま川鉄道 joins the JR track at 人吉 (https://www.haisenryakuzu.net/documents/jr/kyushu/hisatsu/).
+    different:
+      - くま川鉄道湯前線
+      - 鹿児島本線
+  - name: JR 肥薩線 八代-吉松 has no enabled track
+    source: https://www.jrkyushu.co.jp/news/__icsFiles/afieldfile/2026/06/29/260629_hisatsu-line_2.pdf
+    absent:
+      - {station: 坂本, line: 肥薩線}
+      - {station: 大畑}
+      - {station: 矢岳}
+  - name: くま川鉄道 reaches 人吉 when suspended track is included
+    source: https://www.jrkyushu.co.jp/news/__icsFiles/afieldfile/2026/06/29/260629_hisatsu-line_2.pdf
+    rules: {includeSuspended: true}
+    same:
+      - くま川鉄道湯前線
+      - 鹿児島本線
+  - name: JR 肥薩線 吉松-隼人 runs again (from 2026-07-12)
+    source: https://www.jrkyushu.co.jp/news/__icsFiles/afieldfile/2026/06/29/260629_hisatsu-line_2.pdf
+    same:
+      - {station: 嘉例川}
+      - {station: 吉松, line: 吉都線}
+      - 日豊本線
+  - name: 西鉄貝塚線 is separate from JR and from 福岡市地下鉄箱崎線
+    source: https://news.mynavi.jp/article/20260405-nishitetsu/
+    note: Through running with 箱崎線 at 貝塚 is only under study.
+    different:
+      - 西日本鉄道貝塚線
+      - 鹿児島本線
+  - name: 熊本電気鉄道 is separate from JR at 上熊本
+    source: https://www.haisenryakuzu.net/documents/pr/kumamoto/kikuchi/
+    different:
+      - 熊本電気鉄道菊池線
+      - 鹿児島本線
+  - name: 甘木鉄道 is separate from JR at 基山
+    unverified: true
+    source: https://www.haisenryakuzu.net/documents/jr/kyushu/kagoshima_1/
+    note: >-
+      The JR 基山 diagram draws no 甘木鉄道 track, and ja.wikipedia (基山駅) says the rails beyond its buffer stop are buried in gravel. OSM joins 甘木鉄道 way 24929010 to the JR track (way 400044980 at node 4026759934); no primary source settles it, so no override is made.
+    different:
+      - 甘木鉄道甘木線
+      - 鹿児島本線

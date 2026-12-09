@@ -54,3 +54,9 @@ Smaller owner decisions:
   ([connectivity](connectivity.md#automatic-joins)), and hiding by default the track
   that reaches no route relation and no main, branch, industrial, freight or military
   track.
+- 2026-12-09 19:32 UTC (04:32 JST on 12-10): the owner pointed out that 桜通線 has a
+  link to another line and asked that connections be checked against outside sources
+  even where OSM does not show them. The junctions between JR and other operators are
+  now checked region by region against track diagrams, operator pages and news reports
+  ([data](data.md#validation)), and where OSM disagrees with them an override fixes it
+  ([overrides](data.md#overrides)).
