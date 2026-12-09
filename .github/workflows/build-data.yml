@@ -93,6 +93,15 @@ jobs:
           fi
           # GNU time logs the peak memory (Maximum resident set size).
           /usr/bin/time -v mise run //pipeline:build -- "${EXTRACT}" "${args[@]}"
+      - name: Show the report
+        if: ${{ always() }}
+        # On the run page and in the log, so that it can be read without downloading
+        # the artifact. GitHub caps a step summary at 1 MiB.
+        run: |
+          if [[ -f work/report.md ]]; then
+            head -c 1000000 work/report.md >> "${GITHUB_STEP_SUMMARY}"
+            cat work/report.md
+          fi
       - name: Build the tiles and check the asset budget
         run: /usr/bin/time -v mise run //pipeline:tiles
       - name: Upload the report

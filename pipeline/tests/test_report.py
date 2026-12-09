@@ -1,4 +1,4 @@
-from railnet_pipeline.report import DiffLimits, diff_networks, network_snapshot
+from railnet_pipeline.report import DiffLimits, build_report, diff_networks, network_snapshot, report_markdown
 
 
 def snapshot(*networks):
@@ -54,3 +54,13 @@ def test_small_networks_and_accepted_changes():
     assert not small["failed"] and small["changes"]
     accepted = diff_networks(snapshot(("A", 100.0, [1])), snapshot(("A", 200.0, [1])), DiffLimits(), accepted=True)
     assert accepted["failed"] and accepted["accepted"]
+
+
+def test_report_lists_gauges_and_main_names_per_network(mini):
+    report = build_report(mini, "b", [], None)
+    largest = report["networks_default_rules"]["largest"]
+    # Both networks run through the dual-gauge tunnel, so each has its own gauge and
+    # 海峡線 among its names.
+    assert sorted(g for n in largest[:2] for g in n["gauges"]) == ["1067", "1435"]
+    assert all("海峡線" in n["main_names"] for n in largest[:2])
+    assert "gauge 1067" in report_markdown(report) or "gauge 1435" in report_markdown(report)

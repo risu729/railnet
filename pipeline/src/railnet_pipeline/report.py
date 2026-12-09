@@ -11,6 +11,8 @@ from .model import KINDS, NO_NAME
 from .rules import Rules, compute_networks
 
 LIST_LIMIT = 200
+TOP_NETWORKS = 30  # networks listed in the report, longest first
+NETWORK_NAMES = 8  # names listed per network, by their length in it
 NETWORKS_VERSION = 1
 UNNAMED = "(unnamed)"
 
@@ -128,8 +130,20 @@ def build_report(
         gauge_length[segment.gauge_source] += segment.length / 1000
         if segment.gauge_source == "unknown":
             unknown[segment.way] += segment.length / 1000
-    networks = compute_networks(graph, Rules()).networks
-    top = sorted(networks, key=lambda n: -n.length)[:30]
+    result = compute_networks(graph, Rules())
+    networks = result.networks
+    top = sorted(networks, key=lambda n: -n.length)[:TOP_NETWORKS]
+    wanted = {n.id for n in top}
+    net_gauges: dict[int, set[str]] = defaultdict(set)
+    net_names: dict[int, dict[str, float]] = defaultdict(lambda: defaultdict(float))
+    for segment in build.segments:
+        if segment.block < 0:
+            continue
+        for bit, net in result.by_gauge[segment.block]:
+            if net in wanted:
+                net_gauges[net].add(graph.gauges[bit])
+                if segment.name:
+                    net_names[net][segment.name] += segment.length / 1000
     failed_checks = [r for r in checks if r.status == "fail"]
     diff_failed = bool(diff and diff["failed"] and not diff["accepted"])
     return {
@@ -181,6 +195,10 @@ def build_report(
                     "name": None if n.name == NO_NAME else graph.names[n.name],
                     "km": round(n.length / 1000, 3),
                     "blocks": len(n.blocks),
+                    "gauges": sorted(net_gauges[n.id]),
+                    "main_names": [
+                        name for name, _ in sorted(net_names[n.id].items(), key=lambda i: -i[1])[:NETWORK_NAMES]
+                    ],
                 }
                 for n in top
             ],
@@ -270,7 +288,11 @@ def report_markdown(report: dict[str, Any]) -> str:
     lines += [f"Count: {unpaired['count']}", ""]
     lines += [f"- {_osm('way', u['way'])} at {_osm('node', u['node'])}" for u in unpaired["items"][:50]]
     lines += ["", "## Networks under the default rules", "", f"Count: {report['networks_default_rules']['count']}", ""]
-    lines += [f"- {_network(n['name'])}: {n['km']} km" for n in report["networks_default_rules"]["largest"]]
+    lines += [
+        f"- {_network(n['name'])}: {n['km']} km, gauge {', '.join(n['gauges']) or 'none'}; "
+        f"longest names: {', '.join(n['main_names']) or 'none'}"
+        for n in report["networks_default_rules"]["largest"]
+    ]
     previous = report["previous"]
     lines += ["", "## Change from the previous build", ""]
     if previous is None:
