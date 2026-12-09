@@ -58,8 +58,11 @@ export interface TrackMapOptions {
   basemap: Basemap;
   source: TrackSource;
   graph: Graph;
-  /** Called with the clicked block, or null for a click beside the tracks. */
-  onClickBlock: (block: number | null) => void;
+  /**
+   * Called with the clicked block, or null for a click beside the tracks, and the
+   * clicked feature's `protection` tile property (null when it has none).
+   */
+  onClickBlock: (block: number | null, protection: string | null) => void;
 }
 
 /** What a boundary marker's popup says: a title and the reasons. */
@@ -139,7 +142,11 @@ export class TrackMap {
       }
       this.popup.remove();
       const [feature] = this.map.queryRenderedFeatures(event.point, { layers: [LAYER.hit] });
-      options.onClickBlock(blockOf(feature));
+      const protection: unknown = feature?.properties["protection"];
+      options.onClickBlock(
+        blockOf(feature),
+        typeof protection === "string" && protection !== "" ? protection : null,
+      );
     });
     this.map.on("mouseenter", LAYER.hit, () => {
       this.map.getCanvas().style.cursor = "pointer";

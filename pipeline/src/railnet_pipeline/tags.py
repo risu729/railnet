@@ -165,6 +165,23 @@ def unreadable_power(tags: Mapping[str, str]) -> str | None:
     return " ".join(f"{key}={tags[key]}" for key in ("electrified", "voltage", "frequency") if key in tags)
 
 
+# Train protection keys used in Japan, in the order they are shown.
+PROTECTION_KEYS = ("atc", "ats", "atacs")
+
+
+def train_protection(tags: Mapping[str, str]) -> tuple[str, ...]:
+    """Train protection from `railway:atc`, `railway:ats` and `railway:atacs`, for display
+    only: `atc` for `yes`, `atc:DS` for a named system, nothing for `no`. A `;` list
+    gives one item per value."""
+    items: dict[str, None] = {}  # ordered, without repeats
+    for key in PROTECTION_KEYS:
+        for value in _items(tags.get(f"railway:{key}")):
+            if value.lower() in ("", "no"):
+                continue
+            items[key if value.lower() == "yes" else f"{key}:{value}"] = None
+    return tuple(items)
+
+
 def is_linear_motor(tags: Mapping[str, str]) -> bool:
     """`propulsion=linear_motor`: track for cars driven by linear motors."""
     return tags.get("propulsion") == "linear_motor"

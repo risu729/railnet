@@ -14,6 +14,8 @@ type Coordinates = [number, number][];
 
 interface SampleBlock extends Omit<BlockInput, "lengthM"> {
   line: Coordinates;
+  /** The tiles' `protection` property; only on the sample, not in the graph. */
+  protection?: string;
 }
 
 // Stations and junctions, [longitude, latitude].
@@ -38,6 +40,7 @@ export const SAMPLE_BLOCKS: SampleBlock[] = [
     name: "東北新幹線",
     gauges: ["1435"],
     kind: "rail",
+    protection: "atc:DS",
     line: [P.hachinohe, [141.2, 40.62], [140.95, 40.76], P.shinAomori],
   },
   {
@@ -186,7 +189,7 @@ export const sampleGraph = (): GraphInput => ({
   gauges: ["1067", "1435", "1372"],
   powers: SAMPLE_POWERS,
   kinds: ["rail", "tram"],
-  blocks: SAMPLE_BLOCKS.map(({ line, ...block }) => ({
+  blocks: SAMPLE_BLOCKS.map(({ line, protection: _protection, ...block }) => ({
     ...block,
     powers: samplePowers({ line, ...block }),
     lengthM: lineLength(line),
@@ -207,6 +210,7 @@ export function sampleGeoJson() {
         flags: block.flags ?? 0,
         multi_gauge: block.gauges.length > 1 ? 1 : 0,
         name: block.name ?? null,
+        ...(block.protection === undefined ? {} : { protection: block.protection }),
       },
       geometry: { type: "LineString", coordinates: block.line },
     })),

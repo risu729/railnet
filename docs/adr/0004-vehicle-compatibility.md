@@ -48,8 +48,9 @@ seven MLIT lines; track in no passenger route relation (depots, sidings, connect
 is linear when all its known neighbours are. The model is in
 [connectivity](../connectivity.md#electrification-and-drive).
 
-Train protection is not part of the rules; showing it where OSM has it is follow-up
-work. The map marks the places where a car cannot go on under the current rules
+Train protection is not part of the rules; the panel shows it for a clicked track where
+OSM has `railway:atc`, `railway:ats` or `railway:atacs` (the tiles' `protection`
+property). The map marks the places where a car cannot go on under the current rules
 ([boundaries](../connectivity.md#boundaries)).
 
 ## Consequences

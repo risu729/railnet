@@ -53,6 +53,7 @@ from .tags import (
     is_real_usage,
     kind_for_override,
     powers_from_tags,
+    train_protection,
     unreadable_gauge,
     unreadable_power,
 )
@@ -94,6 +95,7 @@ class Segment:
     name: str | None
     names: frozenset[str]
     name_tiers: tuple[tuple[str, ...], ...]
+    protection: tuple[str, ...] = ()  # tags.train_protection of the way, for display only
     block: int = -1
 
 
@@ -793,6 +795,7 @@ def build_graph(raw: RawData, overrides: Overrides) -> BuildResult:
                 name=display,
                 names=names,
                 name_tiers=way.name_tiers,
+                protection=train_protection(way.raw.tags),
             )
             index = len(segments)
             segments.append(segment)

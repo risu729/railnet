@@ -119,6 +119,8 @@
     <tag k="railway" v="rail"/>
     <tag k="gauge" v="1435"/>
     <tag k="highspeed" v="yes"/>
+    <tag k="railway:atc" v="DS"/>
+    <tag k="railway:ats" v="no"/>
   </way>
   <way id="110" version="1" timestamp="2026-12-01T00:00:00Z">
     <nd ref="10"/>

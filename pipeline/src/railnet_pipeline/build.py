@@ -71,13 +71,15 @@ def _merge_lines(parts: list[Segment]) -> list[list[tuple[float, float]]]:
 
 
 def segment_features(build: BuildResult) -> Iterator[dict[str, Any]]:
-    """GeoJSON features for tippecanoe: one per block and way name, with the block's
-    segments merged into as few lines as possible. `block` is the promoteId."""
-    groups: dict[tuple[int, str | None], list[Segment]] = defaultdict(list)
+    """GeoJSON features for tippecanoe: one per block, way name and train protection,
+    with the segments merged into as few lines as possible. `block` is the promoteId."""
+    groups: dict[tuple[int, str | None, tuple[str, ...]], list[Segment]] = defaultdict(list)
     for segment in build.segments:
-        groups[(segment.block, segment.name)].append(segment)
+        groups[(segment.block, segment.name, segment.protection)].append(segment)
     graph = build.graph
-    for (block, name), parts in sorted(groups.items(), key=lambda item: (item[0][0], item[0][1] or "")):
+    for (block, name, protection), parts in sorted(
+        groups.items(), key=lambda item: (item[0][0], item[0][1] or "", item[0][2])
+    ):
         attrs = parts[0].attrs
         properties: dict[str, Any] = {
             "block": block,
@@ -88,6 +90,8 @@ def segment_features(build: BuildResult) -> Iterator[dict[str, Any]]:
         }
         if name is not None:
             properties["name"] = name
+        if protection:
+            properties["protection"] = ";".join(protection)
         lines = [[[round(lon, 7), round(lat, 7)] for lon, lat in line] for line in _merge_lines(parts)]
         geometry = (
             {"type": "LineString", "coordinates": lines[0]}
