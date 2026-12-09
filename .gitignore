@@ -1,0 +1,26 @@
+# Dependencies and tool caches
+**/node_modules/
+**/.venv/
+**/__pycache__/
+**/.ruff_cache/
+**/.pytest_cache/
+**/.wrangler/
+
+# Build output: tiles, graph and the web bundle are generated, never committed
+**/dist/
+
+# OpenStreetMap extracts and replication state (docs/data.md)
+*.osm.pbf
+*.osc.gz
+*.mbtiles
+*.pmtiles
+work/
+
+# Local overrides and secrets
+.env
+.env.*
+!.env.example
+.dev.vars
+mise.local.toml
+mise.local.lock
+hk.local.pkl

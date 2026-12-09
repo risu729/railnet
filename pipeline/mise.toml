@@ -1,0 +1,5 @@
+#:schema https://mise.jdx.dev/schema/mise.json
+# ref: https://mise.jdx.dev/tasks/
+
+# The data pipeline (uv project `senro_pipeline`, docs/data.md) has not landed yet; its
+# tasks go here.

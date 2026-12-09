@@ -1,0 +1,5 @@
+#:schema https://mise.jdx.dev/schema/mise.json
+# ref: https://mise.jdx.dev/tasks/
+
+# The web app (Vite, React and TypeScript, docs/connectivity.md) has not landed yet; its
+# tasks go here.

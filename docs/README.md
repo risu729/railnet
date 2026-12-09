@@ -1,0 +1,30 @@
+# Documentation
+
+| Document | Purpose |
+| --- | --- |
+| [Connectivity](connectivity.md) | Segments, blocks, links, rules and the graph files the pipeline publishes |
+| [Data](data.md) | Data sources, licences, overrides and validation |
+| [Development](development.md) | Layout, tools, local checks and dependency updates |
+| [Delivery](delivery.md) | GitHub Actions, deployment status and merging |
+
+Documents describe implemented behavior or explicitly label pending work. Keep changes
+to the code or configuration and its owning document together.
+
+## Decisions
+
+Architecture decision records live in [`adr/`](adr/):
+
+- [ADR 0001](adr/0001-data-source-openstreetmap.md): OpenStreetMap as the track data
+  source.
+- [ADR 0002](adr/0002-client-side-connectivity-rules.md): connectivity rules chosen by
+  the viewer and computed in the browser.
+- [ADR 0003](adr/0003-static-tiles-on-workers-assets.md): static vector tiles served as
+  Cloudflare Workers static assets.
+
+Smaller owner decisions:
+
+- 2026-12-09 13:44 UTC (22:44 JST): the owner approved the design: OpenStreetMap data,
+  a Python pipeline with pyosmium, tippecanoe tiles, a Vite, React and TypeScript web
+  app with `maplibre-gl`, and Cloudflare Workers static assets. Default rules: networks
+  per gauge, suspended sections excluded, everything else (freight lines, sidings,
+  tow-only connectors, tram lines) included.
