@@ -39,14 +39,16 @@ def test_build_outputs(built):
     assert meta["kinds"] == ["rail", "narrow_gauge", "subway", "light_rail", "tram", "monorail"]
     records = (paths.work / SEGMENTS_FILE).read_bytes().split(b"\x1e")[1:]
     features = [json.loads(r) for r in records]
-    # One feature per block and way name, with the segments merged.
+    # One feature per block, way name and train protection, with the segments merged.
     assert len(features) < report["counts"]["segments"]
     assert {f["properties"]["block"] for f in features} == set(range(graph.nblocks))
-    keys = [(f["properties"]["block"], f["properties"].get("name")) for f in features]
+    keys = [
+        (f["properties"]["block"], f["properties"].get("name"), f["properties"].get("protection")) for f in features
+    ]
     assert len(keys) == len(set(keys))
     for feature in features:
         props = feature["properties"]
-        assert set(props) <= {"block", "kind", "status", "flags", "multi_gauge", "name"}
+        assert set(props) <= {"block", "kind", "status", "flags", "multi_gauge", "name", "protection"}
         assert props["multi_gauge"] == (1 if len(graph.gauge_keys(props["block"])) > 1 else 0)
     assert sum(f["properties"]["multi_gauge"] for f in features) == 1  # the tunnel, way 110
     assert (paths.work / "report.md").read_text(encoding="utf-8").startswith("# Data build report")
@@ -83,6 +85,7 @@ def test_tiles_budget_and_latest(built):
             "kind": "String",
             "multi_gauge": "Number",
             "name": "String",
+            "protection": "String",
             "status": "Number",
         },
         "boundary": {"link": "Number"},
@@ -230,3 +233,14 @@ def test_cli(tmp_path, capsys):
     assert main(["build", str(MINI), "--overrides", str(OVERRIDES), "--expected", str(EXPECTED), *strict, *args]) == 0
     no_overrides = ["build", str(MINI), "--no-overrides", "--expected", str(EXPECTED), *strict, *args]
     assert main([*no_overrides, "--accept-changes"]) == 1  # expected connectivity still fails
+
+
+def test_train_protection_feature(mini):
+    """Way 102 has railway:atc=DS and railway:ats=no: its feature says atc:DS only."""
+    from railnet_pipeline.build import segment_features
+
+    block = block_of_way(mini, 102)
+    protections = {
+        f["properties"].get("protection") for f in segment_features(mini) if f["properties"]["block"] == block
+    }
+    assert "atc:DS" in protections

@@ -126,10 +126,12 @@ is set; that includes the `querySourceFeatures` call that finds where to zoom.
   grey and translucent.
 - Clicking a track selects its network (the primary one; the panel offers both for a
   dual-gauge block), highlights it and dims the rest, and the panel shows the clicked
-  track: name, kind, gauge, electrification (such as 直流 1500 V・架線), state and flags
-  (such as リニアモーター), and length. Choosing a network in the list selects and zooms
-  to it without showing a clicked track; one of its blocks holds the selection, so it
-  follows the network when the rules change.
+  track: name, kind, gauge, electrification (such as 直流 1500 V・架線), train
+  protection where the clicked feature has the tile property `protection` (such as
+  ATC（DS）; it is not in the graph, so it is shown for the clicked way only), state and
+  flags (such as リニアモーター), and length. Choosing a network in the list selects and
+  zooms to it without showing a clicked track; one of its blocks holds the selection, so
+  it follows the network when the rules change.
 - Boundary markers: the symbol layer `boundary` (a ▲ drawn into an image at start-up)
   shows the points of the tiles' `boundary` layer, or of `sample/boundaries.geojson`,
   from zoom 9. Every point is in the layer, and feature state `cut` per link makes it

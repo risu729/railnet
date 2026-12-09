@@ -30,6 +30,8 @@ interface Selection {
   block: number;
   secondary: boolean;
   from: "map" | "list";
+  /** The clicked track's train protection (tile property `protection`), if any. */
+  protection?: string | null;
 }
 
 /** Timings for scripts/bench-browser.ts; only in a `--mode bench` build. */
@@ -85,8 +87,8 @@ export function App() {
       basemap,
       source: build.source,
       graph: build.graph,
-      onClickBlock: (block) =>
-        setSelection(block === null ? null : { block, secondary: false, from: "map" }),
+      onClickBlock: (block, protection) =>
+        setSelection(block === null ? null : { block, secondary: false, from: "map", protection }),
     });
     if (import.meta.env.MODE === "bench") {
       window.railnetBench = { map: trackMap.current.map, shown: [] };
@@ -261,6 +263,7 @@ export function App() {
                 result={result}
                 net={selectedNet}
                 block={selection?.from === "map" ? selection.block : null}
+                protection={selection?.protection ?? null}
                 onSelectNetwork={selectOfBlock}
                 onZoom={(net) => trackMap.current?.fitNetwork(net, result, padding())}
                 onClose={() => setSelection(null)}

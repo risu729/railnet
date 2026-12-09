@@ -283,7 +283,8 @@ no longer produces these exact bytes (regenerate them with
 ### `tiles/<build_id>/{z}/{x}/{y}.pbf`
 
 Mapbox Vector Tiles from tippecanoe, uncompressed, up to zoom 12. The vector layer
-`track` has one feature per block and way name: the block's segments with that name,
+`track` has one feature per block, way name and train protection: the block's segments
+with that name and protection,
 joined end to end where exactly two of them meet (a `LineString`, or a
 `MultiLineString` when they do not form one line). Tiles split features at their
 edges. Each feature has these properties:
@@ -296,6 +297,7 @@ edges. Each feature has these properties:
 | `flags` | integer | As in `graph.bin` |
 | `multi_gauge` | integer | `1` when the block has more than one gauge key, else `0`; the dual-gauge overlay layer filters on it |
 | `name` | string | The way's name as described under [names](#names); absent when the way has none |
+| `protection` | string | Train protection from the way's `railway:atc`, `railway:ats` and `railway:atacs`, for display only: `;`-separated items, `atc` for `yes`, `atc:DS` for a named system, none for `no`; absent when the way has none |
 
 The vector layer `boundary` has one `Point` per [boundary](#boundaries) candidate: a
 node where two blocks that differ in gauge keys, electrification keys or flag

@@ -2,7 +2,14 @@ import type { Graph } from "../graph/format.ts";
 import { NO_NAME, STATUS_SUSPENDED } from "../graph/format.ts";
 import type { NetworkResult } from "../networks/compute.ts";
 import { networkColor } from "../map/palette.ts";
-import { flagLabels, formatKm, gaugeLabels, kindLabel, powerLabels } from "./labels.ts";
+import {
+  flagLabels,
+  formatKm,
+  gaugeLabels,
+  kindLabel,
+  powerLabels,
+  protectionLabels,
+} from "./labels.ts";
 import { Swatch, networkName } from "./NetworkList.tsx";
 
 interface Props {
@@ -10,6 +17,8 @@ interface Props {
   result: NetworkResult;
   net: number | null;
   block: number | null;
+  /** The clicked track's `protection` tile property, or null. */
+  protection: string | null;
   onSelectNetwork: (net: number) => void;
   onZoom: (net: number) => void;
   onClose: () => void;
@@ -20,6 +29,7 @@ export function SelectionPanel({
   result,
   net,
   block,
+  protection,
   onSelectNetwork,
   onZoom,
   onClose,
@@ -76,6 +86,12 @@ export function SelectionPanel({
             <dd>{gaugeLabels(meta, graph.gauges[block]!).join("・") || "なし"}</dd>
             <dt>電化</dt>
             <dd>{powerLabels(meta, graph.power[block]!).join("、") || "なし"}</dd>
+            {protection !== null && (
+              <>
+                <dt>保安装置</dt>
+                <dd>{protectionLabels(protection).join("、")}</dd>
+              </>
+            )}
             <dt>状態</dt>
             <dd>
               {[

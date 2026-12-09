@@ -10,6 +10,7 @@ from railnet_pipeline.tags import (
     is_station,
     parse_gauge,
     powers_from_tags,
+    train_protection,
     unreadable_gauge,
     unreadable_power,
 )
@@ -132,3 +133,10 @@ def test_unreadable_power():
 def test_linear_motor_tag():
     assert is_linear_motor({"propulsion": "linear_motor"})
     assert not is_linear_motor({"propulsion": "motor"})
+
+
+def test_train_protection():
+    assert train_protection({"railway:atc": "DS"}) == ("atc:DS",)
+    assert train_protection({"railway:ats": "yes", "railway:atc": "no", "railway:atacs": "yes"}) == ("ats", "atacs")
+    assert train_protection({"railway:atc": "DS;yes", "railway:ats": ";"}) == ("atc:DS", "atc")
+    assert train_protection({}) == ()

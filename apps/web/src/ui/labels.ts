@@ -134,3 +134,19 @@ export function cutReasonLabel(meta: GraphMeta, reason: CutReason): string {
     (gauge ? gaugeLabels(meta, mask) : powerLabels(meta, mask)).join("・") || "なし";
   return `${gauge ? "軌間" : "電化"}が違う（${side(reason.a)} と ${side(reason.b)}）`;
 }
+
+const PROTECTION_LABEL: Record<string, string> = { atc: "ATC", ats: "ATS", atacs: "ATACS" };
+
+/**
+ * The `protection` tile property (`;`-separated items such as `atc:DS` or `ats`, from
+ * the OSM tags railway:atc, railway:ats and railway:atacs) in display form, such as
+ * ATC（DS）.
+ */
+export function protectionLabels(protection: string): string[] {
+  return protection.split(";").map((item) => {
+    const colon = item.indexOf(":");
+    const key = colon < 0 ? item : item.slice(0, colon);
+    const name = PROTECTION_LABEL[key] ?? key;
+    return colon < 0 ? name : `${name}（${item.slice(colon + 1)}）`;
+  });
+}
