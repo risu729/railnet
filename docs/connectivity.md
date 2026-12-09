@@ -185,6 +185,22 @@ The same filters apply in every gauge mode. The result gives each block a primar
 network ID, and a secondary one for dual-gauge blocks in `per` mode. Each network has
 its total length and a representative name, the name of its longest named line.
 
+### Boundaries
+
+A boundary is a link between two enabled blocks that the rules cut although the track
+is joined, because the gauge, the electrification or the drive changes there. The
+reasons, any of which can hold at one link:
+
+- gauge: in `per` mode the two blocks have different gauge keys (the cars of some gauge
+  stop there); in `dual` mode they have none in common; never in `any` mode;
+- electrification: the `powerMode` filter above fails;
+- drive: the `splitLinear` filter above fails.
+
+A link that a rule cuts only because a block is disabled is not a boundary. The
+pipeline places a point at every joint of a link whose blocks differ in gauge keys,
+electrification keys or flag linear_motor (the tiles' `boundary` layer); the web app
+shows the points of the links that the current rules cut, with the reasons.
+
 ### Seikan example
 
 Both the pipeline and the web app test this case
@@ -280,8 +296,15 @@ edges. Each feature has these properties:
 | `multi_gauge` | integer | `1` when the block has more than one gauge key, else `0`; the dual-gauge overlay layer filters on it |
 | `name` | string | The way's name as described under [names](#names); absent when the way has none |
 
-The web app colours features by network through feature state. The directory also
-holds tippecanoe's `metadata.json`.
+The vector layer `boundary` has one `Point` per [boundary](#boundaries) candidate: a
+node where two blocks that differ in gauge keys, electrification keys or flag
+linear_motor meet, one point per link and node. Its one property is `link`, the
+index of the link in `graph.bin` (the MapLibre `promoteId` of this layer). tippecanoe
+runs with `--drop-rate=1`, so no point is dropped at lower zooms (dropping applies to
+points only; the `track` lines are not affected).
+
+The web app colours features by network, and shows boundaries, through feature state.
+The directory also holds tippecanoe's `metadata.json`.
 
 tippecanoe runs with `--maximum-tile-bytes=2097152` (2 MiB, uncompressed; Workers
 compresses tiles in transit) and `--coalesce-densest-as-needed`: below zoom 12, a tile

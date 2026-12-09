@@ -1,11 +1,12 @@
 import json
 import re
 import shutil
+from pathlib import Path
 
 import pytest
 from conftest import EXPECTED, MINI, OVERRIDES, block_of_way, rail, write_osm
 
-from railnet_pipeline.build import BUILD_FILE, NETWORKS_FILE, SEGMENTS_FILE, BuildPaths, run_build
+from railnet_pipeline.build import BOUNDARIES_FILE, BUILD_FILE, NETWORKS_FILE, SEGMENTS_FILE, BuildPaths, run_build
 from railnet_pipeline.cli import main
 from railnet_pipeline.graphbin import read_graph_dir
 from railnet_pipeline.report import DiffLimits
@@ -74,6 +75,18 @@ def test_tiles_budget_and_latest(built):
     assert result["files"] == measure(paths.dist).files <= MAX_FILES
     pbf = next(tiles.rglob("*.pbf")).read_bytes()
     assert pbf[:2] != b"\x1f\x8b", "tiles must not be gzip-compressed"
+    layers = json.loads(json.loads((tiles / "metadata.json").read_text(encoding="utf-8"))["json"])["vector_layers"]
+    assert {layer["id"]: layer["fields"] for layer in layers} == {
+        "track": {
+            "block": "Number",
+            "flags": "Number",
+            "kind": "String",
+            "multi_gauge": "Number",
+            "name": "String",
+            "status": "Number",
+        },
+        "boundary": {"link": "Number"},
+    }
 
 
 def test_merged_lines(mini):
@@ -89,8 +102,11 @@ def test_merged_lines(mini):
 
 
 def test_tippecanoe_command():
-    command = tippecanoe_command(MINI, MINI)
-    assert "--no-tile-compression" in command and "--maximum-zoom=12" in command and "--layer=track" in command
+    work = Path("work")
+    command = tippecanoe_command(work, work)
+    assert "--no-tile-compression" in command and "--maximum-zoom=12" in command
+    assert "--named-layer=track:work/segments.geojsonseq" in command
+    assert "--named-layer=boundary:work/boundaries.geojsonseq" in command and "--drop-rate=1" in command
     assert "--maximum-tile-bytes=2097152" in command and "--coalesce-densest-as-needed" in command
     assert "--quiet" not in command and "--drop-densest-as-needed" not in command
 
@@ -122,6 +138,7 @@ def test_tiles_fail_when_zoom_12_loses_features(tmp_path):
                 "properties": {**properties, "name": f"line {i:03d} " + "x" * 40},
             }
             stream.write("\x1e" + json.dumps(feature) + "\n")
+    (paths.work / BOUNDARIES_FILE).write_text("", encoding="utf-8")
     info = {"build_id": "test", "osm_timestamp": "2026-12-08T12:00:00Z", "ok": True}
     (paths.work / BUILD_FILE).write_text(json.dumps(info), encoding="utf-8")
     with pytest.raises(TileError, match="zoom 12 tiles"):

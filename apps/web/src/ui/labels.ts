@@ -6,6 +6,7 @@ import {
   FLAG_SIDING,
   type GraphMeta,
 } from "../graph/format.ts";
+import type { CutReason } from "../networks/boundaries.ts";
 import type { GaugeMode, IncludeRule, PowerMode } from "../networks/rules.ts";
 
 export const GAUGE_MODE_LABEL: Record<GaugeMode, string> = {
@@ -118,4 +119,18 @@ const timeFormat = new Intl.DateTimeFormat("ja-JP", {
 export function formatTimestamp(iso: string): string {
   const time = Date.parse(iso);
   return Number.isNaN(time) ? iso : `${timeFormat.format(time)}（日本時間）`;
+}
+
+export const BOUNDARIES_LABEL = "車両が先へ行けない境目を地図に出す";
+export const BOUNDARIES_HINT =
+  "線路は繋がっていても、今の設定で網が切れる所に▲を出す。拡大すると出て、押すと理由が分かる";
+export const BOUNDARY_TITLE = "同じ車両はこの先へ行けない";
+
+/** Why a boundary stops a car, in Japanese, such as 軌間が違う（1067 mm と 1435 mm）. */
+export function cutReasonLabel(meta: GraphMeta, reason: CutReason): string {
+  if (reason.kind === "linear") return "リニアモーターの線と普通の線の境目";
+  const gauge = reason.kind === "gauge";
+  const side = (mask: number): string =>
+    (gauge ? gaugeLabels(meta, mask) : powerLabels(meta, mask)).join("・") || "なし";
+  return `${gauge ? "軌間" : "電化"}が違う（${side(reason.a)} と ${side(reason.b)}）`;
 }

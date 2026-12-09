@@ -202,3 +202,20 @@ def test_blocks_are_maximal_and_links_distinct(mini):
             and graph.block_flags[a] == graph.block_flags[b]
         )
         assert not same, f"linked blocks {a} and {b} have one attribute tuple"
+
+
+def boundaries_between(build, a: int, b: int) -> list[tuple[float, float]]:
+    link = build.graph.links.index(tuple(sorted((block_of_way(build, a), block_of_way(build, b)))))
+    return [(p.lon, p.lat) for p in build.boundaries if p.link == link]
+
+
+def test_boundaries(mini):
+    # Linear-motor track meets the conventional connector at node 52; 1500 V DC meets
+    # 20 kV AC at node 82.
+    assert boundaries_between(mini, 501, 502) == [(139.92, 40.70)]
+    assert boundaries_between(mini, 801, 802) == [(139.92, 40.65)]
+    # Blocks that differ only in kind, status or flags other than the drive are not a
+    # boundary: 501 and its depot track 504 are both linear-motor 1500 V DC.
+    assert boundaries_between(mini, 501, 504) == []
+    links = set(mini.graph.links)
+    assert all(0 <= p.link < len(links) for p in mini.boundaries)
