@@ -8,6 +8,7 @@
 #   gauge: "1067;1435"      # gauge keys: millimetres, or monorail, agt, unknown
 #   status: suspended       # active or suspended
 #   tow_only: true
+#   freight_only: true      # or false to clear the flag that OSM tags give
 #   source: https://...
 #   note: optional free text
 # - nodes: [111, 222]       # two node IDs that are one physical join
@@ -15,7 +16,11 @@
 #   source: https://...
 # - node: 333               # a shared node that is not a physical join
 #   force_split: true
+#   split_ways: [444]       # optional: ways passing through the node that are cut too
 #   source: https://...
+#
+# An entry that matches no included way or node, or changes nothing, fails the build,
+# as do two entries that set different values.
 #
 # No entries yet: OSM way IDs are chosen from the first real build's report.
 []

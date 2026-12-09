@@ -7,7 +7,10 @@
 # relation and way names (a leading "JR" and a trailing "(...)" are ignored), stations
 # match railway=station|halt nodes and the tracks within `station_radius_m` of them.
 # `gauge` picks that gauge's network in the per-gauge mode, for stations that also have
-# Shinkansen tracks. The format is described in pipeline/src/senro_pipeline/expected.py.
+# Shinkansen tracks. The `absent` checks of abolished sections set `allow_missing: true`:
+# once the tracks are removed or retagged as abandoned in OSM, their line and station
+# names may disappear too. The format is described in
+# pipeline/src/senro_pipeline/expected.py.
 bbox: [135.9, 35.0, 146.0, 45.7]
 station_radius_m: 300
 checks:
@@ -40,6 +43,7 @@ checks:
       - {station: 根室, line: 根室本線}
   - name: 根室本線 富良野-新得 was abolished on 2024-04-01
     source: https://trafficnews.jp/post/125163
+    allow_missing: true
     absent:
       - {station: 東鹿越}
       - {station: 幾寅}
@@ -50,16 +54,19 @@ checks:
       - {station: 鵡川}
   - name: 日高本線 鵡川-様似 was abolished on 2021-04-01
     source: https://trafficnews.jp/post/103359
+    allow_missing: true
     absent:
       - {station: 様似}
       - {station: 静内}
   - name: 留萌本線 has been abolished entirely (深川-石狩沼田 closed after 2026-03-31)
     source: https://trafficnews.jp/post/653310
+    allow_missing: true
     absent:
       - 留萌本線
       - {station: 留萌}
       - {station: 石狩沼田}
   - name: Abolished branches stay absent (札沼線 beyond 北海道医療大学, 石勝線 夕張支線)
+    allow_missing: true
     absent:
       - {station: 新十津川}
       - {station: 夕張}
@@ -78,7 +85,7 @@ checks:
   - name: Without freight track, Hokkaido and Honshu 1067 mm lines are separate
     unverified: true
     note: >-
-      The 1067 mm side of the dual-gauge Seikan section carries only JR Freight trains, but OSM tags it as one passenger line; nothing in the current override fields can mark it freight-only.
+      The 1067 mm side of the dual-gauge Seikan section carries only JR Freight trains, but OSM tags it as one passenger line. Holds once data/overrides.yaml sets `freight_only: true` on the 1067 mm-only ways that lead into the dual-gauge section (flags apply to whole blocks, so the dual-gauge ways themselves must stay unflagged).
     rules: {includeFreight: false}
     different:
       - 函館本線
