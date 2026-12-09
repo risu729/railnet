@@ -15,6 +15,7 @@ checks:
       - 一畑電車北松江線
       - 山陰本線
   - name: 伊予鉄道 is separate from JR 予讃線
+    unverified: true
     source: https://www.haisenryakuzu.net/documents/jr/shikoku/yosan/
     note: The JR 松山 diagram predates the 2024 elevation and draws no 伊予鉄道 track.
     different:
@@ -25,10 +26,11 @@ checks:
     different:
       - とさでん交通伊野線
       - 土讃線
-  - name: 高松琴平電気鉄道 志度線 is separate from 琴平線, and 琴電 from JR
-    source: https://www.haisenryakuzu.net/documents/jr/shikoku/yosan/
+  - name: 高松琴平電気鉄道 志度線 is separate from 琴平線
+    unverified: true
+    source: https://ja.wikipedia.org/wiki/%E9%AB%98%E6%9D%BE%E7%90%B4%E5%B9%B3%E9%9B%BB%E6%B0%97%E9%89%84%E9%81%93%E5%BF%97%E5%BA%A6%E7%B7%9A
     note: >-
-      志度線 has been cut off from 琴平線 and 長尾線 at 瓦町 since 1994 (ja.wikipedia 琴電志度線); its cars go to 仏生山 by road.
+      ja.wikipedia only: 志度線 has been cut off from 琴平線 and 長尾線 at 瓦町 since 1994, and its cars go to 仏生山 by road.
     different:
       - 高松琴平電気鉄道志度線
       - 高松琴平電気鉄道琴平線

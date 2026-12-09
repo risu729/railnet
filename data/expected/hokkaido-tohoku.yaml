@@ -240,7 +240,7 @@ checks:
       - {station: 鷹巣, line: 奥羽本線}
   - name: Sendai subway 南北線 is separate from JR
     source: https://trafficnews.jp/post/129770
-    note: Its cars came by ship and then by road to the 富沢 depot; the line has no link to JR.
+    note: Its 3000系 cars came by ship and then by trailer to the depot, which is next to 富沢; no source describes a link to JR.
     different:
       - {station: 富沢}
       - 東北本線

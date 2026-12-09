@@ -111,7 +111,7 @@
   force_join: true
   source: https://www.chunichi.co.jp/article/1013748
   note: >-
-    The 連絡線 between 桜通線 and 鶴舞線 at 丸の内, which OSM does not draw. The article says 桜通線 cars enter the 連絡線 at 桜通線 丸の内 and arrive at 鶴舞線 丸の内. The 連絡線 is taken to leave the 太閤通-bound track (way 886652439), as ja.wikipedia's 桜通線 article says 桜通線 has no crossover at 丸の内 and trains from 鶴舞線 run on to 太閤通 before reversing; nothing in OSM depends on which track it is. Where it meets 鶴舞線 is not published, so the join is where the two lines cross, 84 m apart (node 361014196 on way 32167788).
+    The 連絡線 between 桜通線 and 鶴舞線 at 丸の内, which OSM does not draw. The article says 桜通線 cars enter the 連絡線 at 桜通線 丸の内 and arrive at 鶴舞線 丸の内. https://ncsm.biz/kodawari/himitunorenrakusen.html names it the 丸の内連絡線 and says it runs from 桜通線 丸の内 to 鶴舞線 伏見, without saying where it meets the 鶴舞線 track. The join is where the two lines cross, 84 m apart (node 8224076268 on 桜通線 way 886652439, node 361014196 on 鶴舞線 way 32167788); which 桜通線 track the link leaves does not change any network.
 # 近鉄田原本線: the connecting track from 西田原本 to 橿原線 north of 田原本 (way 161037027)
 # is tagged gauge=1067, so it joined neither line; 田原本線 and 橿原線 are 1435 mm.
 - way: 161037027
@@ -121,15 +121,24 @@
     The 西田原本 diagram draws a track that leaves 田原本線 east of 西田原本 for 近畿日本鉄道橿原線 田原本駅, in the same 1435 mm line style as the line itself.
 # JR 肥薩線 八代-吉松 has been closed since the July 2020 floods; OSM tags it as active
 # railway=rail on most of it. These are the ways named JR肥薩線 north of 吉松 station
-# that OSM does not already mark disused or abandoned, other than the
-# track shared with くま川鉄道 at 人吉 (named JR肥薩線;くま川鉄道湯前線), and the unnamed
-# station tracks at 渡 (1066492650, 1066492653) and the 大畑 loop and switchback
-# (230631215, 369001069, 1562526691).
+# that OSM does not already mark disused or abandoned, except the track shared with
+# くま川鉄道 at 人吉 (named JR肥薩線;くま川鉄道湯前線), plus the unnamed station tracks at
+# 渡 (1066492650, 1066492653) and the 大畑 loop and switchback (230631215, 369001069,
+# 1562526691).
 - way: [24462730, 24462732, 24462737, 24462747, 24462749, 24462750, 24462751, 24462759, 24462760, 24462767, 24462768, 24462770, 24462778, 24462786, 24462798, 219507921, 219507922, 219511863, 219511865, 219511871, 219512086, 219512846, 219512847, 219512848, 219512855, 219512856, 219512857, 219512858, 219512860, 219512861, 219512862, 219512863, 219513911, 219513912, 579487415, 579487419, 739563349, 739563350, 739563352, 739563353, 739563354, 739563355, 739563356, 739563357, 739563358, 739563359, 739563360, 739563361, 739563362, 739563363, 745306748, 823494716, 823494717, 823494718, 825357412, 838211221, 838211222, 838211223, 875641720, 887738378, 1066492647, 1066492648, 1066492649, 1066495977, 1066498815, 1066498816, 1066498817, 1066498818, 1066498819, 1066498820, 1066498821, 1330384315, 1330384325, 1510431529, 1561939495, 1561939496, 1562526692, 1066492650, 1066492653, 230631215, 369001069, 1562526691]
   status: suspended
   source: https://www.jrkyushu.co.jp/news/__icsFiles/afieldfile/2026/06/29/260629_hisatsu-line_2.pdf
   note: >-
-    JR Kyushu, 2026-06-29: 吉松-隼人 reopens on 2026-07-12, and "八代駅～吉松駅間は、令和2年7月豪雨による被災のため引き続き不通". Reopening of 八代-人吉 is planned for about FY2033.
+    JR Kyushu, 2026-06-29: 吉松-隼人 reopens on 2026-07-12, and "八代駅～吉松駅間は、令和2年7月豪雨による被災のため引き続き不通".
+# いすみ鉄道 has run no trains since a derailment on 2024-10-04; OSM tags it as active
+# railway=rail. These are the ways named いすみ鉄道 いすみ線 or in its route relations,
+# plus the unnamed tracks of the 大多喜 depot (722708455-722708458) and the 国吉 siding
+# (836471858). The link tracks at 大原 and 上総中野 are left as they are.
+- way: [172332646, 172332647, 172332648, 173634169, 173634170, 226743124, 287004072, 287004073, 368691014, 368691015, 368691016, 368691017, 722708452, 733136769, 733136770, 733136771, 733136772, 836471859, 1236719196, 1236719197, 1236719203, 1236719209, 1236719210, 1236719211, 1236719212, 1236719213, 1236719214, 1236719215, 1236719216, 1236719217, 1236719218, 1236719219, 1236719220, 1236719221, 1236719222, 1236719223, 1236719224, 1236719225, 1236719226, 1236719227, 1236719228, 1256021915, 1256021916, 1322061007, 1322061008, 722708455, 722708456, 722708457, 722708458, 836471858]
+  status: suspended
+  source: https://www.isumirail.co.jp/
+  note: >-
+    いすみ鉄道's top page, read on 2026-12-09: "国吉駅～上総中川駅間の脱線事故の影響により、全線で運転を見合わせています。", with reopening expected around autumn 2027.
 # Depot tracks that OSM leaves a few metres short of the ladder track that leads to them.
 - nodes: [8004972585, 1541425228]
   force_join: true

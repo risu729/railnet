@@ -10,7 +10,7 @@
 bbox: [134.2, 33.4, 136.6, 35.8]
 station_radius_m: 300
 checks:
-  - name: 近江鉄道 joins JR at 彦根 (not at 米原 or 貴生川)
+  - name: 近江鉄道 joins JR at 彦根
     source: https://trafficnews.jp/post/570988
     note: Ex-西武 cars came by rail and entered 近江鉄道 over the 授受線 at 彦根 in 2024 and 2025.
     same:
@@ -22,7 +22,7 @@ checks:
     different:
       - 信楽高原鐵道信楽線
       - 草津線
-  - name: 近鉄の 1067 mm lines (南大阪線, 吉野線, 長野線, 御所線) are separate from JR and 南海
+  - name: The 1067 mm lines of 近鉄 (南大阪線, 吉野線, 長野線, 御所線) are separate from JR
     source: https://www.haisenryakuzu.net/documents/pr/kinki/minamiosaka/
     note: >-
       Buffer stops at 吉野口, 柏原 and 河内長野; 橿原神宮前 has a bogie-exchange shed, not a 1067 mm link.
@@ -47,11 +47,9 @@ checks:
       - 京阪電気鉄道京津線
       - 京阪電気鉄道石山坂本線
       - 京都市営地下鉄東西線
-  - name: 叡山電鉄 and 嵐電 are separate from other railways
+  - name: 嵐電 is separate from 京阪本線 and 京都市営地下鉄東西線
     source: https://www.haisenryakuzu.net/documents/metro/keifuku/arashiyama/
-    note: At 出町柳 the 京阪 tracks end at buffer stops (https://www.haisenryakuzu.net/documents/pr/keihan/oto/).
     different:
-      - 叡山電鉄叡山本線
       - 京福電気鉄道嵐山本線
       - 京阪電気鉄道京阪本線
       - 京都市営地下鉄東西線

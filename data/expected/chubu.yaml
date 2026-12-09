@@ -14,7 +14,7 @@ checks:
   - name: 富山地方鉄道 joins あいの風とやま鉄道 between 魚津 and 新魚津
     source: https://rail.hobidas.com/rmnews/549866
     note: >-
-      On 2026-10-05 JR 213系 cars were handed over on the 渡り線 sidings between あいの風とやま鉄道 魚津 and 富山地方鉄道 新魚津. The old link at 富山 is gone.
+      On 2026-10-05 JR 213系 cars were handed over on the 渡り線 sidings between あいの風とやま鉄道 魚津 and 富山地方鉄道 新魚津.
     same:
       - 富山地方鉄道本線
       - あいの風とやま鉄道線
@@ -45,6 +45,7 @@ checks:
 
   # Koshinetsu.
   - name: 長野電鉄 is separate from JR and しなの鉄道
+    unverified: true
     source: https://ja.wikipedia.org/wiki/%E9%95%B7%E9%87%8E%E9%9B%BB%E9%89%84%E9%95%B7%E9%87%8E%E7%B7%9A
     note: >-
       ja.wikipedia only: the 長野 terminus has been underground with buffer stops since 1981, and the 屋代 link went with 屋代線 in 2012; new cars come by road to 須坂.

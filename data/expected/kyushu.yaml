@@ -23,6 +23,7 @@ checks:
       - {station: 大畑}
       - {station: 矢岳}
   - name: くま川鉄道 reaches 人吉 when suspended track is included
+    source: https://www.jrkyushu.co.jp/news/__icsFiles/afieldfile/2026/06/29/260629_hisatsu-line_2.pdf
     rules: {includeSuspended: true}
     same:
       - くま川鉄道湯前線

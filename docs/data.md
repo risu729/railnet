@@ -117,7 +117,8 @@ against track diagrams (配線略図.net), operator pages and news reports rathe
 (owner, 2026-12-09): a link that OSM does not map (the 桜通線 link at 丸の内 to the
 鶴舞線), track that OSM leaves a few metres short (depot tracks at 藤が丘, 八尾 and
 放出), missing or wrong gauge tags (桜通線, the 田原本線 connector), and the 肥薩線
-八代–吉松, which OSM tags as active although it has been closed since 2020.
+八代–吉松 and いすみ鉄道, which OSM tags as active although they have run no trains
+since 2020 and 2024.
 
 ## Validation
 
@@ -140,19 +141,20 @@ against track diagrams (配線略図.net), operator pages and news reports rathe
   [`data/expected/kyushu.yaml`](../data/expected/kyushu.yaml) and the later entries of
   `kanto.yaml` check, region by region, whether each private, third-sector or subway
   line meets JR or another operator's track; each check cites the outside source it was
-  checked against. A check is `unverified: true` when the only source is weak (for
-  example ja.wikipedia alone) or when the source and OSM disagree and nobody has settled
-  it. The connections in the 2022 table that are still not verified (岩手開発鉄道 and
-  others noted in the file) are `unverified: true`, and so is the JR Freight station
-  秋田港, whose nearby tracks reach no network under the default rules (owner,
-  2026-12-09 17:02 UTC, 02:02 JST on 12-10: station names are not that important): they
-  appear in the report but never fail the build. A `same` check also needs at least 95%
-  of each line reference's enabled length in the common network, so a break inside a
-  line fails it even when the line's ends share a network; pieces of the line shorter
-  than 1 km in total per other network are ignored, and the longer ones are reported.
-  Station references need only one of their nearby tracks in the network, since other
-  lines often pass within the station radius. An `absent` check fails when a reference
-  is not found at all (a misspelt name would otherwise pass), unless it sets
+  checked against, or says that none was found. A check is `unverified: true` when no
+  source settles it: ja.wikipedia is the only text source, a track diagram is older than
+  a rebuilt station, no source was found, or the sources and OSM disagree. The
+  connections in the 2022 table that are still not verified (岩手開発鉄道 and others
+  noted in the file) are `unverified: true`, and so is the JR Freight station 秋田港,
+  whose nearby tracks reach no network under the default rules (owner, 2026-12-09 17:02
+  UTC, 02:02 JST on 12-10: station names are not that important): they appear in the
+  report but never fail the build. A `same` check also needs at least 95% of each line
+  reference's enabled length in the common network, so a break inside a line fails it
+  even when the line's ends share a network; pieces of the line shorter than 1 km in
+  total per other network are ignored, and the longer ones are reported. Station
+  references need only one of their nearby tracks in the network, since other lines
+  often pass within the station radius. An `absent` check fails when a reference is not
+  found at all (a misspelt name would otherwise pass), unless it sets
   `allow_missing: true`, as the checks of abolished sections do.
 - A station reference is located at points, and its tracks are the tracks within
   `station_radius_m` of them. The points are the first of these that the
