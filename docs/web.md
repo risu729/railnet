@@ -13,10 +13,10 @@
 | `src/graph/encode.ts` | `graph.bin` writer, used only by the tests and scripts |
 | `src/graph/load.ts` | Finds the current build, or falls back to the development sample |
 | `src/networks/` | Rules, the union-find computation, and the Web Worker that runs it |
-| `src/map/` | MapLibre map, basemap, track layers and the network palette |
+| `src/map/` | MapLibre map, basemap, track layers, per-block feature state and the network palette |
 | `src/ui/` | React components: rule panel, network list, selection, build information |
 | `test/` | `bun test` unit tests |
-| `scripts/` | Development sample, benchmark and Worker asset assembly |
+| `scripts/` | Development sample, benchmarks and Worker asset assembly |
 | `public/_headers` | Response headers for the Worker's static assets |
 | `wrangler.jsonc` | Cloudflare Worker configuration (not deployed) |
 
@@ -24,18 +24,25 @@
 
 1. `latest.json` (fetched with `cache: "no-cache"`) gives the build ID.
 2. `graph/<build_id>/graph.meta.json` and `graph.bin` are fetched together. The reader
-   checks the magic `SNRG`, the version, that the counts match the metadata, the exact
-   byte length, zero padding, every gauge bit, name, kind, status and flag value, and
-   that every link joins two distinct existing blocks. Any mismatch is an error shown in
-   the panel, not a partly drawn map.
+   checks that the build ID is a single path segment (word characters, dots and
+   hyphens, not starting with a dot), the magic `SNRG`, the version, that the counts
+   match the metadata, the exact byte length, zero padding, that every block has at
+   least one gauge bit and no bit outside `meta.gauges`, every name, kind, status and
+   flag value, that every length is finite and not negative, and that every link joins
+   two distinct existing blocks. Any mismatch is an error shown in the panel, not a
+   partly drawn map.
 3. The tracks come from the vector tiles `tiles/<build_id>/{z}/{x}/{y}.pbf` (layer
    `track`, source `maxzoom` 12 so that MapLibre overzooms beyond it,
    `promoteId: "block"`).
+4. While the page is open, it fetches `latest.json` again every 15 minutes and when
+   the tab becomes visible (at most once a minute). When the build ID has changed, the
+   panel offers to reload the page; nothing changes until the viewer reloads.
 
 When `latest.json` is missing (404, or the HTML page a dev server returns instead), the
 app loads the development sample from `sample/` instead: `graph.meta.json`,
 `graph.bin` and `tracks.geojson`, drawn as a GeoJSON source with
-`promoteId: "block"`. The panel says that the sample is shown. The sample is synthetic
+`promoteId: "block"` and the same properties as the tiles. The panel says that the
+sample is shown. The sample is synthetic
 (the Seikan example plus a few lines around Aomori and Hakodate with approximate
 coordinates), is written by `scripts/make-sample.ts` and is not committed.
 
@@ -55,13 +62,38 @@ largest total block length in the network.
 The computation runs in a module Web Worker (`src/networks/worker.ts`). The main
 thread sends the worker its own copy of `graph.bin` once (transferred), then sends
 the rules; the result's typed arrays are transferred back. Only the answer to the
-latest request is applied.
+latest request is applied. If the worker fails to start, crashes later or sends a
+message that cannot be read, the waiting request and every later one fail with that
+error, which the panel shows.
 
 Benchmark (`mise run //apps/web:bench`, not run in CI): a random graph of 200,000
 blocks and 300,000 links (5.4 MB `graph.bin`), bun 1.4.5 on a 4-core 2.1 GHz Xeon
 cloud VM, 2026-12-09: parsing and validation 7 to 9 ms; one computation 44 to 110 ms
 (median per rule set over 7 runs, after warm-up) with 11,000 to 67,000 networks.
 WebAssembly is not needed at this size.
+
+Browser benchmark (`mise run //apps/web:bench-browser`, not run in CI): the same random
+graph served as the development sample (a 45 MB GeoJSON with one short line per block
+on a grid over Japan), the app built with `--mode bench`, headless Chrome for Testing
+158 with software WebGL (SwiftShader, no GPU) on the same VM, 2026-12-09, median of 3
+rounds. Times run from the input event to the moment the map is idle again; choosing
+a network in the list is timed without its zoom animation.
+
+| Step | Before | After | After: until every feature state is set |
+| --- | --- | --- | --- |
+| Switch a rule (freight, sidings, gauge mode) | 4.6 to 5.2 s | 3.6 to 4.5 s | 0.5 to 0.7 s (before: 2.8 to 3.3 s) |
+| Select the longest network (116,708 blocks) | 9.3 s | 6.3 s | 3.2 s |
+| Select a 14-block network instead | 9.2 s | 5.9 s | 2.6 s |
+| Select an 11-block network instead | 9.0 s | 1.9 s | 0.6 s |
+| Clear the selection | 6.6 s | 2.8 s | 0.01 s |
+
+"Before" is the version that set five keys on every changed block and changed
+data-driven paint properties on every selection, which made MapLibre lay out the
+whole source again. The main thread is busy for nearly all of the remaining time;
+with software WebGL much of it is drawing (clearing the selection is mostly the
+300 ms opacity transition, drawn frame by frame), so a machine with a GPU is faster.
+Choosing a network in the list takes about 0.5 s longer than clearing before any state
+is set; that includes the `querySourceFeatures` call that finds where to zoom.
 
 ## Map
 
@@ -73,19 +105,29 @@ WebAssembly is not needed at this size.
   compact, so the text is always visible; the panel repeats the OSM credit.
 - `localIdeographFontFamily` draws Japanese labels with local fonts.
 - Layers on the track source, below the basemap's first label layer: `track`
-  (`status` 0), `track-suspended` (`status` 1, dashed), `track-dual` (dashed overlay in
-  the secondary network's colour, visible only where a block has one) and `track-hit`
-  (wide and transparent, for clicks and taps). Sidings (`flags` bit 2) are thinner.
-- After each computation the app sets feature state per block: `net`, `net2`,
-  `color`, `color2` and `on`. Only blocks whose networks or colours changed are
-  updated, 40,000 per animation frame; a newer result cancels the rest of an older one.
-  Selection changes paint expressions only, not feature state.
+  (`status` 0), `track-suspended` (`status` 1, dashed), `track-dual` (only features
+  with `multi_gauge` 1: a dashed overlay in the secondary network's colour),
+  `track-selected` and `track-selected-suspended` (the selected network drawn again,
+  wider, on top) and `track-hit` (wide and transparent, for clicks and taps). Sidings
+  (`flags` bit 2) are thinner.
+- Feature state per block: `color` (the primary network's colour, or the translucent
+  disabled grey), `color2` (only on multi-gauge blocks: the secondary network's colour,
+  or transparent) and `sel` (1 when the selected network is the block's primary one, 2
+  when it is the secondary one). After a computation or a selection change, the app
+  sets only the keys whose values changed, at most 40,000 `setFeatureState` calls per
+  animation frame; a newer call cancels the rest of an older one.
+- No paint property that reads feature state ever changes: MapLibre lays out every
+  tile of a source again when a data-driven paint property changes. A selection
+  therefore sets `sel` on the blocks that enter or leave it, and dims the other layers
+  by changing their constant `line-opacity`.
 - Colours: 16 hand-picked distinct colours for the 16 longest networks, then
   golden-angle hues; networks shorter than 2 km are grey, and disabled blocks light
   grey and translucent.
 - Clicking a track selects its network (the primary one; the panel offers both for a
-  dual-gauge block), highlights it and dims the rest. Choosing a network in the list
-  zooms to it.
+  dual-gauge block), highlights it and dims the rest, and the panel shows the clicked
+  track. Choosing a network in the list selects and zooms to it without showing a
+  clicked track; one of its blocks holds the selection, so it follows the network
+  when the rules change.
 
 Known limit: the graph carries no geometry, so zooming to a network uses the features
 of the tiles that are loaded. From the initial view of all of Japan the low-zoom tiles
@@ -95,20 +137,25 @@ tile is highlighted but not zoomed to.
 ## Interface
 
 The panel (a bottom sheet below 720 px width) has the rules (軌間の扱い and the five
-switches), the selected network, the network list sorted by length (50 at a time),
-and the build information: OSM timestamp in Japan time, build ID, block and link
-counts and the computation time. Rule choices are kept in `localStorage`
-(`senro:rules:v1`) and in the URL hash (`#rules=per-01111`: gauge mode, then
-suspended, freight, sidings, tow-only and tram as 0 or 1), so a view can be shared;
-the hash wins over the stored choice.
+switches), the selected network (only its title is an `aria-live` region), the network
+list sorted by length (50 at a time; a selected network further down is shown on its own
+below the list instead of growing it), and the build information: OSM timestamp in Japan
+time, build ID, block and link counts and the computation time. Rule choices are kept in
+`localStorage` (`senro:rules:v1`) and in the URL hash (`#rules=per-01111`: gauge mode,
+then suspended, freight, sidings, tow-only and tram as 0 or 1), so a view can be shared;
+the hash wins over the stored choice, and a `hashchange` (for example the browser's back
+button, or a shared link opened in the same tab) applies the rules it holds.
 
 ## Hosting
 
 `wrangler.jsonc` describes an assets-only Worker named `senro` with `./dist` as its
 assets directory. `not_found_handling` stays at its default, so a missing tile answers
-404 instead of `index.html`. `public/_headers` (copied into the build) sets
-`Content-Type: application/x-protobuf` and a one-year immutable cache for `/tiles/*`,
-the same cache for `/graph/*` and `/assets/*` (their paths change with every build),
+404 instead of `index.html`. `public/_headers` (copied into the build) sets, for
+every path, `X-Content-Type-Options: nosniff` and a Content-Security-Policy that
+allows scripts, workers and styles from the site only and fetches from the site and
+`https://tiles.openfreemap.org` (the basemap's style, tiles, glyphs and sprites);
+`Content-Type: application/x-protobuf` and a one-year immutable cache for `/tiles/*`;
+the same cache for `/graph/*` and `/assets/*` (their paths change with every build);
 and `max-age=60, must-revalidate` for `/latest.json`.
 
 The real data is wired in like this:
@@ -116,8 +163,10 @@ The real data is wired in like this:
 1. The pipeline writes `latest.json`, `graph/` and `tiles/` to the repository's
    `dist/`.
 2. `mise run //apps/web:assets` builds the app into `apps/web/dist/`, removes the
-   development sample, copies the pipeline's output in, and fails above the 20,000-file
-   budget ([ADR 0003](adr/0003-static-tiles-on-workers-assets.md)).
+   development sample, copies the pipeline's output in without tippecanoe's
+   `tiles/<build_id>/metadata.json` (unused, and `/tiles/*` is served as protobuf), and
+   fails above the 20,000-file budget
+   ([ADR 0003](adr/0003-static-tiles-on-workers-assets.md)).
 3. The deploy step (not wired, [delivery](delivery.md#deployment-not-wired)) uploads
    `apps/web/dist/` with Wrangler.
 
@@ -136,12 +185,17 @@ For local work with real data, the dev and preview servers serve `latest.json`,
 | `mise run //apps/web:preview` | Build, then serve the build locally |
 | `mise run //apps/web:assets` | Build and add the pipeline's output for the Worker |
 | `mise run //apps/web:bench` | Benchmark the computation (not in CI) |
+| `mise run //apps/web:bench-browser` | Benchmark the map in headless Chrome (not in CI) |
 | `mise run //apps/web:ci` | Type check, tests and build; part of `mise run check` |
 
 ## Not done yet
 
-- The tests do not yet read a `graph.bin` produced by the pipeline from the synthetic
-  OSM fixtures ([ADR 0002](adr/0002-client-side-connectivity-rules.md#verification));
-  that needs the pipeline.
+- `test/expected-graph.test.ts` reads the pipeline's fixture graph from
+  `tests/fixtures/expected-graph/` and checks every rule combination for consistent
+  networks; with a `partitions.json` there (`{"per-01111": [[block, ...], ...], ...}`,
+  the networks of each listed combination) it also compares the networks. Until the
+  pipeline has added the fixture, both tests are skipped with a message, and no
+  `partitions.json` is written yet
+  ([ADR 0002](adr/0002-client-side-connectivity-rules.md#verification)).
 - No browser tests run in CI; the map was checked by hand in headless Chromium with the
-  sample.
+  sample, and with the browser benchmark.
