@@ -1,6 +1,6 @@
 {
   "version": 2,
-  "build_id": "20261208T120000Z-0bd33653",
+  "build_id": "20261208T120000Z-8c84b58a",
   "osm_timestamp": "2026-12-08T12:00:00Z",
   "gauges": [
     "1067",
@@ -47,6 +47,6 @@
     "非電化線",
     "高浜線"
   ],
-  "nblocks": 28,
-  "nlinks": 21
+  "nblocks": 29,
+  "nlinks": 22
 }

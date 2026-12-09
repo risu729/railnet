@@ -6,7 +6,7 @@ from dataclasses import dataclass
 from typing import Any
 
 from .expected import CheckResult
-from .graph import BuildResult
+from .graph import SNAP_M, BuildResult
 from .model import FLAG_FREIGHT_ONLY, FLAG_LINEAR_MOTOR, FLAG_SIDING, KINDS, NO_NAME
 from .rules import Rules, compute_networks
 
@@ -242,6 +242,20 @@ def build_report(
                 for m in build.near_misses[:LIST_LIMIT]
             ],
         },
+        "auto_joins": {
+            "turntable": sum(1 for j in build.auto_joins if j.reason == "turntable"),
+            "near": sum(1 for j in build.auto_joins if j.reason == "near"),
+            "items": [
+                {
+                    "node": j.node,
+                    "way": j.way,
+                    "other_way": j.other_way,
+                    "distance_m": round(j.distance, 2),
+                    "reason": j.reason,
+                }
+                for j in build.auto_joins[:LIST_LIMIT]
+            ],
+        },
         "untagged_shared_nodes": {
             "count": len(build.untagged_shared_nodes),
             "items": build.untagged_shared_nodes[:LIST_LIMIT],
@@ -381,6 +395,17 @@ def report_markdown(report: dict[str, Any]) -> str:
     lines += [
         f"- {_osm('node', m['node'])} ({_osm('way', m['way'])}) is {m['distance_m']} m from {_osm('way', m['other_way'])}"
         for m in near["items"][:50]
+    ]
+    joins = report["auto_joins"]
+    lines += ["", "## Way ends joined automatically", ""]
+    lines += [
+        f"On a turntable or traverser: {joins['turntable']}; within {SNAP_M:g} m of other track: {joins['near']}",
+        "",
+    ]
+    lines += [
+        f"- {_osm('node', j['node'])} ({_osm('way', j['way'])}) to {_osm('way', j['other_way'])}: "
+        f"{j['reason']}, {j['distance_m']} m"
+        for j in joins["items"][:50]
     ]
     shared = report["untagged_shared_nodes"]
     lines += ["", "## Shared nodes where two ways pass through without `railway=railway_crossing`", ""]
