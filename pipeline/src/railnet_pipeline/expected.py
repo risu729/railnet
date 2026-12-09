@@ -19,7 +19,8 @@ instead: `at: [lon, lat]` with a `source:` URL for the coordinates; the name is 
 only a label. Either way, the station's tracks are the tracks within
 `station_radius_m` of its points.
 
-- `same`: one network contains every reference. A line reference must also lie in it
+- `same`: one network contains every reference (a single line reference is allowed:
+  the line must lie in one network). A line reference must also lie in it
   with at least 95% of its enabled length; pieces of the line in another network that
   are shorter than 1 km in total per network are ignored, and the others are reported.
   A station reference needs only one of its tracks in the network.
@@ -194,8 +195,10 @@ def parse_expected(data: Any, origin: str) -> ExpectedFile:
         if len(kinds) != 1 or not isinstance(entry[kinds[0]], list) or not entry[kinds[0]]:
             raise ExpectedError(f"{where}: needs one non-empty list of same, different or absent")
         refs = [_ref(r, default_bbox, f"{where} {kinds[0]}[{i}]") for i, r in enumerate(entry[kinds[0]])]
-        if kinds[0] != "absent" and len(refs) < 2:
-            raise ExpectedError(f"{where}: {kinds[0]} needs at least two references")
+        # One line reference is enough for `same`: the line must lie in one network.
+        single_line = kinds[0] == "same" and len(refs) == 1 and refs[0].station is None
+        if kinds[0] != "absent" and len(refs) < 2 and not single_line:
+            raise ExpectedError(f"{where}: {kinds[0]} needs at least two references, or `same` one line")
         try:
             rules = Rules.from_mapping(entry.get("rules"))
         except (TypeError, ValueError) as error:

@@ -2,7 +2,7 @@ import type { Graph } from "../graph/format.ts";
 import { NO_NAME, STATUS_SUSPENDED } from "../graph/format.ts";
 import type { NetworkResult } from "../networks/compute.ts";
 import { networkColor } from "../map/palette.ts";
-import { flagLabels, formatKm, gaugeLabels, kindLabel } from "./labels.ts";
+import { flagLabels, formatKm, gaugeLabels, kindLabel, powerLabels } from "./labels.ts";
 import { Swatch, networkName } from "./NetworkList.tsx";
 
 interface Props {
@@ -74,6 +74,8 @@ export function SelectionPanel({
             <dd>{kindLabel(meta.kinds[graph.kind[block]!])}</dd>
             <dt>軌間</dt>
             <dd>{gaugeLabels(meta, graph.gauges[block]!).join("・") || "なし"}</dd>
+            <dt>電化</dt>
+            <dd>{powerLabels(meta, graph.power[block]!).join("、") || "なし"}</dd>
             <dt>状態</dt>
             <dd>
               {[

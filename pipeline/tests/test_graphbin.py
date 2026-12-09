@@ -19,6 +19,7 @@ def test_round_trip(mini):
     assert graph.block_kind == original.block_kind
     assert graph.block_status == original.block_status
     assert graph.block_flags == original.block_flags
+    assert graph.powers == original.powers and graph.block_power == original.block_power
     assert graph.links == original.links
     assert graph.block_length == pytest.approx(original.block_length, rel=1e-6)
 
@@ -27,20 +28,22 @@ def test_layout(mini):
     data = encode_graph(mini.graph)
     n, m = mini.graph.nblocks, len(mini.graph.links)
     assert data[:4] == b"SNRG"
-    assert struct.unpack_from("<III", data, 4) == (1, n, m)
+    assert struct.unpack_from("<III", data, 4) == (2, n, m)
     padding = -3 * n % 4
-    assert len(data) == 16 + 12 * n + 3 * n + padding + 8 * m
-    assert (16 + 15 * n + padding) % 4 == 0
-    links_at = 16 + 15 * n + padding
+    assert len(data) == 16 + 16 * n + 3 * n + padding + 8 * m
+    assert (16 + 19 * n + padding) % 4 == 0
+    links_at = 16 + 19 * n + padding
     assert struct.unpack_from("<II", data, links_at) == mini.graph.links[0]
     assert struct.unpack_from("<I", data, 16)[0] == mini.graph.block_gauges[0]
+    assert struct.unpack_from("<I", data, 16 + 4 * n)[0] == mini.graph.block_power[0]
 
 
 @pytest.mark.parametrize("nblocks", [0, 1, 2, 3, 4, 5])
 def test_padding(nblocks):
-    graph = Graph(gauges=["1067"], kinds=["rail"], names=[])
+    graph = Graph(gauges=["1067"], powers=["none"], kinds=["rail"], names=[])
     for _ in range(nblocks):
         graph.block_gauges.append(1)
+        graph.block_power.append(1)
         graph.block_name.append(0xFFFFFFFF)
         graph.block_length.append(1.5)
         graph.block_kind.append(0)

@@ -9,29 +9,42 @@ pairs of blocks that meet at a join.
 import math
 import struct
 from collections import defaultdict
-from collections.abc import Iterable
-from dataclasses import dataclass, field
+from collections.abc import Callable, Iterable
+from dataclasses import dataclass, field, replace
 from itertools import combinations, pairwise
 
 from .extract import RawData, RawWay, Station
 from .geo import UnionFind, angle_between, bearing, distance_m, line_length_m, point_line_distance_m
 from .model import (
     FLAG_FREIGHT_ONLY,
-    FLAG_TOW_ONLY,
+    FLAG_LINEAR_MOTOR,
     GAUGE_AGT,
     GAUGE_MONORAIL,
     GAUGE_UNKNOWN,
     KINDS,
     LINE_ROUTE,
     MAX_GAUGES,
+    MAX_POWERS,
     NO_NAME,
+    POWER_NONE,
+    POWER_UNKNOWN,
     SERVICE_ROUTES,
     Attributes,
     Graph,
     gauge_sort_key,
+    power_sort_key,
 )
 from .overrides import Overrides
-from .tags import classify_way, flags_from_tags, gauges_from_tags, kind_for_override, unreadable_gauge
+from .tags import (
+    classify_way,
+    flags_from_tags,
+    gauges_from_tags,
+    is_linear_motor,
+    kind_for_override,
+    powers_from_tags,
+    unreadable_gauge,
+    unreadable_power,
+)
 
 # Ways that end at a diamond crossing are paired with the arm that continues them
 # most straight; arms bent by more than this are left unconnected. The direction of an
@@ -56,6 +69,7 @@ class Segment:
     length: float
     attrs: Attributes
     gauge_source: str  # "tag", "override", "inferred" or "unknown"
+    power_source: str  # "tag", "inferred" or "unknown"
     name: str | None
     names: frozenset[str]
     name_tiers: tuple[tuple[str, ...], ...]
@@ -79,6 +93,14 @@ class OddGauge:
 
 
 @dataclass
+class OddPower:
+    way: int
+    value: str  # the raw electrification tags, or the key that did not fit the bitmask
+    km: float
+    reason: str  # "unreadable" or "folded"
+
+
+@dataclass
 class BuildResult:
     graph: Graph
     segments: list[Segment]
@@ -89,6 +111,7 @@ class BuildResult:
     # (crossing node, way) for each way ending at a crossing without a straight partner
     unpaired_crossing_ends: list[tuple[int, int]] = field(default_factory=list)
     odd_gauges: list[OddGauge] = field(default_factory=list)
+    odd_powers: list[OddPower] = field(default_factory=list)
     override_problems: list[str] = field(default_factory=list)
     missing_locations: int = 0
 
@@ -102,6 +125,10 @@ class _Way:
     flags: int
     gauges: frozenset[str] | None
     gauge_source: str
+    powers: frozenset[str] | None
+    # True for linear-motor track, False for a way in a passenger route relation that
+    # is not, None when it is inferred from the neighbours.
+    linear: bool | None
     name_tiers: tuple[tuple[str, ...], ...]
 
 
@@ -123,12 +150,15 @@ class _NodeAliases:
 
 def _prepare_ways(
     raw: RawData, overrides: Overrides, alias: _NodeAliases, problems: list[str]
-) -> tuple[list[_Way], dict[int, str]]:
-    """The included ways with their attributes, and the raw gauge values that could not
-    be read. Way overrides that match no included way, or change nothing, are added to
-    `problems`."""
+) -> tuple[list[_Way], dict[int, str], dict[int, str]]:
+    """The included ways with their attributes, and the raw gauge and electrification
+    values that could not be read. Way and name overrides that match no included way,
+    or change nothing, are added to `problems`."""
     ways: list[_Way] = []
     unreadable: dict[int, str] = {}
+    unreadable_powers: dict[int, str] = {}
+    # name entry -> whether a matched way lacks propulsion=linear_motor
+    linear_names: dict[str, bool] = {}
     for way_id in sorted(set(overrides.ways) - set(raw.ways)):
         problems.append(f"way {way_id}: not in the extract")
     for way_id in sorted(raw.ways):
@@ -160,21 +190,44 @@ def _prepare_ways(
         routes = raw.routes.get(way_id, [])
         passenger = any(route in SERVICE_ROUTES for route, _ in routes)
         flags = flags_from_tags(way.tags, passenger)
-        if override is not None:
-            for name, bit in (("tow_only", FLAG_TOW_ONLY), ("freight_only", FLAG_FREIGHT_ONLY)):
-                value = getattr(override, name)
-                if value is None:
-                    continue
-                if bool(flags & bit) == value:
-                    problems.append(f"way {way_id}: {name} is already {str(value).lower()} without the override")
-                flags = flags | bit if value else flags & ~bit
+        if override is not None and override.freight_only is not None:
+            value = override.freight_only
+            if bool(flags & FLAG_FREIGHT_ONLY) == value:
+                problems.append(f"way {way_id}: freight_only is already {str(value).lower()} without the override")
+            flags = flags | FLAG_FREIGHT_ONLY if value else flags & ~FLAG_FREIGHT_ONLY
+        powers = powers_from_tags(way.tags)
+        odd_power = unreadable_power(way.tags)
+        if odd_power is not None:
+            unreadable_powers[way_id] = odd_power
+        tagged_linear = is_linear_motor(way.tags)
+        linear: bool | None = True if tagged_linear else (False if passenger else None)
+        # A name entry matches the way's `name` or the name of a route relation it is in:
+        # depot and crossover ways often carry the line only through the relation.
+        for name in {way.tags.get("name"), *(name for _, name in routes)} & overrides.linear_names.keys():
+            linear_names[name] = linear_names.get(name, False) or not tagged_linear
+            linear = True
+        if override is not None and override.linear_motor is not None:
+            # Compare with what the tags and name entries give; an inferred value is not
+            # known yet, so an override of track in no passenger route always counts.
+            if linear is not None and linear == override.linear_motor:
+                problems.append(
+                    f"way {way_id}: linear_motor is already {str(override.linear_motor).lower()} without the override"
+                )
+            linear = override.linear_motor
         tiers = (
             tuple(sorted({name for route, name in routes if route == LINE_ROUTE})),
             tuple(sorted({name for route, name in routes if route in SERVICE_ROUTES})),
             (way.tags["name"],) if way.tags.get("name") else (),
         )
-        ways.append(_Way(way, [alias(n) for n in way.nodes], kind, status, flags, gauges, gauge_source, tiers))
-    return ways, unreadable
+        ways.append(
+            _Way(way, [alias(n) for n in way.nodes], kind, status, flags, gauges, gauge_source, powers, linear, tiers)
+        )
+    for name in sorted(overrides.linear_names):
+        if name not in linear_names:
+            problems.append(f"name {name}: no included way or its route relation has this name")
+        elif not linear_names[name]:
+            problems.append(f"name {name}: every way it matches already has propulsion=linear_motor")
+    return ways, unreadable, unreadable_powers
 
 
 def _end_bearing(segment: Segment, end: int) -> float:
@@ -216,43 +269,83 @@ def _pair_straight(
     return groups, [end for end in singles if end not in used]
 
 
-def _infer_gauges(
-    segments: list[Segment], gauges: list[frozenset[str] | None], groups: list[list[int]]
-) -> list[tuple[frozenset[str], str]]:
-    """Fill missing gauges from connected neighbours when the answer is unambiguous.
+def _infer_from_neighbours(
+    values: list[frozenset[str] | None], groups: list[list[int]], usable: Callable[[frozenset[str]], bool]
+) -> list[frozenset[str] | None]:
+    """Fill missing values from connected neighbours when the answer is unambiguous.
 
-    Connected runs of segments without a gauge take the gauge set their known
-    neighbours share when all neighbours have the same set; otherwise the single
-    gauge common to all neighbours; otherwise "unknown". Only steel-rail neighbours
-    count: a monorail or rubber-tyred neighbour says nothing about a rail's gauge.
+    Connected runs of segments without a value take the set their usable neighbours
+    have when all of them have the same set; otherwise the single key common to all
+    of them; otherwise None.
     """
-    runs = UnionFind(len(segments))
+    runs = UnionFind(len(values))
     for group in groups:
-        missing = [s for s in group if gauges[s] is None]
+        missing = [s for s in group if values[s] is None]
         for other in missing[1:]:
             runs.union(missing[0], other)
     neighbours: dict[int, set[frozenset[str]]] = defaultdict(set)
     for group in groups:
-        known = {g for s in group if (g := gauges[s]) is not None and not g & NON_STEEL and GAUGE_UNKNOWN not in g}
+        known = {v for s in group if (v := values[s]) is not None and usable(v)}
         if not known:
             continue
         for s in group:
-            if gauges[s] is None:
+            if values[s] is None:
                 neighbours[runs.find(s)].update(known)
-    result: list[tuple[frozenset[str], str]] = []
-    for index, value in enumerate(gauges):
+    result: list[frozenset[str] | None] = []
+    for index, value in enumerate(values):
         if value is not None:
-            result.append((value, segments[index].gauge_source))
+            result.append(value)
             continue
         options = neighbours.get(runs.find(index), set())
         common = frozenset.intersection(*options) if options else frozenset()
         if len(options) == 1:
-            result.append((next(iter(options)), "inferred"))
+            result.append(next(iter(options)))
         elif len(common) == 1:
-            result.append((common, "inferred"))
+            result.append(common)
+        else:
+            result.append(None)
+    return result
+
+
+def _infer_gauges(
+    segments: list[Segment], gauges: list[frozenset[str] | None], groups: list[list[int]]
+) -> list[tuple[frozenset[str], str]]:
+    """Fill missing gauges from connected neighbours when the answer is unambiguous,
+    else "unknown". Only steel-rail neighbours count: a monorail or rubber-tyred
+    neighbour says nothing about a rail's gauge.
+    """
+    inferred = _infer_from_neighbours(gauges, groups, lambda g: not g & NON_STEEL and GAUGE_UNKNOWN not in g)
+    result: list[tuple[frozenset[str], str]] = []
+    for index, (value, found) in enumerate(zip(gauges, inferred, strict=True)):
+        if value is not None:
+            result.append((value, segments[index].gauge_source))
+        elif found is not None:
+            result.append((found, "inferred"))
         else:
             result.append((frozenset({GAUGE_UNKNOWN}), "unknown"))
     return result
+
+
+def _infer_powers(powers: list[frozenset[str] | None], groups: list[list[int]]) -> list[tuple[frozenset[str], str]]:
+    """Electrification keys and their source; missing ones are inferred like gauges."""
+    inferred = _infer_from_neighbours(powers, groups, lambda p: POWER_UNKNOWN not in p)
+    return [
+        (value, "tag")
+        if value is not None
+        else ((found, "inferred") if found is not None else (frozenset({POWER_UNKNOWN}), "unknown"))
+        for value, found in zip(powers, inferred, strict=True)
+    ]
+
+
+_LINEAR = frozenset({"linear"})
+_CONVENTIONAL = frozenset({"conventional"})
+
+
+def _infer_linear(linear: list[bool | None], groups: list[list[int]]) -> list[bool]:
+    """Track in no passenger route relation (depots, sidings, connectors) is linear
+    when all its known neighbours are; everything else is not."""
+    values = [None if v is None else (_LINEAR if v else _CONVENTIONAL) for v in linear]
+    return [v == _LINEAR for v in _infer_from_neighbours(values, groups, lambda _: True)]
 
 
 def _fold_gauges(segments: list[Segment]) -> dict[str, float]:
@@ -271,8 +364,29 @@ def _fold_gauges(segments: list[Segment]) -> dict[str, float]:
     for segment in segments:
         if segment.attrs.gauges & folded.keys():
             gauges = (segment.attrs.gauges - folded.keys()) | {GAUGE_UNKNOWN}
-            segment.attrs = Attributes(gauges, segment.attrs.kind, segment.attrs.status, segment.attrs.flags)
+            segment.attrs = replace(segment.attrs, gauges=gauges)
             segment.gauge_source = "unknown"
+    return folded
+
+
+def _fold_powers(segments: list[Segment]) -> dict[str, float]:
+    """Keep at most MAX_POWERS electrification keys: the rarest keys (by length) other
+    than "none" become "unknown". Returns the folded keys with their length in km."""
+    length: dict[str, float] = defaultdict(float)
+    for segment in segments:
+        for p in segment.attrs.powers:
+            length[p] += segment.length / 1000
+    if len(length) <= MAX_POWERS:
+        return {}
+    systems = [p for p in length if p not in (POWER_NONE, POWER_UNKNOWN)]
+    budget = MAX_POWERS - (POWER_NONE in length) - 1  # one bit stays for "unknown"
+    keep = set(sorted(systems, key=lambda p: (-length[p], power_sort_key(p)))[:budget])
+    folded = {p: length[p] for p in systems if p not in keep}
+    for segment in segments:
+        if segment.attrs.powers & folded.keys():
+            powers = (segment.attrs.powers - folded.keys()) | {POWER_UNKNOWN}
+            segment.attrs = replace(segment.attrs, powers=powers)
+            segment.power_source = "unknown"
     return folded
 
 
@@ -364,7 +478,7 @@ def _split_problems(
 def build_graph(raw: RawData, overrides: Overrides) -> BuildResult:
     alias = _NodeAliases(overrides.joins)
     problems: list[str] = []
-    ways, unreadable = _prepare_ways(raw, overrides, alias, problems)
+    ways, unreadable, unreadable_powers = _prepare_ways(raw, overrides, alias, problems)
     crossings = {alias(n) for n in raw.crossings}
     splits = {alias(n): listed for n, listed in overrides.splits.items()}
 
@@ -388,6 +502,8 @@ def build_graph(raw: RawData, overrides: Overrides) -> BuildResult:
 
     segments: list[Segment] = []
     seg_gauges: list[frozenset[str] | None] = []
+    seg_powers: list[frozenset[str] | None] = []
+    seg_linear: list[bool | None] = []
     ends_at: dict[int, list[End]] = defaultdict(list)
     through_at: dict[int, list[tuple[End, End]]] = defaultdict(list)
     for way in ways:
@@ -404,8 +520,9 @@ def build_graph(raw: RawData, overrides: Overrides) -> BuildResult:
                 start=way.nodes[a],
                 end=way.nodes[b],
                 length=line_length_m(coords),
-                attrs=Attributes(frozenset(), way.kind, way.status, way.flags),
+                attrs=Attributes(frozenset(), frozenset(), way.kind, way.status, way.flags),
                 gauge_source=way.gauge_source,
+                power_source="tag",
                 name=display,
                 names=names,
                 name_tiers=way.name_tiers,
@@ -413,6 +530,8 @@ def build_graph(raw: RawData, overrides: Overrides) -> BuildResult:
             index = len(segments)
             segments.append(segment)
             seg_gauges.append(way.gauges)
+            seg_powers.append(way.powers)
+            seg_linear.append(way.linear)
             if segment.start in special:
                 ends_at[segment.start].append((index, 0))
             if segment.end in special:
@@ -438,13 +557,25 @@ def build_graph(raw: RawData, overrides: Overrides) -> BuildResult:
         elif len(ends) > 1:
             groups.append(sorted({s for s, _ in ends}))
 
-    for segment, (gauges, source) in zip(segments, _infer_gauges(segments, seg_gauges, groups), strict=True):
-        segment.attrs = Attributes(gauges, segment.attrs.kind, segment.attrs.status, segment.attrs.flags)
-        segment.gauge_source = source
+    inferred = zip(
+        segments,
+        _infer_gauges(segments, seg_gauges, groups),
+        _infer_powers(seg_powers, groups),
+        _infer_linear(seg_linear, groups),
+        strict=True,
+    )
+    for segment, (gauges, gauge_source), (powers, power_source), linear in inferred:
+        flags = segment.attrs.flags | (FLAG_LINEAR_MOTOR if linear else 0)
+        segment.attrs = replace(segment.attrs, gauges=gauges, powers=powers, flags=flags)
+        segment.gauge_source = gauge_source
+        segment.power_source = power_source
     folded = _fold_gauges(segments)
+    folded_powers = _fold_powers(segments)
 
     gauge_keys = sorted({g for s in segments for g in s.attrs.gauges}, key=gauge_sort_key)
     gauge_bit = {g: 1 << i for i, g in enumerate(gauge_keys)}
+    power_keys = sorted({p for s in segments for p in s.attrs.powers}, key=power_sort_key)
+    power_bit = {p: 1 << i for i, p in enumerate(power_keys)}
 
     blocks = UnionFind(len(segments))
     for group in groups:
@@ -472,10 +603,11 @@ def build_graph(raw: RawData, overrides: Overrides) -> BuildResult:
     block_names = [_block_name(m, segments) for m in members]
     names = sorted({n for n in block_names if n is not None})
     name_index = {n: i for i, n in enumerate(names)}
-    graph = Graph(gauges=gauge_keys, kinds=list(KINDS), names=names)
+    graph = Graph(gauges=gauge_keys, powers=power_keys, kinds=list(KINDS), names=names)
     for block, member_list in enumerate(members):
         attrs = segments[member_list[0]].attrs
         graph.block_gauges.append(sum(gauge_bit[g] for g in attrs.gauges))
+        graph.block_power.append(sum(power_bit[p] for p in attrs.powers))
         name = block_names[block]
         graph.block_name.append(NO_NAME if name is None else name_index[name])
         # Stored as f32 in graph.bin; keep the same value in memory so the report and
@@ -496,6 +628,12 @@ def build_graph(raw: RawData, overrides: Overrides) -> BuildResult:
         for g in sorted((way.gauges or frozenset()) & folded.keys()):
             folded_ways[(way.raw.id, g)] += way_km[way.raw.id]
     odd += [OddGauge(w, g, km, "folded") for (w, g), km in sorted(folded_ways.items())]
+    odd_powers = [OddPower(w, value, way_km[w], "unreadable") for w, value in sorted(unreadable_powers.items())]
+    folded_power_ways: dict[tuple[int, str], float] = defaultdict(float)
+    for way in ways:
+        for p in sorted((way.powers or frozenset()) & folded_powers.keys()):
+            folded_power_ways[(way.raw.id, p)] += way_km[way.raw.id]
+    odd_powers += [OddPower(w, p, km, "folded") for (w, p), km in sorted(folded_power_ways.items())]
 
     return BuildResult(
         graph=graph,
@@ -506,6 +644,7 @@ def build_graph(raw: RawData, overrides: Overrides) -> BuildResult:
         untagged_shared_nodes=untagged_shared,
         unpaired_crossing_ends=sorted(set(unpaired)),
         odd_gauges=odd,
+        odd_powers=odd_powers,
         override_problems=problems,
         missing_locations=raw.missing_locations,
     )
