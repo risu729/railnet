@@ -13,7 +13,7 @@ lockfile = true
 bun = "1.4.5"
 node = "26.15.0"
 # The pipeline's uv project (pipeline/) and yamllint run on this Python.
-python = "3.14.10"
+python = "3.14.11"
 uv = "0.13.13"
 # Builds the vector tiles; neither the mise registry nor aqua has it.
 "conda:tippecanoe" = "2.79.0"
