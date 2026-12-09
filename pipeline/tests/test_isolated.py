@@ -49,6 +49,36 @@ def test_a_private_railway_that_joins_nothing_is_not_isolated(tmp_path, usage):
     assert not flagged(build, 21) and not flagged(build, 22)
 
 
+@pytest.mark.parametrize("service", ["yard", "spur", "siding"])
+def test_private_service_track_alone_that_joins_nothing_is_isolated(tmp_path, service):
+    # A depot whose tracks meet only at an unmapped traverser, tagged usage=industrial.
+    build = _pieces(tmp_path, usage="industrial", service=service)
+    assert flagged(build, 21) and flagged(build, 22)
+
+
+def test_private_service_track_with_a_switch_is_not_isolated(tmp_path):
+    # A works whose track OSM tags as sidings throughout: ways 21, 22 and 23 meet at node 4.
+    nodes = {3: (140.1, LAT), 4: (140.101, LAT), 5: (140.102, LAT), 6: (140.102, LAT + 0.001)}
+    spur = {"usage": "industrial", "service": "spur"}
+    ways = {21: ([3, 4], rail(**spur)), 22: ([4, 5], rail(**spur)), 23: ([4, 6], rail(**spur))}
+    build = build_osm(tmp_path / "a.osm.pbf", nodes, ways)
+    assert not any(flagged(build, w) for w in (21, 22, 23))
+
+
+def test_private_service_track_through_a_switch_is_not_isolated(tmp_path):
+    # The usual OSM shape: way 21 runs through node 4, where way 22 leaves it.
+    nodes = {3: (140.1, LAT), 4: (140.101, LAT), 5: (140.102, LAT), 6: (140.102, LAT + 0.001)}
+    spur = {"usage": "industrial", "service": "spur"}
+    ways = {21: ([3, 4, 5], rail(**spur)), 22: ([4, 6], rail(**spur))}
+    build = build_osm(tmp_path / "a.osm.pbf", nodes, ways)
+    assert not flagged(build, 21) and not flagged(build, 22)
+
+
+def test_named_private_service_track_that_joins_nothing_is_not_isolated(tmp_path):
+    build = _pieces(tmp_path, usage="industrial", service="spur", name="アンテナ移動用線路")
+    assert not flagged(build, 21) and not flagged(build, 22)
+
+
 def test_a_private_siding_of_another_gauge_on_a_line_is_isolated(tmp_path):
     build = _line(tmp_path, rail(gauge="1435", usage="industrial", service="spur"), relations=route(90, "A線", 1, 2, 4))
     assert flagged(build, 3) and not flagged(build, 2)
@@ -155,3 +185,31 @@ def test_a_mistagged_way_inside_a_line_hides_only_itself(tmp_path):
     build = build_osm(tmp_path / "f.osm.pbf", nodes, ways, relations=route(90, "A線", 1, 2, 3))
     assert not flagged(build, 1) and not flagged(build, 3)
     assert flagged(build, 2)
+
+
+def test_private_service_track_that_meets_only_on_a_traverser_is_isolated(tmp_path):
+    # Three depot tracks end on a mapped traverser: the join there is no switch.
+    centre = (140.0, LAT)
+    r = 0.0001
+    nodes = {
+        1: (centre[0] - r, centre[1]),
+        2: (centre[0], centre[1] + r),
+        3: (centre[0] + r, centre[1]),
+        4: (centre[0], centre[1] - r),
+        11: (centre[0] - 0.001, centre[1]),
+        12: (centre[0] - r * 0.95, centre[1]),
+        21: (centre[0], centre[1] + 0.001),
+        22: (centre[0], centre[1] + r),
+        31: (centre[0] + 0.001, centre[1]),
+        32: (centre[0] + r * 1.02, centre[1]),
+    }
+    siding = {"usage": "industrial", "service": "siding"}
+    ways = {
+        5: ([1, 2, 3, 4, 1], {"railway": "traverser"}),
+        101: ([11, 12], rail(**siding)),
+        102: ([21, 22], rail(**siding)),
+        103: ([31, 32], rail(**siding)),
+    }
+    build = build_osm(tmp_path / "a.osm.pbf", nodes, ways)
+    assert {j.reason for j in build.auto_joins} == {"turntable"}
+    assert all(flagged(build, w) for w in (101, 102, 103))

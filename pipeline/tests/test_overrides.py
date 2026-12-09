@@ -13,6 +13,7 @@ def test_parse_valid_entries():
             {"way": 3, "status": "suspended", "linear_motor": True, "source": SOURCE, "note": "x"},
             {"way": 4, "gauge": "agt", "source": SOURCE},
             {"way": 5, "freight_only": True, "source": SOURCE},
+            {"way": 9, "label": "構内線", "source": SOURCE},
             {"way": [5, 6], "freight_only": True, "linear_motor": False, "source": SOURCE},
             {"name": ["A線", "B線"], "linear_motor": True, "source": SOURCE},
             {"nodes": [10, 11], "force_join": True, "source": SOURCE},
@@ -24,6 +25,7 @@ def test_parse_valid_entries():
     assert overrides.ways[3].status == STATUS_SUSPENDED
     assert overrides.ways[3].linear_motor is True
     assert overrides.ways[4].gauges == {"agt"}
+    assert overrides.ways[9].label == "構内線"
     assert overrides.ways[5].freight_only is True and overrides.ways[5].linear_motor is False
     assert overrides.linear_names == {"A線": [SOURCE], "B線": [SOURCE]}
     assert overrides.ways[5].sources == [SOURCE, SOURCE]
@@ -65,6 +67,9 @@ def test_empty_file():
         {"node": 1, "force_split": True, "gauge": "1067", "source": SOURCE},
         {"way": 1, "freight_only": "true", "source": SOURCE},
         {"way": 1, "freight_only": 1, "source": SOURCE},
+        {"way": 1, "label": "", "source": SOURCE},
+        {"way": 1, "label": " 構内線", "source": SOURCE},
+        {"way": 1, "label": 7, "source": SOURCE},
         {"way": 1, "split_ways": [2], "gauge": "1067", "source": SOURCE},
         {"node": 1, "force_split": True, "split_ways": 2, "source": SOURCE},
         {"node": 1, "force_split": True, "split_ways": [0], "source": SOURCE},
@@ -87,6 +92,7 @@ def test_reject_non_list():
         [{"way": 1, "gauge": "1067", "source": SOURCE}, {"way": [2, 1], "gauge": "1435", "source": SOURCE}],
         [{"way": 1, "status": "active", "source": SOURCE}, {"way": 1, "status": "suspended", "source": SOURCE}],
         [{"way": 1, "freight_only": True, "source": SOURCE}, {"way": 1, "freight_only": False, "source": SOURCE}],
+        [{"way": 1, "label": "A", "source": SOURCE}, {"way": 1, "label": "B", "source": SOURCE}],
         [{"nodes": [1, 2], "force_join": True, "source": SOURCE}, {"node": 2, "force_split": True, "source": SOURCE}],
     ],
 )

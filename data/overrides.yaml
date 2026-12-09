@@ -9,6 +9,7 @@
 #   status: suspended       # active or suspended
 #   linear_motor: true      # or false; see the name entries below
 #   freight_only: true      # or false to clear the flag that OSM tags give
+#   label: 〇〇構内線         # a name for track that OSM leaves unnamed
 #   source: https://...
 #   note: optional free text
 # - name: 都営地下鉄大江戸線   # a way or route relation `name`, or a list of them
@@ -378,3 +379,22 @@
   note: >-
     放出派出所 on JRおおさか東線: ways 418263396, 418263400, 418263401 and 418263406 stop 2.9 m from way
     418263395.
+- way:
+    - 328306021
+    - 448895920
+    - 448895921
+    - 448895922
+  label: 日本製鉄北日本製鉄所室蘭地区の構内線
+  source: https://www.nipponsteel.com/works/north-nippon/muroran/access/
+  note: >-
+    Unnamed narrow_gauge track (usage=industrial, no service tag) that joins no other track. Every
+    node of these ways lies inside the area of 日本製鉄株式会社 室蘭製鉄所 in OSM (way 64591805), the works the
+    company now calls 北日本製鉄所 室蘭地区 (室蘭市仲町).
+- way: 827959668
+  gauge: "1067"
+  source: https://ja.wikipedia.org/wiki/山陰本線
+  note: >-
+    A siding at 小串 on JR山陰本線 (軌間 1067mm) tagged 1676 mm: it leaves the line (ways 24471401 and
+    1199325399) at the switch at node 266034670 and goes on to the sidings 1365672650, 1365672652
+    and 1365672685 (no gauge tag), added as 山陰本線の側線 in changeset 163387878. No 1676 mm track runs
+    from a JR line, so the tag is a mistake.
