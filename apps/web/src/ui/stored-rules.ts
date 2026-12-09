@@ -6,8 +6,12 @@ import { decodeRulesHash, encodeRulesHash, normalizeRules, type Rules } from "..
 const STORAGE_KEY = "senro:rules:v1";
 const HASH_KEY = "rules";
 
+/** The rules in the URL hash, if it holds valid ones. */
+export const rulesFromHash = (): Rules | undefined =>
+  decodeRulesHash(new URLSearchParams(location.hash.slice(1)).get(HASH_KEY) ?? "");
+
 export function initialRules(): Rules {
-  const fromHash = decodeRulesHash(new URLSearchParams(location.hash.slice(1)).get(HASH_KEY) ?? "");
+  const fromHash = rulesFromHash();
   if (fromHash) return fromHash;
   try {
     const stored = localStorage.getItem(STORAGE_KEY);

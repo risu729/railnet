@@ -21,9 +21,15 @@ const DISTINCT = [
   "#7cb342",
 ] as const;
 
-/** Colour of networks too small to be told apart, and of disabled blocks. */
+/** Colour of networks too small to be told apart. */
 export const SMALL_NETWORK_COLOR = "#9e9e9e";
-export const DISABLED_COLOR = "#c8c8c8";
+/**
+ * Colour of blocks the rules disable: light grey, and translucent through its alpha, so
+ * that the track layers' opacity does not depend on feature state.
+ */
+export const DISABLED_COLOR = "rgba(200, 200, 200, 0.6)";
+/** Feature-state colour that draws nothing. */
+export const TRANSPARENT = "rgba(0, 0, 0, 0)";
 /** Networks shorter than this are drawn grey. */
 export const SMALL_NETWORK_M = 2_000;
 

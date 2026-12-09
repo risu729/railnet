@@ -158,4 +158,5 @@ Block indices run from 0 to nblocks − 1.
 Mapbox Vector Tiles from tippecanoe, uncompressed, up to zoom 12. The vector layer
 `track` has one feature per segment piece with the integer property `block` (the
 block index, used as the MapLibre `promoteId`) and the properties `kind`, `status`,
-`flags` and `name`. The web app colours features by network through feature state.
+`flags`, `name` and `multi_gauge` (1 when the block has more than one gauge key, else
+0). The web app colours features by network through feature state.

@@ -178,6 +178,7 @@ export function sampleGeoJson() {
         kind: block.kind,
         status: block.status ?? 0,
         flags: block.flags ?? 0,
+        multi_gauge: block.gauges.length > 1 ? 1 : 0,
         name: block.name ?? null,
       },
       geometry: { type: "LineString", coordinates: block.line },

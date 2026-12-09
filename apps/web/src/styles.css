@@ -186,6 +186,13 @@ button {
   padding: 0;
 }
 
+/* The selected network when it is below the part of the list that is shown. */
+.network-list-selected {
+  margin-top: 6px;
+  padding-top: 6px;
+  border-top: 1px dashed #c8c8c8;
+}
+
 .network {
   display: grid;
   grid-template-columns: auto 1fr auto;

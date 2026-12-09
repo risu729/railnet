@@ -20,35 +20,39 @@ export function networkName(meta: GraphMeta, result: NetworkResult, net: number)
 
 export function NetworkList({ meta, result, selected, onSelect }: Props) {
   const [shown, setShown] = useState(PAGE);
-  const visible = Math.min(result.count, Math.max(shown, selected === null ? 0 : selected + 1));
+  const visible = Math.min(result.count, shown);
+  const item = (net: number) => (
+    <li key={net}>
+      <button
+        type="button"
+        className="network"
+        aria-pressed={selected === net}
+        onClick={() => onSelect(net)}
+      >
+        <Swatch color={networkColor(net, result.lengthM[net]!)} />
+        <span className="network-name">{networkName(meta, result, net)}</span>
+        <span className="network-gauge">{gaugeLabels(meta, result.gauges[net]!).join("・")}</span>
+        <span className="network-length">{formatKm(result.lengthM[net]!)}</span>
+      </button>
+    </li>
+  );
   return (
     <section className="networks" aria-labelledby="networks-heading">
       <h2 id="networks-heading">
         網の一覧{" "}
         <span className="count">（{result.count.toLocaleString("ja-JP")} 個、長い順）</span>
       </h2>
-      <ol className="network-list">
-        {Array.from({ length: visible }, (_, net) => (
-          <li key={net}>
-            <button
-              type="button"
-              className="network"
-              aria-pressed={selected === net}
-              onClick={() => onSelect(net)}
-            >
-              <Swatch color={networkColor(net, result.lengthM[net]!)} />
-              <span className="network-name">{networkName(meta, result, net)}</span>
-              <span className="network-gauge">
-                {gaugeLabels(meta, result.gauges[net]!).join("・")}
-              </span>
-              <span className="network-length">{formatKm(result.lengthM[net]!)}</span>
-            </button>
-          </li>
-        ))}
-      </ol>
+      <ol className="network-list">{Array.from({ length: visible }, (_, net) => item(net))}</ol>
+      {/* A selected network further down is shown on its own, without growing the list. */}
+      {selected !== null && selected >= visible && selected < result.count && (
+        <ol className="network-list network-list-selected" start={selected + 1}>
+          {item(selected)}
+        </ol>
+      )}
       {visible < result.count && (
-        <button type="button" className="link-button" onClick={() => setShown(visible + PAGE * 2)}>
-          さらに表示（残り {(result.count - visible).toLocaleString("ja-JP")} 個）
+        <button type="button" className="link-button" onClick={() => setShown(visible + PAGE)}>
+          さらに {Math.min(PAGE, result.count - visible).toLocaleString("ja-JP")} 個を表示（残り{" "}
+          {(result.count - visible).toLocaleString("ja-JP")} 個）
         </button>
       )}
     </section>

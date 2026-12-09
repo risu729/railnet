@@ -29,21 +29,26 @@ export function SelectionPanel({
   const blockNets =
     block === null ? [] : [result.primary[block]!, result.secondary[block]!].filter((n) => n >= 0);
   return (
-    <section className="selection" aria-labelledby="selection-heading" aria-live="polite">
+    <section className="selection" aria-labelledby="selection-heading">
       <div className="selection-header">
         <h2 id="selection-heading">選んだ網</h2>
         <button type="button" className="close" aria-label="選択を解除" onClick={onClose}>
           ×
         </button>
       </div>
-      {net === null ? (
-        <p>この線路はいまのルールではどの網にも入りません。</p>
-      ) : (
-        <div className="selected-network">
-          <p className="selected-title">
+      {/* Only the title is announced when the selection changes. */}
+      <p className="selected-title" aria-live="polite">
+        {net === null ? (
+          "この線路はいまのルールではどの網にも入りません。"
+        ) : (
+          <>
             <Swatch color={networkColor(net, result.lengthM[net]!)} />
             <strong>{networkName(meta, result, net)}</strong>
-          </p>
+          </>
+        )}
+      </p>
+      {net !== null && (
+        <div className="selected-network">
           <dl>
             <dt>総延長</dt>
             <dd>{formatKm(result.lengthM[net]!)}</dd>

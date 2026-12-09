@@ -3,7 +3,6 @@
 
 import {
   LngLatBounds,
-  type AllPaintProperties,
   Map as MapLibreMap,
   NavigationControl,
   ScaleControl,
@@ -19,11 +18,19 @@ import "maplibre-gl/dist/maplibre-gl.css";
 // MapLibre looks for its worker next to its own module, which bundling moves; emit
 // the worker as an asset and point MapLibre at it.
 import maplibreWorkerUrl from "maplibre-gl/dist/maplibre-gl-worker.mjs?url";
+import type { Graph } from "../graph/format.ts";
 import type { TrackSource } from "../graph/load.ts";
 import type { NetworkResult } from "../networks/compute.ts";
 import { OPENFREEMAP_ATTRIBUTION, OSM_ATTRIBUTION, type Basemap } from "./basemap.ts";
-import { LAYER, TRACK_SOURCE, TRACK_SOURCE_LAYER, selectionPaint, trackLayers } from "./layers.ts";
-import { DISABLED_COLOR, networkColor } from "./palette.ts";
+import {
+  DIMMED_LAYERS,
+  LAYER,
+  TRACK_SOURCE,
+  TRACK_SOURCE_LAYER,
+  selectionOpacity,
+  trackLayers,
+} from "./layers.ts";
+import { AppliedStates, networkColors } from "./feature-state.ts";
 
 /** Main islands of Japan. */
 const JAPAN_BOUNDS: LngLatBoundsLike = [
@@ -32,7 +39,7 @@ const JAPAN_BOUNDS: LngLatBoundsLike = [
 ];
 /** Tiles stop at zoom 12; MapLibre overzooms them beyond (docs/connectivity.md). */
 const TILE_MAX_ZOOM = 12;
-/** Feature-state updates per animation frame, to keep the page responsive. */
+/** setFeatureState calls per animation frame, to keep the page responsive. */
 const STATES_PER_FRAME = 40_000;
 /** Labels in Japanese from local fonts instead of downloaded glyphs. */
 const IDEOGRAPH_FONTS =
@@ -44,7 +51,7 @@ export interface TrackMapOptions {
   container: HTMLElement;
   basemap: Basemap;
   source: TrackSource;
-  nblocks: number;
+  graph: Graph;
   /** Called with the clicked block, or null for a click beside the tracks. */
   onClickBlock: (block: number | null) => void;
 }
@@ -52,26 +59,18 @@ export interface TrackMapOptions {
 export class TrackMap {
   readonly map: MapLibreMap;
   private readonly sourceLayer: string | undefined;
-  private readonly nblocks: number;
-  private readonly applied: {
-    net: Int32Array;
-    net2: Int32Array;
-    color: (string | undefined)[];
-    color2: (string | undefined)[];
-  };
+  /** Feature state as last set, per block, to skip unchanged keys. */
+  private readonly applied: AppliedStates;
+  private colorsOf: NetworkResult | undefined;
+  private colors: string[] = [];
+  private dimmed = false;
   private generation = 0;
   private loaded: Promise<void>;
 
   constructor(options: TrackMapOptions) {
-    const { container, basemap, source, nblocks } = options;
-    this.nblocks = nblocks;
+    const { container, basemap, source, graph } = options;
     this.sourceLayer = source.kind === "tiles" ? TRACK_SOURCE_LAYER : undefined;
-    this.applied = {
-      net: new Int32Array(nblocks).fill(-2),
-      net2: new Int32Array(nblocks).fill(-2),
-      color: [],
-      color2: [],
-    };
+    this.applied = new AppliedStates(graph.gauges);
     this.map = new MapLibreMap({
       container,
       style: basemap.style,
@@ -135,57 +134,35 @@ export class TrackMap {
   }
 
   /**
-   * Sets feature state for every block whose network or colour changed, a batch per
-   * animation frame. A newer call cancels the batches of an older one.
+   * Shows `result` with network `selected` highlighted. Feature state is set only for
+   * the keys of the blocks that changed, a batch of calls per animation frame; a newer
+   * call cancels the rest of an older one. Resolves with true when every state is set,
+   * false when a newer call superseded this one.
    */
-  async applyResult(result: NetworkResult): Promise<void> {
+  async show(result: NetworkResult, selected: number | null): Promise<boolean> {
     await this.loaded;
     const generation = ++this.generation;
-    const colors = Array.from({ length: result.count }, (_, rank) =>
-      networkColor(rank, result.lengthM[rank]!),
-    );
-    const { applied } = this;
-    let block = 0;
-    while (block < this.nblocks) {
-      if (generation !== this.generation) return;
-      const end = Math.min(this.nblocks, block + STATES_PER_FRAME);
-      for (; block < end; block++) {
-        const net = result.primary[block]!;
-        const net2 = result.secondary[block]!;
-        const color = net >= 0 ? colors[net]! : DISABLED_COLOR;
-        const color2 = net2 >= 0 ? colors[net2] : undefined;
-        if (
-          applied.net[block] === net &&
-          applied.net2[block] === net2 &&
-          applied.color[block] === color &&
-          applied.color2[block] === color2
-        ) {
-          continue;
-        }
-        this.map.setFeatureState(this.target(block), {
-          on: net >= 0,
-          net,
-          net2,
-          color,
-          color2: color2 ?? null,
-        });
-        applied.net[block] = net;
-        applied.net2[block] = net2;
-        applied.color[block] = color;
-        applied.color2[block] = color2;
+    const anySelected = selected !== null;
+    if (anySelected !== this.dimmed) {
+      // Constant opacities: changing them does not lay the tiles out again.
+      for (const layer of DIMMED_LAYERS) {
+        this.map.setPaintProperty(layer, "line-opacity", selectionOpacity(anySelected));
       }
-      if (block < this.nblocks) await nextFrame();
+      this.dimmed = anySelected;
     }
-  }
-
-  setSelected(net: number | null): void {
-    void this.loaded.then(() => {
-      for (const [layer, paint] of Object.entries(selectionPaint(net))) {
-        for (const [property, value] of Object.entries(paint)) {
-          this.map.setPaintProperty(layer, property as keyof AllPaintProperties, value);
-        }
+    if (this.colorsOf !== result) {
+      this.colorsOf = result;
+      this.colors = networkColors(result);
+    }
+    let calls = 0;
+    for (const [block, state] of this.applied.changes(result, this.colors, selected)) {
+      this.map.setFeatureState(this.target(block), state);
+      if (++calls % STATES_PER_FRAME === 0) {
+        await nextFrame();
+        if (generation !== this.generation) return false;
       }
-    });
+    }
+    return true;
   }
 
   /**
