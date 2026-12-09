@@ -112,15 +112,15 @@ case is unverified until then.
   under the default rules or the rules a check names. The connections the table lists
   but nobody has verified (津軽鉄道, 弘南鉄道, 福島交通, 岩手開発鉄道, 秋田内陸縦貫鉄道
   at 鷹巣, and others noted in the file) are `unverified: true`, and so is the JR
-  Freight station 秋田港, whose nearby tracks are tagged disused in OSM (owner,
-  2026-12-09 17:02 UTC, 02:02 JST on 12-10: station names are not that important): they
-  appear in the report but never fail the build. A `same` check also needs at least 95%
-  of each line reference's enabled length in the common network, so a break inside a
-  line fails it even when the line's ends share a network; pieces of the line shorter
-  than 1 km in total per other network are ignored, and the longer ones are reported.
-  Station references need only one of their nearby tracks in the network, since other
-  lines often pass within the station radius. An `absent` check fails when a reference
-  is not found at all (a misspelt name would otherwise pass), unless it sets
+  Freight station 秋田港, whose nearby tracks reach no network under the default rules
+  (owner, 2026-12-09 17:02 UTC, 02:02 JST on 12-10: station names are not that
+  important): they appear in the report but never fail the build. A `same` check also
+  needs at least 95% of each line reference's enabled length in the common network, so a
+  break inside a line fails it even when the line's ends share a network; pieces of the
+  line shorter than 1 km in total per other network are ignored, and the longer ones are
+  reported. Station references need only one of their nearby tracks in the network,
+  since other lines often pass within the station radius. An `absent` check fails when a
+  reference is not found at all (a misspelt name would otherwise pass), unless it sets
   `allow_missing: true`, as the checks of abolished sections do.
 - A station reference is located at points, and its tracks are the tracks within
   `station_radius_m` of them. The points are the first of these that the
@@ -180,7 +180,10 @@ are checked on the first real build:
   whether `rubber_tyres=yes`, `tyres=rubber` or `wheels=rubber` finds them, or overrides
   have to set `gauge: agt`;
 - whether the station and line names in `data/expected/hokkaido-tohoku.yaml` match the
-  OSM names, and whether freight stations such as 秋田港 are mapped as stations;
+  OSM names (in
+  [run 48355064914](https://github.com/risu729/railnet/actions/runs/48355064914) no
+  blocking check failed on a missing name), and why the tracks near 秋田港 reach no
+  network under the default rules (probably `railway=disused`);
 - whether the centroid of the 仙台北港 area
   ([way 1498023093](https://www.openstreetmap.org/way/1498023093)) and the `at` points
   of 酒田港, 石巻港 and 仙台埠頭 lie within `station_radius_m` of their tracks, and

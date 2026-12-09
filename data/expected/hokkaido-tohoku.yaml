@@ -157,7 +157,7 @@ checks:
         source: https://ja.wikipedia.org/wiki/%E4%BB%99%E5%8F%B0%E8%87%A8%E6%B5%B7%E9%89%84%E9%81%93
   - name: JR Freight 秋田港 is connected to JR in Tohoku
     note: >-
-      Split from the check above. The build of 2026-12-09 (https://github.com/risu729/railnet/actions/runs/48355064914) found the station 秋田港, but every track within its radius is tagged disused in OSM, so it reaches no network under the default rules. Whether those tags are right is not verified. The owner said on 2026-12-09 17:02 UTC (02:02 JST on 12-10) that station names are not that important, so this one station reference is reported but does not block the build.
+      Split from the check above. Run https://github.com/risu729/railnet/actions/runs/48355064914 (OSM data of 2026-12-08 21:21 UTC) found the station 秋田港, but none of the tracks within its radius is in a network under the default rules; the likely cause is that they are tagged disused, which nobody has checked yet. The owner was asked to let failing station references stop blocking publication and answered on 2026-12-09 17:02 UTC (02:02 JST on 12-10) that station names are not that important, so this one station reference is reported but does not block the build.
     unverified: true
     same:
       - 東北本線
