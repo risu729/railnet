@@ -103,6 +103,18 @@ class NearMiss:
     distance: float
 
 
+@dataclass(frozen=True, order=True)
+class Boundary:
+    link: int  # index into graph.links
+    lon: float
+    lat: float
+
+
+def _vehicle_attrs(attrs: Attributes) -> tuple[frozenset[str], frozenset[str], bool]:
+    """The attributes that decide whether a car can run on: gauge, electrification, drive."""
+    return attrs.gauges, attrs.powers, bool(attrs.flags & FLAG_LINEAR_MOTOR)
+
+
 @dataclass
 class AutoJoin:
     node: int  # the way end that was joined
@@ -141,6 +153,9 @@ class BuildResult:
     unpaired_crossing_ends: list[tuple[int, int]] = field(default_factory=list)
     odd_gauges: list[OddGauge] = field(default_factory=list)
     odd_powers: list[OddPower] = field(default_factory=list)
+    # Where linked blocks differ in what decides whether a car can run on: gauge,
+    # electrification or drive. The web app shows those that the rules cut.
+    boundaries: list[Boundary] = field(default_factory=list)
     override_problems: list[str] = field(default_factory=list)
     missing_locations: int = 0
 
@@ -753,9 +768,11 @@ def build_graph(raw: RawData, overrides: Overrides) -> BuildResult:
             through_at[way.nodes[0]].append(((len(segments) - 1, 1), (first_segment, 0)))
 
     groups: list[list[int]] = []
+    group_nodes: list[int] = []  # the node of each group
     unpaired: list[tuple[int, int]] = []
     for node in sorted(ends_at):
         ends = ends_at[node]
+        before = len(groups)
         if node in splits:
             # Nothing connects at a force_split node except a way passing through it
             # that the entry does not list.
@@ -767,6 +784,7 @@ def build_graph(raw: RawData, overrides: Overrides) -> BuildResult:
             unpaired.extend((node, segments[s].way) for s, _ in single)
         elif len(ends) > 1:
             groups.append(sorted({s for s, _ in ends}))
+        group_nodes.extend([node] * (len(groups) - before))
 
     inferred = zip(
         segments,
@@ -807,9 +825,15 @@ def build_graph(raw: RawData, overrides: Overrides) -> BuildResult:
         members[segment.block].append(s)
 
     links: set[tuple[int, int]] = set()
-    for group in groups:
+    joints: dict[tuple[int, int], set[tuple[float, float]]] = defaultdict(set)
+    for group, node in zip(groups, group_nodes, strict=True):
         touching = sorted({segments[s].block for s in group})
         links.update(combinations(touching, 2))
+        if len({_vehicle_attrs(segments[s].attrs) for s in group}) > 1:
+            first = segments[group[0]]
+            point = first.coords[0] if first.start == node else first.coords[-1]
+            for a, b in combinations(touching, 2):
+                joints[(a, b)].add(point)
 
     block_names = [_block_name(m, segments) for m in members]
     names = sorted({n for n in block_names if n is not None})
@@ -829,6 +853,13 @@ def build_graph(raw: RawData, overrides: Overrides) -> BuildResult:
         graph.block_status.append(attrs.status)
         graph.block_flags.append(attrs.flags)
     graph.links = sorted(links)
+    link_index = {link: i for i, link in enumerate(graph.links)}
+    boundaries = sorted(
+        Boundary(link_index[(a, b)], lon, lat)
+        for (a, b), points in joints.items()
+        if _vehicle_attrs(segments[members[a][0]].attrs) != _vehicle_attrs(segments[members[b][0]].attrs)
+        for lon, lat in points
+    )
 
     way_km: dict[int, float] = defaultdict(float)
     for segment in segments:
@@ -857,6 +888,7 @@ def build_graph(raw: RawData, overrides: Overrides) -> BuildResult:
         unpaired_crossing_ends=sorted(set(unpaired)),
         odd_gauges=odd,
         odd_powers=odd_powers,
+        boundaries=boundaries,
         override_problems=problems,
         missing_locations=raw.missing_locations,
     )

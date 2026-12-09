@@ -77,6 +77,11 @@ const sample: Record<string, [string, string | Uint8Array]> = {
   "/sample/graph.meta.json": ["application/json", JSON.stringify(meta)],
   "/sample/graph.bin": ["application/octet-stream", new Uint8Array(bin)],
   "/sample/tracks.geojson": ["application/geo+json", geojson],
+  // The bench graph has no boundary points; this keeps the request off public/sample/.
+  "/sample/boundaries.geojson": [
+    "application/geo+json",
+    JSON.stringify({ type: "FeatureCollection", features: [] }),
+  ],
 };
 
 const benchData = (): Plugin => ({
