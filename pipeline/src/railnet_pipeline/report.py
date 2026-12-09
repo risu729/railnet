@@ -349,9 +349,11 @@ def report_markdown(report: dict[str, Any]) -> str:
         "",
         "## Freight-only sidings and industrial lines (専用線) and the networks they are in",
         "",
-        "Track that is both a siding and freight-only: `usage=industrial` (専用線), and `service=siding|yard|spur|crossover`"
-        " that is freight-only and on no passenger route. Listed under the name shown on the map, which is the line's"
-        " name when the track is in a line relation; the 50 longest names.",
+        (
+            "Track that is both a siding and freight-only: `usage=industrial` (専用線), and"
+            " `service=siding|yard|spur|crossover` that is freight-only and on no passenger route. Listed under the"
+            " name shown on the map, which is the line's name when the track is in a line relation; the 50 longest names."
+        ),
         "",
         f"Named: {industrial['named_count']}; unnamed: {industrial['unnamed_km']} km",
         "",
