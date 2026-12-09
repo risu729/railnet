@@ -11,6 +11,14 @@ A reference is a line name (a string, or `{line: ...}` with a name or a list of
 alternative names) or a station (`{station: ...}`, optionally restricted to tracks of
 `line`). Either may carry `gauge` (only that gauge's network in `per` mode) and `bbox`.
 
+A station is located by name: at its OSM station nodes and the centroids of its station
+areas (closed ways and multipolygons tagged `railway=station|halt` or
+`public_transport=station`), or, when the bbox holds none of these, at the centroids of
+named `landuse=railway` areas. A station that OSM does not name at all gives its point
+instead: `at: [lon, lat]` with a `source:` URL for the coordinates; the name is then
+only a label. Either way, the station's tracks are the tracks within
+`station_radius_m` of its points.
+
 - `same`: one network contains every reference. A line reference must also lie in it
   with at least 95% of its enabled length; pieces of the line in another network that
   are shorter than 1 km in total per network are ignored, and the others are reported.
@@ -41,6 +49,7 @@ FRAGMENT_KM = 1.0
 _STATION_CELL_DEG = 0.01
 _OPERATOR_PREFIX = re.compile(r"^JR(北海道|東日本|東海|西日本|四国|九州|貨物)?")
 _SUFFIX = re.compile(r"\([^)]*\)$")
+_REF_KEYS = {"line", "station", "gauge", "bbox", "at", "source"}
 DEFAULT_RADIUS_M = 300.0
 
 
@@ -65,11 +74,16 @@ class Ref:
     station: str | None = None
     gauge: str | None = None
     bbox: tuple[float, float, float, float] | None = None
+    # A given (lon, lat) for a station that OSM does not name, and the evidence for it.
+    at: tuple[float, float] | None = None
+    source: str | None = None
 
     def label(self) -> str:
         parts = []
         if self.station:
             parts.append(f"station {self.station}")
+        if self.at:
+            parts.append(f"at {self.at[0]:g}, {self.at[1]:g}")
         if self.line:
             parts.append("line " + "/".join(self.line))
         if self.gauge:
@@ -122,18 +136,43 @@ def _ref(value: Any, default_bbox: tuple | None, where: str) -> Ref:
         value = {"line": value}
     if not isinstance(value, dict) or not ({"line", "station"} & set(value)):
         raise ExpectedError(f"{where}: a reference is a line name or a mapping with line or station")
-    unknown = set(value) - {"line", "station", "gauge", "bbox"}
+    unknown = set(value) - _REF_KEYS
     if unknown:
         raise ExpectedError(f"{where}: unknown keys {sorted(unknown)}")
     line = value.get("line", ())
     line = (line,) if isinstance(line, str) else tuple(line)
     gauge = value.get("gauge")
+    bbox = _bbox(value.get("bbox"), where) or default_bbox
+    at = _at(value, bbox, where)
     return Ref(
         line=line,
         station=value.get("station"),
         gauge=None if gauge is None else str(gauge),
-        bbox=_bbox(value.get("bbox"), where) or default_bbox,
+        bbox=bbox,
+        at=at,
+        source=value.get("source"),
     )
+
+
+def _at(value: dict, bbox: tuple | None, where: str) -> tuple[float, float] | None:
+    """The `at` point of a station reference, which needs a `source` URL and must lie in
+    the reference's bbox (a swapped lon and lat would not)."""
+    if "at" not in value:
+        if "source" in value:
+            raise ExpectedError(f"{where}: source documents an `at` point and needs one")
+        return None
+    at = value["at"]
+    if "station" not in value:
+        raise ExpectedError(f"{where}: at locates a station and needs station")
+    if not (isinstance(at, list) and len(at) == 2 and all(isinstance(v, int | float) for v in at)):
+        raise ExpectedError(f"{where}: at is [lon, lat]")
+    source = value.get("source")
+    if not (isinstance(source, str) and source.startswith(("http://", "https://"))):
+        raise ExpectedError(f"{where}: at needs a source: an http or https URL for the coordinates")
+    point = (float(at[0]), float(at[1]))
+    if not _inside([point], bbox):
+        raise ExpectedError(f"{where}: at {list(point)} lies outside the bbox")
+    return point
 
 
 def parse_expected(data: Any, origin: str) -> ExpectedFile:
@@ -208,9 +247,12 @@ class Resolver:
         for index, segment in enumerate(build.segments):
             for name in {normalize_line(n) for n in segment.names}:
                 self.by_line[name].append(index)
+        # Station nodes and areas, and the landuse=railway areas used only without them.
         self.stations: dict[str, list[tuple[float, float]]] = defaultdict(list)
+        self.landuse: dict[str, list[tuple[float, float]]] = defaultdict(list)
         for station in build.stations:
-            self.stations[normalize_station(station.name)].append((station.lon, station.lat))
+            table = self.landuse if station.landuse else self.stations
+            table[normalize_station(station.name)].append((station.lon, station.lat))
         self._grid: dict[tuple[int, int], list[int]] | None = None
 
     @property
@@ -228,6 +270,16 @@ class Resolver:
     def _line_segments(self, names: tuple[str, ...]) -> set[int]:
         return {s for name in names for s in self.by_line.get(normalize_line(name), ())}
 
+    def _station_points(self, ref: Ref) -> list[tuple[float, float]]:
+        if ref.at is not None:
+            return [ref.at]
+        name = normalize_station(ref.station or "")
+        for table in (self.stations, self.landuse):
+            points = [p for p in table.get(name, ()) if _inside([p], ref.bbox)]
+            if points:
+                return points
+        return []
+
     def resolve(self, ref: Ref) -> tuple[set[int], bool]:
         """The segments of a reference, and whether its line or station exists at all."""
         segments = self.build.segments
@@ -235,7 +287,7 @@ class Resolver:
             found = {s for s in self._line_segments(ref.line) if _inside(segments[s].coords, ref.bbox)}
             return found, bool(found)
         allowed = self._line_segments(ref.line) if ref.line else None
-        points = [p for p in self.stations.get(normalize_station(ref.station), ()) if _inside([p], ref.bbox)]
+        points = self._station_points(ref)
         exists = bool(points) and allowed != set()
         margin_lat = self.radius_m / 111_000
         margin_lon = margin_lat * 2  # generous at Japan's latitudes
