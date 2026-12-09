@@ -119,7 +119,25 @@ case is unverified until then.
   references need only one of their nearby tracks in the network, since other lines
   often pass within the station radius. An `absent` check fails when a reference is not
   found at all (a misspelt name would otherwise pass), unless it sets
-  `allow_missing: true`, as the checks of abolished sections do. The format is
+  `allow_missing: true`, as the checks of abolished sections do.
+- A station reference is located at points, and its tracks are the tracks within
+  `station_radius_m` of them. The points are the first of these that the
+  reference's bbox holds for the name: the station's OSM nodes; else the centroids of
+  its closed ways and multipolygons tagged `railway=station|halt` or
+  `public_transport=station` (with a rail mode); else the centroids of the
+  `landuse=railway` areas of that name. An area never adds a point next to a node,
+  because a large station's centroid can lie near other lines. Some freight
+  stations are mapped only as such an area, such as 仙台北港
+  ([way 1498023093](https://www.openstreetmap.org/way/1498023093)). These points only
+  find tracks for the checks: they are never drawn and never change the graph. A
+  station that OSM does not name at all gives its point instead, as
+  `{station: <label>, at: [lon, lat], source: <URL>}`; the `source` URL is evidence
+  for the coordinates (an operator or government page, ja.wikipedia only when no such
+  page gives them, and the check's `note` says so), and the point must lie in the
+  reference's bbox. Without the name lookup the check still needs real track within
+  the radius of the point. The first real build
+  ([issue 10](https://github.com/risu729/railnet/issues/10)) found no station node for
+  酒田港, 石巻港, 仙台北港 or 仙台埠頭, which is why these two ways exist. The format is
   documented in [`expected.py`](../pipeline/src/railnet_pipeline/expected.py); a Python
   reference implementation of the viewer's rules
   ([`rules.py`](../pipeline/src/railnet_pipeline/rules.py)) evaluates it.
@@ -161,6 +179,11 @@ are checked on the first real build:
   have to set `gauge: agt`;
 - whether the station and line names in `data/expected/hokkaido-tohoku.yaml` match the
   OSM names, and whether freight stations such as 秋田港 are mapped as stations;
+- whether the centroid of the 仙台北港 area
+  ([way 1498023093](https://www.openstreetmap.org/way/1498023093)) and the `at` points
+  of 酒田港, 石巻港 and 仙台埠頭 lie within `station_radius_m` of their tracks, and
+  whether the 仙台埠頭 point, taken from ja.wikipedia, finds the 仙台埠頭 tracks and
+  not only those of 仙台港 about 0.4 km away;
 - whether dual-gauge track (Seikan Tunnel, Ou Main Line) is tagged
   `gauge=1067;1435`;
 - whether the Tohoku and Tokaido Shinkansen tracks are connected at Tokyo Station;

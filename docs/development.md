@@ -76,12 +76,16 @@ report) and run `build` and `tiles` on it.
 
 How a build works:
 
-1. Pass 1 streams the input once with a `railway`, `disused:railway`, `route` and
-   `public_transport` key filter and writes the included ways, station nodes and route
-   relations, plus every node they reference (with tags), to a small temporary file
-   through pyosmium's `BackReferenceWriter`.
+1. Pass 1 streams the input once with a `railway`, `disused:railway`, `route`,
+   `public_transport` and `landuse` key filter and writes the included ways, the route
+   relations and the named station objects (station nodes, and closed ways and
+   multipolygon relations tagged as a station or `landuse=railway`), plus every object
+   they reference (with tags), to a small temporary file through pyosmium's
+   `BackReferenceWriter`. Every other `landuse` object is dropped there.
 2. Pass 2 reads only that file with a node-location cache and builds segments, blocks
-   and links ([connectivity](connectivity.md)).
+   and links ([connectivity](connectivity.md)). Station areas give their centroid as a
+   station point for the expected-connectivity checks only
+   ([validation](data.md#validation)).
 3. The writers produce the graph files, an RFC 8142 GeoJSON text sequence of the tile
    features for tippecanoe (one per block and way name), the network snapshot
    `networks.json`, the build report and the expected-connectivity results
