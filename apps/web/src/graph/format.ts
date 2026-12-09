@@ -3,7 +3,7 @@
 // pipeline bug shows up as a load error instead of wrong networks.
 
 export const GRAPH_MAGIC = "SNRG";
-export const GRAPH_VERSION = 2;
+export const GRAPH_VERSION = 3;
 export const HEADER_BYTES = 16;
 /** `name[i]` value for a block without a name. */
 export const NO_NAME = 0xff_ff_ff_ff;
@@ -52,6 +52,8 @@ export interface Graph {
   /** Index into `meta.names`, or `NO_NAME`. */
   name: Uint32Array;
   lengthM: Float32Array;
+  /** Per block west, south, east, north in degrees (4 values per block). */
+  bbox: Float32Array;
   /** Index into `meta.kinds`. */
   kind: Uint8Array;
   status: Uint8Array;
@@ -131,7 +133,7 @@ export function parseMeta(value: unknown): GraphMeta {
 
 /** Byte length of `graph.bin` for the given counts. */
 export function graphByteLength(nblocks: number, nlinks: number): number {
-  const attributes = HEADER_BYTES + nblocks * 16 + nblocks * 3;
+  const attributes = HEADER_BYTES + nblocks * 32 + nblocks * 3;
   return align4(attributes) + nlinks * 8;
 }
 
@@ -202,6 +204,8 @@ export function parseGraph(meta: GraphMeta, buffer: ArrayBuffer): Graph {
   offset += nblocks * 4;
   const lengthM = f32Array(view, offset, nblocks);
   offset += nblocks * 4;
+  const bbox = f32Array(view, offset, nblocks * 4);
+  offset += nblocks * 16;
   const kind = new Uint8Array(buffer, offset, nblocks);
   offset += nblocks;
   const status = new Uint8Array(buffer, offset, nblocks);
@@ -231,6 +235,19 @@ export function parseGraph(meta: GraphMeta, buffer: ArrayBuffer): Graph {
     if ((flags[b]! & ~KNOWN_FLAGS) !== 0) fail(`block ${b} has unknown flags ${flags[b]}`);
     const length = lengthM[b]!;
     if (!Number.isFinite(length) || length < 0) fail(`block ${b} length ${length} is not a length`);
+    const [west, south, east, north] = bbox.subarray(4 * b, 4 * b + 4);
+    if (
+      !(
+        west! >= -180 &&
+        east! <= 180 &&
+        west! <= east! &&
+        south! >= -90 &&
+        north! <= 90 &&
+        south! <= north!
+      )
+    ) {
+      fail(`block ${b} bounding box ${west} ${south} ${east} ${north} is not a box`);
+    }
   }
   for (let i = 0; i < nlinks; i++) {
     const a = links[2 * i]!;
@@ -239,5 +256,5 @@ export function parseGraph(meta: GraphMeta, buffer: ArrayBuffer): Graph {
     if (a === b) fail(`link ${i} joins block ${a} to itself`);
   }
 
-  return { meta, nblocks, nlinks, gauges, power, name, lengthM, kind, status, flags, links };
+  return { meta, nblocks, nlinks, gauges, power, name, lengthM, bbox, kind, status, flags, links };
 }

@@ -298,13 +298,14 @@ Little-endian. Arrays follow each other without gaps, in this order:
 | Field | Type | Count | Meaning |
 | --- | --- | --- | --- |
 | magic | 4 bytes | 1 | ASCII `SNRG` |
-| version | u32 | 1 | `2` |
+| version | u32 | 1 | `3` |
 | nblocks | u32 | 1 | Number of blocks |
 | nlinks | u32 | 1 | Number of links |
 | gauges | u32 | nblocks | Bit i set = `meta.gauges[i]` |
 | powers | u32 | nblocks | Bit i set = `meta.powers[i]` |
 | name | u32 | nblocks | Index into `meta.names`; `0xFFFFFFFF` = no name |
 | length_m | f32 | nblocks | Block length in metres |
+| bbox | f32 | nblocks × 4 | West, south, east and north of the block's track in degrees, so the app can zoom to a network that no loaded tile shows |
 | kind | u8 | nblocks | Index into `meta.kinds` |
 | status | u8 | nblocks | `0` active, `1` suspended |
 | flags | u8 | nblocks | Flag bitmask |
