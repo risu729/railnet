@@ -247,11 +247,19 @@ class Resolver:
         for index, segment in enumerate(build.segments):
             for name in {normalize_line(n) for n in segment.names}:
                 self.by_line[name].append(index)
-        # Station nodes and areas, and the landuse=railway areas used only without them.
+        # Station nodes first; station areas only where no node of that name is in the
+        # bbox, and landuse=railway areas only where neither is. An area's centroid can
+        # sit near other lines than its node, so it never widens a node's reference.
         self.stations: dict[str, list[tuple[float, float]]] = defaultdict(list)
+        self.areas: dict[str, list[tuple[float, float]]] = defaultdict(list)
         self.landuse: dict[str, list[tuple[float, float]]] = defaultdict(list)
         for station in build.stations:
-            table = self.landuse if station.landuse else self.stations
+            if station.landuse:
+                table = self.landuse
+            elif station.osm_type == "node":
+                table = self.stations
+            else:
+                table = self.areas
             table[normalize_station(station.name)].append((station.lon, station.lat))
         self._grid: dict[tuple[int, int], list[int]] | None = None
 
@@ -274,7 +282,7 @@ class Resolver:
         if ref.at is not None:
             return [ref.at]
         name = normalize_station(ref.station or "")
-        for table in (self.stations, self.landuse):
+        for table in (self.stations, self.areas, self.landuse):
             points = [p for p in table.get(name, ()) if _inside([p], ref.bbox)]
             if points:
                 return points

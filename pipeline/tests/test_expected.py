@@ -219,3 +219,33 @@ def test_at_locates_a_station_that_osm_does_not_name(tmp_path):
     assert label.passed, label.detail
     assert far.status == "fail"
     assert far.detail == "not found in the build: ['station 港, at 140.02, 40.02']"
+
+
+def test_station_areas_never_widen_a_station_node(tmp_path):
+    """A railway=station area named 甲 lies on 乙線 while the node 甲 lies on 甲線: the
+    node alone locates 甲. The area-only station 丙 on 乙線 is located by its area."""
+
+    def station_area(lon: float, lat: float, first: int, name: str):
+        corners = [(lon - 0.001, lat - 0.001), (lon + 0.001, lat - 0.001), (lon + 0.001, lat + 0.001)]
+        corners.append((lon - 0.001, lat + 0.001))
+        nodes = {first + i: corner for i, corner in enumerate(corners)}
+        return nodes, ([*nodes, first], {"railway": "station", "name": name})
+
+    nodes = {1: (140.0, 40.0), 2: (140.1, 40.0), 3: (140.0, 40.05), 4: (140.1, 40.05)}
+    nodes[5] = (140.05, 40.0005, {"railway": "station", "name": "甲"})
+    area_ko, way_ko = station_area(140.05, 40.05, 10, "甲")
+    area_hei, way_hei = station_area(140.08, 40.05, 20, "丙")
+    ways = {11: ([1, 2], rail(name="甲線")), 12: ([3, 4], rail(name="乙線")), 21: way_ko, 22: way_hei}
+    build = build_osm(tmp_path / "areas.osm.pbf", nodes | area_ko | area_hei, ways)
+    expected = parse_expected(
+        {
+            "checks": [
+                {"name": "node only", "different": [{"station": "甲"}, "乙線"]},
+                {"name": "node", "same": [{"station": "甲"}, "甲線"]},
+                {"name": "area", "same": [{"station": "丙"}, "乙線"]},
+            ]
+        },
+        "inline",
+    )
+    results = {r.check.name: r for r in evaluate(build, expected)}
+    assert all(r.passed for r in results.values()), {n: r.detail for n, r in results.items()}

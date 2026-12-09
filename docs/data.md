@@ -121,10 +121,12 @@ case is unverified until then.
   found at all (a misspelt name would otherwise pass), unless it sets
   `allow_missing: true`, as the checks of abolished sections do.
 - A station reference is located at points, and its tracks are the tracks within
-  `station_radius_m` of them. The points are the station's OSM nodes and the
-  centroids of its closed ways and multipolygons tagged `railway=station|halt` or
-  `public_transport=station` (with a rail mode); when the reference's bbox holds none
-  of these, the centroids of the `landuse=railway` areas of that name. Some freight
+  `station_radius_m` of them. The points are the first of these that the
+  reference's bbox holds for the name: the station's OSM nodes; else the centroids of
+  its closed ways and multipolygons tagged `railway=station|halt` or
+  `public_transport=station` (with a rail mode); else the centroids of the
+  `landuse=railway` areas of that name. An area never adds a point next to a node,
+  because a large station's centroid can lie near other lines. Some freight
   stations are mapped only as such an area, such as 仙台北港
   ([way 1498023093](https://www.openstreetmap.org/way/1498023093)). These points only
   find tracks for the checks: they are never drawn and never change the graph. A
