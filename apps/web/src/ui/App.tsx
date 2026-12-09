@@ -33,7 +33,7 @@ export interface BenchHook {
 
 declare global {
   interface Window {
-    senroBench?: BenchHook;
+    railnetBench?: BenchHook;
   }
 }
 
@@ -80,7 +80,7 @@ export function App() {
         setSelection(block === null ? null : { block, secondary: false, from: "map" }),
     });
     if (import.meta.env.MODE === "bench") {
-      window.senroBench = { map: trackMap.current.map, shown: [] };
+      window.railnetBench = { map: trackMap.current.map, shown: [] };
     }
     const stopWatching =
       build.source.kind === "tiles"
@@ -145,7 +145,7 @@ export function App() {
   useEffect(() => {
     if (!result) return;
     void trackMap.current?.show(result, selectedNet).then((complete) => {
-      if (complete) window.senroBench?.shown.push(performance.now());
+      if (complete) window.railnetBench?.shown.push(performance.now());
     });
   }, [result, selectedNet]);
 
@@ -194,7 +194,7 @@ export function App() {
       >
         <header className="panel-header">
           <h1>
-            senro <span>線路の繋がり</span>
+            railnet <span>線路の繋がり</span>
           </h1>
           <button
             type="button"

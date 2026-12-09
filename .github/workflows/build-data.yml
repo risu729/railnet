@@ -55,7 +55,7 @@ jobs:
         # Geofabrik asks for updates with replication diffs instead of repeated
         # downloads (docs/data.md); update-extract downloads only when it has to.
         run: |
-          result=$(uv run --locked --project pipeline senro-pipeline update-extract "${EXTRACT}")
+          result=$(uv run --locked --project pipeline railnet-pipeline update-extract "${EXTRACT}")
           echo "Extract: ${result}"
           echo "result=${result}" >>"${GITHUB_OUTPUT}"
           ls -l "${EXTRACT}"

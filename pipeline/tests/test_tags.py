@@ -1,7 +1,7 @@
 import pytest
 
-from senro_pipeline.model import FLAG_FREIGHT_ONLY, FLAG_SIDING, STATUS_ACTIVE, STATUS_SUSPENDED
-from senro_pipeline.tags import (
+from railnet_pipeline.model import FLAG_FREIGHT_ONLY, FLAG_SIDING, STATUS_ACTIVE, STATUS_SUSPENDED
+from railnet_pipeline.tags import (
     WayClass,
     classify_way,
     flags_from_tags,

@@ -4,7 +4,7 @@
 
 | Path | Contents |
 | --- | --- |
-| `pipeline/` | Python uv project (package `senro_pipeline`): OSM extraction, graph build, tiles; pytest and ruff |
+| `pipeline/` | Python uv project (package `railnet_pipeline`): OSM extraction, graph build, tiles; pytest and ruff |
 | `apps/web/` | Vite, React and TypeScript web app (bun), the network Web Worker and the Worker config `wrangler.jsonc` ([web](web.md)) |
 | `data/overrides.yaml` | Reviewed corrections to OSM, each with a `source:` URL ([data](data.md#overrides)) |
 | `data/expected/` | Expected connectivity checked against real builds ([data](data.md#validation)) |
@@ -52,7 +52,7 @@ The web app's dependencies are locked in `apps/web/bun.lock`; its tasks run
 ## Pipeline
 
 `pipeline/` is a uv project (Python 3.14, `uv.lock`) with the package
-`senro_pipeline` and the command `senro-pipeline`. Its dependencies are pyosmium
+`railnet_pipeline` and the command `railnet-pipeline`. Its dependencies are pyosmium
 (`osmium`) and PyYAML, with pytest for tests; ruff's settings are in
 `pipeline/pyproject.toml`. The tasks below run from the repository root, so paths are
 relative to it; arguments after `--` go to the command.
@@ -69,7 +69,7 @@ relative to it; arguments after `--` go to the command.
 `build` reads `data/overrides.yaml` and every `data/expected/*.yaml` unless
 `--overrides`, `--no-overrides` or `--expected` say otherwise, and writes to `dist/`
 and `work/` unless `--dist` and `--work` say otherwise (both are ignored by Git).
-`senro-pipeline budget` checks `dist/` alone: at most 20,000 files (the Workers free
+`railnet-pipeline budget` checks `dist/` alone: at most 20,000 files (the Workers free
 plan) and 25 MiB per file. To try a real extract locally, download a regional file
 from Geofabrik once (regional files cut joins at their borders, which shows up in the
 report) and run `build` and `tiles` on it.

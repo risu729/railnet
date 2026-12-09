@@ -5,7 +5,7 @@ Date: 2026-12-09
 
 ## Context
 
-senro colours Japan's railway tracks by physically connected network. That needs, for
+railnet colours Japan's railway tracks by physically connected network. That needs, for
 the whole country, the track geometry, the gauge of each track, and where tracks join
 (switches), including freight lines, sidings and depots. Tracks that cross at grade or
 on different levels must not count as joined.

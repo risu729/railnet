@@ -65,7 +65,7 @@ def tippecanoe_command(
         "--coalesce-densest-as-needed",
         "--read-parallel",
         "--no-progress-indicator",
-        "--name=senro track",
+        "--name=railnet track",
         "--attribution=© OpenStreetMap contributors",
         str(segments),
     ]

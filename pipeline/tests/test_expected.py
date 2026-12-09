@@ -3,7 +3,7 @@ from pathlib import Path
 import pytest
 from conftest import EXPECTED, build_osm, rail
 
-from senro_pipeline.expected import (
+from railnet_pipeline.expected import (
     ExpectedError,
     evaluate,
     load_expected,

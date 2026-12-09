@@ -1,7 +1,7 @@
 import pytest
 
-from senro_pipeline.model import FLAG_FREIGHT_ONLY, KINDS, NO_NAME, Graph
-from senro_pipeline.rules import Rules, compute_networks
+from railnet_pipeline.model import FLAG_FREIGHT_ONLY, KINDS, NO_NAME, Graph
+from railnet_pipeline.rules import Rules, compute_networks
 
 RAIL = KINDS.index("rail")
 

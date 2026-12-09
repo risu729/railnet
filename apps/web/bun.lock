@@ -3,7 +3,7 @@
   "configVersion": 1,
   "workspaces": {
     "": {
-      "name": "@senro/web",
+      "name": "@railnet/web",
       "dependencies": {
         "maplibre-gl": "6.21.0",
         "react": "19.3.1",

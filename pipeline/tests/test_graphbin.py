@@ -4,8 +4,8 @@ import struct
 import pytest
 from conftest import EXPECTED_GRAPH
 
-from senro_pipeline.graphbin import decode_graph, encode_graph, graph_meta, read_graph_dir
-from senro_pipeline.model import Graph
+from railnet_pipeline.graphbin import decode_graph, encode_graph, graph_meta, read_graph_dir
+from railnet_pipeline.model import Graph
 
 
 def test_round_trip(mini):
@@ -68,7 +68,7 @@ def test_committed_fixture_graph_is_current(mini, tmp_path):
 
     Regenerate it with `mise run //pipeline:fixture` when the pipeline changes.
     """
-    from senro_pipeline.build import BuildPaths, write_outputs
+    from railnet_pipeline.build import BuildPaths, write_outputs
 
     build_id = write_outputs(mini, BuildPaths(tmp_path / "dist", tmp_path / "work"))
     produced = tmp_path / "dist" / "graph" / build_id

@@ -213,7 +213,7 @@ Little-endian. Arrays follow each other without gaps, in this order:
 Block indices run from 0 to nblocks − 1.
 
 The pipeline's reader is `decode_graph` in
-[`pipeline/src/senro_pipeline/graphbin.py`](../pipeline/src/senro_pipeline/graphbin.py).
+[`pipeline/src/railnet_pipeline/graphbin.py`](../pipeline/src/railnet_pipeline/graphbin.py).
 [`tests/fixtures/expected-graph/`](../tests/fixtures/expected-graph/) holds the
 `graph.meta.json` and `graph.bin` built from `tests/fixtures/mini.osm` with
 `tests/fixtures/overrides.yaml`; the pipeline's tests fail when a build of the fixture

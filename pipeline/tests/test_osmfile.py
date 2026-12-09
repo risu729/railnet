@@ -5,7 +5,7 @@ import osmium
 import pytest
 from conftest import MINI
 
-from senro_pipeline.osmfile import MAX_AGE, extract_timestamp, update_extract
+from railnet_pipeline.osmfile import MAX_AGE, extract_timestamp, update_extract
 
 STAMP = datetime(2026, 12, 8, 12, tzinfo=UTC)
 

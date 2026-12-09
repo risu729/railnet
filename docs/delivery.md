@@ -31,7 +31,9 @@ was made public on 2026-12-09, and code scanning runs on every PR and on `main`.
 
 ## Repository configuration
 
-The repository was created on 2026-12-09 and made public the same day. Its settings
+The repository was created on 2026-12-09 as risu729/senro and made public the same day.
+The owner chose the English name railnet at 15:17 UTC (00:17 JST on 12-10), and the
+repository was renamed in its settings; GitHub redirects the old name. Its settings
 (merge methods, the `main` ruleset, Actions permissions, secret scanning) have not been
 aligned with the owner's other repositories yet; risu729/nebus's
 [delivery document](https://github.com/risu729/nebus/blob/main/docs/delivery.md)
@@ -57,7 +59,7 @@ wired yet:
 builds is deployed. Its `Build and validate` job:
 
 1. restores the Japan extract from the Actions cache and runs
-   `senro-pipeline update-extract` on it, which updates it with `pyosmium-up-to-date`
+   `railnet-pipeline update-extract` on it, which updates it with `pyosmium-up-to-date`
    and downloads `https://download.geofabrik.de/asia/japan-latest.osm.pbf` only when
    the file is missing, unreadable, or too old to update
    ([data](data.md#openstreetmap-extract)); the file is saved to the cache (key

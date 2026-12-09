@@ -5,11 +5,11 @@ import shutil
 import pytest
 from conftest import EXPECTED, MINI, OVERRIDES, block_of_way, rail, write_osm
 
-from senro_pipeline.build import BUILD_FILE, NETWORKS_FILE, SEGMENTS_FILE, BuildPaths, run_build
-from senro_pipeline.cli import main
-from senro_pipeline.graphbin import read_graph_dir
-from senro_pipeline.report import DiffLimits
-from senro_pipeline.tiles import (
+from railnet_pipeline.build import BUILD_FILE, NETWORKS_FILE, SEGMENTS_FILE, BuildPaths, run_build
+from railnet_pipeline.cli import main
+from railnet_pipeline.graphbin import read_graph_dir
+from railnet_pipeline.report import DiffLimits
+from railnet_pipeline.tiles import (
     MAX_FILES,
     BudgetError,
     TileError,
@@ -79,7 +79,7 @@ def test_tiles_budget_and_latest(built):
 def test_merged_lines(mini):
     """函館本線 (ways 130, 131, 132) is one block split at nodes 16, 17, 18 and 19; its
     feature is one line from node 13 to node 20."""
-    from senro_pipeline.build import segment_features
+    from railnet_pipeline.build import segment_features
 
     block = block_of_way(mini, 130)
     (feature,) = [f for f in segment_features(mini) if f["properties"]["block"] == block]

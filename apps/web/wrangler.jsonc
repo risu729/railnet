@@ -2,7 +2,7 @@
 // (ADR 0003, docs/web.md). Not deployed yet: deployment needs an API token and
 // repository secrets (docs/delivery.md).
 {
-  "name": "senro",
+  "name": "railnet",
   "compatibility_date": "2026-12-01",
   "assets": {
     // `mise run //apps/web:assets` assembles this directory. not_found_handling stays
