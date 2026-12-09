@@ -12,7 +12,7 @@
 | `src/graph/format.ts` | `latest.json`, `graph.meta.json` and `graph.bin` reader with validation |
 | `src/graph/encode.ts` | `graph.bin` writer, used only by the tests and scripts |
 | `src/graph/load.ts` | Finds the current build, or falls back to the development sample |
-| `src/networks/` | Rules, the union-find computation, and the Web Worker that runs it |
+| `src/networks/` | Rules, the union-find computation, the Web Worker that runs it, and the boundaries the rules cut |
 | `src/map/` | MapLibre map, basemap, track layers, per-block feature state and the network palette |
 | `src/ui/` | React components: rule panel, network list, selection, build information |
 | `test/` | `bun test` unit tests |
@@ -31,17 +31,18 @@
    flag value, that every length is finite and not negative, and that every link joins
    two distinct existing blocks. Any mismatch is an error shown in the panel, not a
    partly drawn map.
-3. The tracks come from the vector tiles `tiles/<build_id>/{z}/{x}/{y}.pbf` (layer
-   `track`, source `maxzoom` 12 so that MapLibre overzooms beyond it,
-   `promoteId: "block"`).
+3. The tracks come from the vector tiles `tiles/<build_id>/{z}/{x}/{y}.pbf` (layers
+   `track` and `boundary`, source `maxzoom` 12 so that MapLibre overzooms beyond it,
+   `promoteId: { track: "block", boundary: "link" }`).
 4. While the page is open, it fetches `latest.json` again every 15 minutes and when
    the tab becomes visible (at most once a minute). When the build ID has changed, the
    panel offers to reload the page; nothing changes until the viewer reloads.
 
 When `latest.json` is missing (404, or the HTML page a dev server returns instead), the
 app loads the development sample from `sample/` instead: `graph.meta.json`,
-`graph.bin` and `tracks.geojson`, drawn as a GeoJSON source with
-`promoteId: "block"` and the same properties as the tiles. The panel says that the
+`graph.bin`, `tracks.geojson` and `boundaries.geojson`, drawn as two GeoJSON sources
+(`promoteId: "block"` and `promoteId: "link"`) with the same properties as the tiles'
+two layers. The panel says that the
 sample is shown. The sample is synthetic
 (the Seikan example plus a few lines around Aomori and Hakodate with approximate
 coordinates), is written by `scripts/make-sample.ts` and is not committed.
@@ -129,6 +130,14 @@ is set; that includes the `querySourceFeatures` call that finds where to zoom.
   (such as リニアモーター), and length. Choosing a network in the list selects and zooms
   to it without showing a clicked track; one of its blocks holds the selection, so it
   follows the network when the rules change.
+- Boundary markers: the symbol layer `boundary` (a ▲ drawn into an image at start-up)
+  shows the points of the tiles' `boundary` layer, or of `sample/boundaries.geojson`,
+  from zoom 9. Every point is in the layer, and feature state `cut` per link makes it
+  visible, so a change of rules sets the state of the links that changed and lays out
+  no tile again. The app finds the cut links on the main thread (one pass over the
+  links, [boundaries](connectivity.md#boundaries)). Clicking a visible marker opens a
+  popup that names the reasons, such as 軌間が違う（1067 mm と 1435 mm）, instead of
+  selecting a track; a change of rules closes it.
 
 Known limit: the graph carries no geometry, so zooming to a network uses the features
 of the tiles that are loaded. From the initial view of all of Japan the low-zoom tiles
@@ -140,19 +149,21 @@ tile is highlighted but not zoomed to.
 The panel (a bottom sheet below 720 px width) has the rules (軌間の扱い, the four
 switches, and under 同じ車両が自分で走れる範囲 the 電化 choice and the
 リニアモーターの線を分ける switch, each with a one-line explanation: the 電化 one says
-that an electric car keeps to one supply and that track whose electrification is
-unknown is split off), the selected network
-(only its title is an `aria-live` region), the network list sorted by length (50 at a
-time; a selected network further down is shown on its own below the list instead of
-growing it), and the build information: OSM timestamp in Japan time, build ID, block and
-link counts and the computation time. Rule choices are kept in `localStorage`
-(`railnet:rules:v1`) and in the URL hash (`#rules=per-0111-any-0`: gauge mode;
-suspended, freight, sidings and tram as 0 or 1; power mode; splitLinear as 0 or 1), so a
-view can be shared. A hash of the form used before 2026-12-10 (`per-01111`, with the
-removed tow-only switch fourth) still opens: a 0 there becomes splitLinear, which keeps
-大江戸線 apart from 浅草線 as before, and the power mode is `any`; the
-hash wins over the stored choice, and a `hashchange` (for example the browser's back
-button, or a shared link opened in the same tab) applies the rules it holds.
+that an electric car keeps to one supply and that track whose electrification is unknown
+is split off; then 車両が先へ行けない境目を地図に出す, on by default, which shows the
+boundary markers and is kept in `localStorage` as `railnet:boundaries:v1` but not in the
+hash, since it changes no network), the selected network (only its title is an
+`aria-live` region), the network list sorted by length (50 at a time; a selected network
+further down is shown on its own below the list instead of growing it), and the build
+information: OSM timestamp in Japan time, build ID, block and link counts and the
+computation time. Rule choices are kept in `localStorage` (`railnet:rules:v1`) and in
+the URL hash (`#rules=per-0111-any-0`: gauge mode; suspended, freight, sidings and tram
+as 0 or 1; power mode; splitLinear as 0 or 1), so a view can be shared. A hash of the
+form used before 2026-12-10 (`per-01111`, with the removed tow-only switch fourth) still
+opens: a 0 there becomes splitLinear, which keeps 大江戸線 apart from 浅草線 as before,
+and the power mode is `any`; the hash wins over the stored choice, and a `hashchange`
+(for example the browser's back button, or a shared link opened in the same tab) applies
+the rules it holds.
 
 ## Hosting
 

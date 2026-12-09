@@ -9,6 +9,8 @@ import {
   type Rules,
 } from "../networks/rules.ts";
 import {
+  BOUNDARIES_HINT,
+  BOUNDARIES_LABEL,
   GAUGE_MODE_LABEL,
   INCLUDE_LABEL,
   POWER_MODE_LABEL,
@@ -20,13 +22,16 @@ import {
 interface Props {
   rules: Rules;
   onChange: (rules: Rules) => void;
+  showBoundaries: boolean;
+  onShowBoundaries: (show: boolean) => void;
 }
 
-export function RulePanel({ rules, onChange }: Props) {
+export function RulePanel({ rules, onChange, showBoundaries, onShowBoundaries }: Props) {
   const selectId = useId();
   const powerId = useId();
   const powerHintId = useId();
   const hintId = useId();
+  const boundariesHintId = useId();
   const isDefault = JSON.stringify(rules) === JSON.stringify(DEFAULT_RULES);
   return (
     <section className="rules" aria-labelledby={`${selectId}-heading`}>
@@ -89,6 +94,18 @@ export function RulePanel({ rules, onChange }: Props) {
         </label>
         <p id={hintId} className="hint">
           {SPLIT_LINEAR_HINT}
+        </p>
+        <label className="check">
+          <input
+            type="checkbox"
+            checked={showBoundaries}
+            aria-describedby={boundariesHintId}
+            onChange={(event) => onShowBoundaries(event.target.checked)}
+          />
+          <span>{BOUNDARIES_LABEL}</span>
+        </label>
+        <p id={boundariesHintId} className="hint">
+          {BOUNDARIES_HINT}
         </p>
       </fieldset>
       <button

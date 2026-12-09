@@ -17,6 +17,12 @@ import { DISABLED_COLOR, TRANSPARENT } from "./palette.ts";
 export const TRACK_SOURCE = "track";
 /** The vector tile layer name (docs/connectivity.md). */
 export const TRACK_SOURCE_LAYER = "track";
+/** The boundary points: a layer of the track tiles, or a GeoJSON source of its own. */
+export const BOUNDARY_SOURCE_LAYER = "boundary";
+export const BOUNDARY_SOURCE = "boundary";
+export const BOUNDARY_ICON = "boundary";
+/** Boundary markers appear from this zoom; below it they would hide the lines. */
+export const BOUNDARY_MIN_ZOOM = 9;
 
 export const LAYER = {
   track: "track",
@@ -25,6 +31,7 @@ export const LAYER = {
   selected: "track-selected",
   selectedSuspended: "track-selected-suspended",
   hit: "track-hit",
+  boundary: "boundary",
 } as const;
 
 /** The layers that the selection dims, with their opacity without and with one. */
@@ -131,4 +138,65 @@ export function trackLayers(sourceLayer: string | undefined): LayerSpecification
       paint: { "line-width": 14, "line-opacity": 0 },
     },
   ];
+}
+
+/**
+ * The boundary markers. Every point is in the layer; feature state `cut` (true where
+ * the rules cut the link, see networks/boundaries.ts) makes it visible, so changing
+ * the rules lays out no tile again. Hidden markers still answer queries: a click
+ * handler checks the state.
+ */
+export function boundaryLayer(source: string, sourceLayer: string | undefined): LayerSpecification {
+  return {
+    id: LAYER.boundary,
+    type: "symbol",
+    source,
+    ...(sourceLayer === undefined ? {} : { "source-layer": sourceLayer }),
+    minzoom: BOUNDARY_MIN_ZOOM,
+    layout: {
+      "icon-image": BOUNDARY_ICON,
+      "icon-size": ["interpolate", ["linear"], ["zoom"], BOUNDARY_MIN_ZOOM, 0.9, 14, 1.2],
+      "icon-allow-overlap": true,
+      "icon-ignore-placement": true,
+    },
+    paint: {
+      "icon-opacity": ["case", ["boolean", ["feature-state", "cut"], false], 1, 0],
+    },
+  };
+}
+
+/** A triangle (▲) with a white outline, as raw RGBA pixels for map.addImage. */
+export function boundaryIcon(size = 36): { width: number; height: number; data: Uint8Array } {
+  const data = new Uint8Array(size * size * 4);
+  const outline = size * 0.09;
+  // Distance from (x, y) to the inside of the triangle with apex (size/2, top) and base
+  // corners at the bottom; negative inside.
+  const top = size * 0.08;
+  const bottom = size * 0.92;
+  const half = (bottom - top) / Math.sqrt(3);
+  const edges = [
+    [size / 2, top, size / 2 + half, bottom],
+    [size / 2 + half, bottom, size / 2 - half, bottom],
+    [size / 2 - half, bottom, size / 2, top],
+  ] as const;
+  for (let y = 0; y < size; y++) {
+    for (let x = 0; x < size; x++) {
+      let distance = -Infinity;
+      for (const [x1, y1, x2, y2] of edges) {
+        const length = Math.hypot(x2 - x1, y2 - y1);
+        // Signed distance to the edge line, negative on the triangle's side.
+        const d = ((x + 0.5 - x1) * (y2 - y1) - (y + 0.5 - y1) * (x2 - x1)) / length;
+        distance = Math.max(distance, d);
+      }
+      const i = 4 * (y * size + x);
+      if (distance <= -outline) {
+        data.set([32, 33, 36, 255], i);
+      } else if (distance <= 0) {
+        data.set([255, 255, 255, 255], i);
+      } else if (distance < 1) {
+        data.set([255, 255, 255, Math.round(255 * (1 - distance))], i);
+      }
+    }
+  }
+  return { width: size, height: size, data };
 }

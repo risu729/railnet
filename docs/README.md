@@ -44,5 +44,6 @@ Smaller owner decisions:
   switch with the reasons a car cannot run on: electrification in three levels
   (`powerMode`, default `any`) and linear-motor track (`splitLinear`, default off), map
   markers where a car cannot go on, and train protection shown only where OSM has it,
-  never as a rule ([ADR 0004](adr/0004-vehicle-compatibility.md)). The markers and the
-  train protection display are not built yet.
+  never as a rule ([ADR 0004](adr/0004-vehicle-compatibility.md)). The markers show only
+  the boundaries the current rules cut ([connectivity](connectivity.md#boundaries)); the
+  train protection display is not built yet.

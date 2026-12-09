@@ -5,6 +5,7 @@ import {
   LngLatBounds,
   Map as MapLibreMap,
   NavigationControl,
+  Popup,
   ScaleControl,
   setWorkerUrl,
   type FeatureIdentifier,
@@ -23,10 +24,15 @@ import type { TrackSource } from "../graph/load.ts";
 import type { NetworkResult } from "../networks/compute.ts";
 import { OPENFREEMAP_ATTRIBUTION, OSM_ATTRIBUTION, type Basemap } from "./basemap.ts";
 import {
+  BOUNDARY_ICON,
+  BOUNDARY_SOURCE,
+  BOUNDARY_SOURCE_LAYER,
   DIMMED_LAYERS,
   LAYER,
   TRACK_SOURCE,
   TRACK_SOURCE_LAYER,
+  boundaryIcon,
+  boundaryLayer,
   selectionOpacity,
   trackLayers,
 } from "./layers.ts";
@@ -56,6 +62,12 @@ export interface TrackMapOptions {
   onClickBlock: (block: number | null) => void;
 }
 
+/** What a boundary marker's popup says: a title and the reasons. */
+export interface BoundaryText {
+  title: string;
+  reasons: (link: number) => string[];
+}
+
 export class TrackMap {
   readonly map: MapLibreMap;
   private readonly sourceLayer: string | undefined;
@@ -66,11 +78,30 @@ export class TrackMap {
   private dimmed = false;
   private generation = 0;
   private loaded: Promise<void>;
+  private readonly boundarySource: { source: string; sourceLayer?: string };
+  /** Per link, the `cut` state as last set (0 = unset or false). */
+  private readonly appliedCuts: Uint8Array;
+  private boundaryText: BoundaryText | undefined;
+  /**
+   * One popup, closed by the map's own click handler: with closeOnClick, a click on a
+   * second marker would reopen the popup and then close it again in the popup's own
+   * handler, which runs after ours.
+   */
+  private readonly popup = new Popup({
+    maxWidth: "280px",
+    focusAfterOpen: false,
+    closeOnClick: false,
+  });
 
   constructor(options: TrackMapOptions) {
     const { container, basemap, source, graph } = options;
     this.sourceLayer = source.kind === "tiles" ? TRACK_SOURCE_LAYER : undefined;
     this.applied = new AppliedStates(graph.gauges);
+    this.appliedCuts = new Uint8Array(graph.nlinks);
+    this.boundarySource =
+      source.kind === "tiles"
+        ? { source: TRACK_SOURCE, sourceLayer: BOUNDARY_SOURCE_LAYER }
+        : { source: BOUNDARY_SOURCE };
     this.map = new MapLibreMap({
       container,
       style: basemap.style,
@@ -95,6 +126,18 @@ export class TrackMap {
     });
 
     this.map.on("click", (event) => {
+      const boundary = this.map
+        .queryRenderedFeatures(event.point, { layers: [LAYER.boundary] })
+        .find((feature) => feature.state["cut"] === true);
+      if (boundary && this.boundaryText && boundary.geometry.type === "Point") {
+        const [lng, lat] = boundary.geometry.coordinates;
+        this.popup
+          .setLngLat([lng!, lat!])
+          .setDOMContent(boundaryContent(this.boundaryText, Number(boundary.id)))
+          .addTo(this.map);
+        return;
+      }
+      this.popup.remove();
       const [feature] = this.map.queryRenderedFeatures(event.point, { layers: [LAYER.hit] });
       options.onClickBlock(blockOf(feature));
     });
@@ -113,7 +156,7 @@ export class TrackMap {
             type: "vector",
             tiles: [source.tilesUrl],
             maxzoom: TILE_MAX_ZOOM,
-            promoteId: "block",
+            promoteId: { [TRACK_SOURCE_LAYER]: "block", [BOUNDARY_SOURCE_LAYER]: "link" },
             attribution: OSM_ATTRIBUTION,
           }
         : {
@@ -123,9 +166,19 @@ export class TrackMap {
             attribution: OSM_ATTRIBUTION,
           };
     this.map.addSource(TRACK_SOURCE, spec);
+    if (source.kind === "sample") {
+      this.map.addSource(BOUNDARY_SOURCE, {
+        type: "geojson",
+        data: source.boundariesUrl,
+        promoteId: "link",
+      });
+    }
     // Below the basemap's labels, so that place names stay readable.
     const firstSymbol = this.map.getStyle().layers.find((layer) => layer.type === "symbol")?.id;
     for (const layer of trackLayers(this.sourceLayer)) this.map.addLayer(layer, firstSymbol);
+    // Markers go above the labels: they are few, and a hidden one would not be found.
+    this.map.addImage(BOUNDARY_ICON, boundaryIcon(), { pixelRatio: 2 });
+    this.map.addLayer(boundaryLayer(this.boundarySource.source, this.boundarySource.sourceLayer));
     if (source.kind === "sample") {
       this.map.once("idle", () =>
         this.fitLoadedFeatures(() => true, { top: 40, bottom: 40, left: 40, right: 40 }),
@@ -166,6 +219,24 @@ export class TrackMap {
   }
 
   /**
+   * Shows the boundary markers of the links with `cuts[link]` = 1, or none when `cuts`
+   * is null. Feature state is set only for links that changed.
+   */
+  async showBoundaries(cuts: Uint8Array | null, text: BoundaryText): Promise<void> {
+    await this.loaded;
+    this.boundaryText = text;
+    this.popup.remove();
+    this.map.setLayoutProperty(LAYER.boundary, "visibility", cuts ? "visible" : "none");
+    if (!cuts) return;
+    for (let link = 0; link < cuts.length; link++) {
+      const cut = cuts[link]!;
+      if (this.appliedCuts[link] === cut) continue;
+      this.appliedCuts[link] = cut;
+      this.map.setFeatureState({ ...this.boundarySource, id: link }, { cut: cut === 1 });
+    }
+  }
+
+  /**
    * Zooms to the network's lines among the loaded tiles. The graph carries no
    * geometry, so a network outside every loaded tile cannot be located.
    */
@@ -201,6 +272,21 @@ export class TrackMap {
     this.generation++;
     this.map.remove();
   }
+}
+
+function boundaryContent(text: BoundaryText, link: number): HTMLElement {
+  const content = document.createElement("div");
+  content.className = "boundary-popup";
+  const title = document.createElement("strong");
+  title.textContent = text.title;
+  const list = document.createElement("ul");
+  for (const reason of text.reasons(link)) {
+    const item = document.createElement("li");
+    item.textContent = reason;
+    list.append(item);
+  }
+  content.append(title, list);
+  return content;
 }
 
 function blockOf(feature: { id?: string | number | undefined } | undefined): number | null {

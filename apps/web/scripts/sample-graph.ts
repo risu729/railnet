@@ -3,7 +3,12 @@
 // lines, coordinates and lengths are simplified and must not be read as OSM data.
 
 import type { BlockInput, GraphInput } from "../src/graph/encode.ts";
-import { FLAG_FREIGHT_ONLY, FLAG_SIDING, STATUS_SUSPENDED } from "../src/graph/format.ts";
+import {
+  FLAG_FREIGHT_ONLY,
+  FLAG_LINEAR_MOTOR,
+  FLAG_SIDING,
+  STATUS_SUSPENDED,
+} from "../src/graph/format.ts";
 
 type Coordinates = [number, number][];
 
@@ -206,4 +211,35 @@ export function sampleGeoJson() {
       geometry: { type: "LineString", coordinates: block.line },
     })),
   };
+}
+
+/**
+ * The boundary points with the same properties as the tiles' boundary layer: one at
+ * the shared end of each link whose blocks differ in gauge, electrification or drive.
+ */
+export function sampleBoundaries() {
+  const vehicle = (block: SampleBlock): string =>
+    JSON.stringify([
+      [...block.gauges].sort(),
+      [...samplePowers(block)].sort(),
+      ((block.flags ?? 0) & FLAG_LINEAR_MOTOR) !== 0,
+    ]);
+  const same = (p: [number, number], q: [number, number]): boolean =>
+    p[0] === q[0] && p[1] === q[1];
+  const features = SAMPLE_LINKS.flatMap(([a, b], link) => {
+    const first = SAMPLE_BLOCKS[a]!;
+    const second = SAMPLE_BLOCKS[b]!;
+    if (vehicle(first) === vehicle(second)) return [];
+    const ends = [first.line[0]!, first.line.at(-1)!];
+    const joint = ends.find((end) => second.line.some((point) => same(point, end)));
+    if (joint === undefined) return [];
+    return [
+      {
+        type: "Feature",
+        properties: { link },
+        geometry: { type: "Point", coordinates: joint },
+      },
+    ];
+  });
+  return { type: "FeatureCollection", features };
 }
