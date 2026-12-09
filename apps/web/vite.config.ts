@@ -19,7 +19,13 @@ const contentType = (path: string): string =>
       : "application/octet-stream";
 
 const servePipelineData: Connect.NextHandleFunction = (request, response, next) => {
-  const path = decodeURIComponent((request.url ?? "").split("?")[0] ?? "");
+  let path: string;
+  try {
+    path = decodeURIComponent((request.url ?? "").split("?")[0] ?? "");
+  } catch {
+    // A malformed escape such as "%E0%A4%A": not a data path.
+    return next();
+  }
   if (!DATA_PATH.test(path)) return next();
   const file = resolve(pipelineDist, `.${path}`);
   if (!file.startsWith(pipelineDist + sep)) return next();

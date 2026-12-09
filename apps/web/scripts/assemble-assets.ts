@@ -1,6 +1,7 @@
 // Assembles the Worker's static assets in dist/: the Vite build plus the pipeline's
 // output from the repository's dist/ (latest.json, graph/, tiles/), without the
-// development sample. Fails above the free plan's 20,000-file budget (ADR 0003).
+// development sample or tippecanoe's metadata.json. Fails above the free plan's
+// 20,000-file budget (ADR 0003).
 
 import { cp, readdir, rm, stat } from "node:fs/promises";
 import { resolve } from "node:path";
@@ -22,6 +23,11 @@ if (!(await exists(resolve(pipeline, "latest.json")))) {
 await rm(resolve(web, "sample"), { recursive: true, force: true });
 for (const entry of ["latest.json", "graph", "tiles"]) {
   await cp(resolve(pipeline, entry), resolve(web, entry), { recursive: true });
+}
+// tippecanoe's metadata.json is not used by the app, and public/_headers would serve
+// it as a protobuf like every other file under /tiles/.
+for (const build of await readdir(resolve(web, "tiles"))) {
+  await rm(resolve(web, "tiles", build, "metadata.json"), { force: true });
 }
 
 const files = (await readdir(web, { recursive: true, withFileTypes: true })).filter((entry) =>

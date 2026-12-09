@@ -3,7 +3,7 @@
 // repository secrets (docs/delivery.md).
 {
   "name": "senro",
-  "compatibility_date": "2026-12-09",
+  "compatibility_date": "2026-12-01",
   "assets": {
     // `mise run //apps/web:assets` assembles this directory. not_found_handling stays
     // at its default ("none"): a missing tile must answer 404, never index.html.
