@@ -151,9 +151,11 @@ expected-connectivity check for this case is unverified until then.
 - Every build writes `work/report.md` and `work/report.json`: segment, block and link
   counts; length by kind and status; the length of track without `gauge` (split into
   inferred and unknown, with the unknown ways); `gauge` values that could not be read
-  and gauge keys beyond the 32 that fit, with their ways; rail ends within 5 m of an
-  edge of another track that they do not share a node with (ways that already share a
-  node are skipped; closest first); shared nodes where two ways pass through each other
+  and gauge keys beyond the 32 that fit, with their ways; the way ends joined
+  automatically at turntables and within 2 m of other track
+  ([connectivity](connectivity.md#automatic-joins)); rail ends within 5 m of an edge of
+  another track that they still do not share a node with (ways that already share a node
+  are skipped; closest first); shared nodes where two ways pass through each other
   without `railway=railway_crossing`; ways that end at a diamond crossing without a
   straight continuation; overrides that match or change nothing; the 50 longest names of
   freight-only sidings (`usage=industrial`, 専用線, and freight-only `service=siding`,

@@ -153,7 +153,7 @@ def test_previous_build_diff(built, tmp_path):
     strict = DiffLimits(0.1, 0.5)
     failed = run_build(MINI, BuildPaths(tmp_path / "c", tmp_path / "wc"), None, [], previous=previous, limits=strict)
     assert failed["previous"]["failed"] and not failed["ok"]
-    assert "-> V線" in (tmp_path / "wc" / "report.md").read_text(encoding="utf-8")
+    assert "FAIL U線 3.374 km -> U線 1.689 km" in (tmp_path / "wc" / "report.md").read_text(encoding="utf-8")
     accepted = run_build(
         MINI,
         BuildPaths(tmp_path / "d", tmp_path / "wd"),

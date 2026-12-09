@@ -45,6 +45,27 @@ ends of a closed way) share. At a shared node all segment ends connect, except:
   `force_split`.
 - `force_join` overrides make two node IDs one node.
 
+### Automatic joins
+
+OSM often draws a siding or depot track that stops a few metres short of the line it
+leaves, or a roundhouse whose tracks end on a turntable that is not track itself. After
+the overrides, the pipeline adds these joins, and lists each in the build report:
+
+- Turntables and traversers: the ends of all included ways that lie inside a
+  `railway=turntable` or `railway=traverser` outline, or within 2 m of it, become one
+  node. A vehicle on the turntable can reach every track that ends on it.
+- Dangling ends: a way end that no other included way shares is joined to the closest
+  other track within 2 m (`SNAP_M`). The two ways must be on the same level (equal
+  `layer`, and both or neither with `bridge` or with `tunnel`), and their `gauge` tags,
+  when both have one, must share a gauge; monorail and rubber-tyred track only join
+  their own kind. Track centres come this close only where one track merges into the
+  other: parallel tracks are about 3 m apart or more even on tramways. An end that
+  lands within 0.5 m of a node of the other way joins that node; elsewhere a new node
+  (a negative ID, never an OSM node) is added to the other way at that point.
+
+Rail ends that stay unjoined within 5 m of another track are still listed in the build
+report.
+
 Each segment has these attributes:
 
 | Attribute | Values |

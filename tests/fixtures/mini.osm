@@ -68,7 +68,7 @@
   <node id="54" version="1" timestamp="2026-12-01T00:00:00Z" lat="40.70" lon="139.96"/>
   <node id="61" version="1" timestamp="2026-12-01T00:00:00Z" lat="40.60" lon="139.90"/>
   <node id="62" version="1" timestamp="2026-12-01T00:00:00Z" lat="40.60" lon="139.92"/>
-  <node id="63" version="1" timestamp="2026-12-01T00:00:00Z" lat="40.60" lon="139.92002"/>
+  <node id="63" version="1" timestamp="2026-12-01T00:00:00Z" lat="40.60" lon="139.92004"/>
   <node id="64" version="1" timestamp="2026-12-01T00:00:00Z" lat="40.60" lon="139.94"/>
   <node id="65" version="1" timestamp="2026-12-01T00:00:00Z" lat="40.55" lon="139.90"/>
   <node id="66" version="1" timestamp="2026-12-01T00:00:00Z" lat="40.55" lon="139.92"/>
@@ -256,7 +256,8 @@
     <tag k="gauge" v="1435"/>
     <tag k="name" v="浅草線"/>
   </way>
-  <!-- Ends 1.7 m apart without a shared node; the overrides force_join nodes 62 and 63. -->
+  <!-- Ends 3.4 m apart without a shared node, too far to join automatically; the
+       overrides force_join nodes 62 and 63. -->
   <way id="601" version="1" timestamp="2026-12-01T00:00:00Z">
     <nd ref="61"/>
     <nd ref="62"/>

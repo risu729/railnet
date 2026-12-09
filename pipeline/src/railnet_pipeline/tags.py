@@ -20,6 +20,7 @@ FREIGHT_OPERATORS = ("日本貨物鉄道", "JR貨物", "ＪＲ貨物", "臨海�
 # Tags that mark a rubber-tyred guideway (AGT, rubber-tyred subways).
 RUBBER_TYRE_TAGS = (("rubber_tyres", "yes"), ("tyres", "rubber"), ("wheels", "rubber"))
 STATION_RAILWAY = frozenset({"station", "halt"})
+TURNTABLE_RAILWAY = frozenset({"turntable", "traverser"})
 STATION_MODES = ("train", "subway", "light_rail", "tram", "monorail")
 
 _GAUGE_ITEM = re.compile(r"^\s*(\d+)\s*(mm)?\s*$")
@@ -146,3 +147,8 @@ def is_anchor_area(tags: Mapping[str, str]) -> bool:
 
 def is_crossing(tags: Mapping[str, str]) -> bool:
     return tags.get("railway") == "railway_crossing"
+
+
+def is_turntable(tags: Mapping[str, str]) -> bool:
+    """A turntable or traverser (遷車台): every track that ends on it reaches the others."""
+    return tags.get("railway") in TURNTABLE_RAILWAY

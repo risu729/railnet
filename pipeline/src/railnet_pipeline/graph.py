@@ -9,12 +9,21 @@ pairs of blocks that meet at a join.
 import math
 import struct
 from collections import defaultdict
-from collections.abc import Iterable
-from dataclasses import dataclass, field
+from collections.abc import Iterable, Mapping
+from dataclasses import dataclass, field, replace
 from itertools import combinations, pairwise
 
 from .extract import RawData, RawWay, Station
-from .geo import UnionFind, angle_between, bearing, distance_m, line_length_m, point_line_distance_m
+from .geo import (
+    UnionFind,
+    angle_between,
+    bearing,
+    closest_on_segment,
+    distance_m,
+    line_length_m,
+    point_in_ring,
+    point_line_distance_m,
+)
 from .model import (
     FLAG_FREIGHT_ONLY,
     FLAG_TOW_ONLY,
@@ -31,7 +40,13 @@ from .model import (
     gauge_sort_key,
 )
 from .overrides import Overrides
-from .tags import classify_way, flags_from_tags, gauges_from_tags, kind_for_override, unreadable_gauge
+from .tags import (
+    classify_way,
+    flags_from_tags,
+    gauges_from_tags,
+    kind_for_override,
+    unreadable_gauge,
+)
 
 # Ways that end at a diamond crossing are paired with the arm that continues them
 # most straight; arms bent by more than this are left unconnected. The direction of an
@@ -40,6 +55,16 @@ from .tags import classify_way, flags_from_tags, gauges_from_tags, kind_for_over
 STRAIGHT_TOLERANCE_DEG = 30.0
 CROSSING_BEARING_M = 15.0
 NEAR_MISS_M = 5.0
+# A dangling way end this close to another track on the same level is joined to it:
+# the centre lines of two tracks only come this close where one merges into the other,
+# since parallel track centres are about 3 m apart or more even on tramways
+# (docs/connectivity.md#automatic-joins).
+SNAP_M = 2.0
+# A snapped end that lands this close to a node of the other track joins that node
+# instead of a new point on the edge.
+SNAP_NODE_M = 0.5
+# Way ends on a turntable or traverser, or this close to its outline, are joined.
+TURNTABLE_M = 2.0
 _END_CELL_DEG = 0.001  # about 110 m north-south
 # Gauge keys of systems that are not steel wheel on steel rail. Gauges are never
 # inferred across them.
@@ -71,6 +96,15 @@ class NearMiss:
 
 
 @dataclass
+class AutoJoin:
+    node: int  # the way end that was joined
+    way: int  # the way that ends there
+    other_way: int  # the track it was joined to; for a turntable, another way ending on it
+    distance: float
+    reason: str  # "near" or "turntable"
+
+
+@dataclass
 class OddGauge:
     way: int
     value: str  # the raw `gauge` tag, or the gauge key that did not fit the bitmask
@@ -85,6 +119,7 @@ class BuildResult:
     stations: list[Station]
     osm_timestamp: str
     near_misses: list[NearMiss] = field(default_factory=list)
+    auto_joins: list[AutoJoin] = field(default_factory=list)
     untagged_shared_nodes: list[int] = field(default_factory=list)
     # (crossing node, way) for each way ending at a crossing without a straight partner
     unpaired_crossing_ends: list[tuple[int, int]] = field(default_factory=list)
@@ -338,6 +373,153 @@ def _near_misses(ways: list[_Way], occurrences: dict[int, list[tuple[int, int]]]
     return sorted(found.values(), key=lambda m: (m.distance, m.node, m.other_way))
 
 
+def _level(tags: Mapping[str, str]) -> tuple[str, bool, bool]:
+    """Ways on different layers, or one on a bridge or in a tunnel and one not, never snap."""
+    return (
+        tags.get("layer", "0").strip(),
+        tags.get("bridge", "no") != "no",
+        tags.get("tunnel", "no") != "no",
+    )
+
+
+def _gauges_fit(a: frozenset[str] | None, b: frozenset[str] | None) -> bool:
+    """Tagged gauges must share a gauge; a monorail or rubber-tyred way only snaps to its own
+    kind of track."""
+    if a is not None and b is not None:
+        return bool(a & b)
+    known = a if a is not None else b
+    return known is None or not known & NON_STEEL
+
+
+def _way_ends(ways: list[_Way]) -> Iterable[tuple[int, int, tuple[float, float]]]:
+    """(way index, position, point) of the two ends of every way."""
+    for index, way in enumerate(ways):
+        for position in sorted({0, len(way.nodes) - 1}):
+            yield index, position, way.raw.coords[position]
+
+
+def _turntable_joins(
+    ways: list[_Way], turntables: list[list[tuple[float, float]]], log: list[AutoJoin]
+) -> list[tuple[int, int]]:
+    """Join the ends of the ways that end on each turntable or traverser."""
+    cells: dict[tuple[int, int], list[tuple[int, int, tuple[float, float]]]] = defaultdict(list)
+    for end in _way_ends(ways):
+        cells[_cell(end[2])].append(end)
+    margin_lat = TURNTABLE_M / 111_000
+    margin_lon = margin_lat * 2
+    joins: list[tuple[int, int]] = []
+    for outline in turntables:
+        closed = len(outline) >= 4 and outline[0] == outline[-1]
+        x0, y0 = _cell((min(p[0] for p in outline) - margin_lon, min(p[1] for p in outline) - margin_lat))
+        x1, y1 = _cell((max(p[0] for p in outline) + margin_lon, max(p[1] for p in outline) + margin_lat))
+        found: dict[int, tuple[int, float]] = {}  # way index -> (node, distance to the outline)
+        for x in range(x0, x1 + 1):
+            for y in range(y0, y1 + 1):
+                for index, position, point in cells.get((x, y), ()):
+                    inside = closed and point_in_ring(point, outline)
+                    distance = 0.0 if inside else point_line_distance_m(point, outline)
+                    if distance > TURNTABLE_M:
+                        continue
+                    node = ways[index].nodes[position]
+                    if index not in found or (distance, node) < (found[index][1], found[index][0]):
+                        found[index] = (node, distance)
+        if len(found) < 2:
+            continue
+        order = sorted(found, key=lambda i: ways[i].raw.id)
+        anchor = order[0]
+        for index in order[1:]:
+            node, distance = found[index]
+            joins.append((found[anchor][0], node))
+            log.append(AutoJoin(node, ways[index].raw.id, ways[anchor].raw.id, distance, "turntable"))
+    return joins
+
+
+def _snap_joins(
+    ways: list[_Way], occurrences: dict[int, list[tuple[int, int]]], log: list[AutoJoin]
+) -> list[tuple[int, int]]:
+    """Join each dangling way end to the closest track within SNAP_M on the same level.
+
+    When the closest point lies on an edge away from that edge's nodes, a new node is
+    put into the other way there (a negative ID, never an OSM node).
+    """
+    ends: list[tuple[int, int, tuple[float, float]]] = []  # (node, way index, point)
+    cells: dict[tuple[int, int], list[int]] = defaultdict(list)
+    for index, position, point in _way_ends(ways):
+        node = ways[index].nodes[position]
+        if len(occurrences[node]) == 1:
+            cells[_cell(point)].append(len(ends))
+            ends.append((node, index, point))
+    touching = {
+        index: {w for node in ways[index].nodes for w, _ in occurrences[node]} for index in {e[1] for e in ends}
+    }
+    levels = [_level(way.raw.tags) for way in ways]
+    margin_lat = SNAP_M / 111_000
+    margin_lon = margin_lat * 2
+    # end -> (distance, other way index, edge index, t, point)
+    best: dict[int, tuple[float, int, int, float, tuple[float, float]]] = {}
+    for other, way in enumerate(ways):
+        for edge, (a, b) in enumerate(pairwise(way.raw.coords)):
+            x0, y0 = _cell((min(a[0], b[0]) - margin_lon, min(a[1], b[1]) - margin_lat))
+            x1, y1 = _cell((max(a[0], b[0]) + margin_lon, max(a[1], b[1]) + margin_lat))
+            for x in range(x0, x1 + 1):
+                for y in range(y0, y1 + 1):
+                    for end in cells.get((x, y), ()):
+                        _, index, point = ends[end]
+                        if other in touching[index] or levels[other] != levels[index]:
+                            continue
+                        if not _gauges_fit(ways[index].gauges, way.gauges):
+                            continue
+                        distance, t, closest = closest_on_segment(point, a, b)
+                        if distance > SNAP_M:
+                            continue
+                        candidate = (distance, other, edge, t, closest)
+                        current = best.get(end)
+                        if current is None or candidate[:4] < current[:4]:
+                            best[end] = candidate
+    joins: list[tuple[int, int]] = []
+    inserts: dict[int, list[tuple[int, float, int, tuple[float, float]]]] = defaultdict(list)
+    next_id = -1
+    for end in sorted(best):
+        node, index, point = ends[end]
+        distance, other, edge, t, closest = best[end]
+        way = ways[other]
+        a, b = way.raw.coords[edge], way.raw.coords[edge + 1]
+        if distance_m(closest, a) <= SNAP_NODE_M:
+            target = way.nodes[edge]
+        elif distance_m(closest, b) <= SNAP_NODE_M:
+            target = way.nodes[edge + 1]
+        else:
+            target = next_id
+            next_id -= 1
+            inserts[other].append((edge, t, target, closest))
+        joins.append((node, target))
+        log.append(AutoJoin(node, ways[index].raw.id, way.raw.id, distance, "near"))
+    for other, items in inserts.items():
+        way = ways[other]
+        nodes, coords = list(way.raw.nodes), list(way.raw.coords)
+        for edge, _, target, closest in sorted(items, reverse=True):
+            nodes.insert(edge + 1, target)
+            coords.insert(edge + 1, closest)
+        way.raw = replace(way.raw, nodes=nodes, coords=coords)
+    return joins
+
+
+def _occurrences(ways: list[_Way]) -> dict[int, list[tuple[int, int]]]:
+    found: dict[int, list[tuple[int, int]]] = defaultdict(list)
+    for index, way in enumerate(ways):
+        # A closed way lists its first node twice, so that node is a join of the loop.
+        for position, node in enumerate(way.nodes):
+            found[node].append((index, position))
+    return found
+
+
+def _realias(ways: list[_Way], joins: list[tuple[int, int]]) -> _NodeAliases:
+    alias = _NodeAliases(joins)
+    for way in ways:
+        way.nodes = [alias(n) for n in way.raw.nodes]
+    return alias
+
+
 def _split_problems(
     overrides: Overrides, alias: _NodeAliases, ways: list[_Way], occurrences: dict[int, list[tuple[int, int]]]
 ) -> list[str]:
@@ -365,14 +547,17 @@ def build_graph(raw: RawData, overrides: Overrides) -> BuildResult:
     alias = _NodeAliases(overrides.joins)
     problems: list[str] = []
     ways, unreadable = _prepare_ways(raw, overrides, alias, problems)
+    # Automatic joins (docs/connectivity.md#automatic-joins): turntables first, so that
+    # their ends no longer dangle, then dangling ends close to other track.
+    auto_joins: list[AutoJoin] = []
+    joins = list(overrides.joins)
+    joins += _turntable_joins(ways, raw.turntables, auto_joins)
+    _realias(ways, joins)
+    joins += _snap_joins(ways, _occurrences(ways), auto_joins)
+    alias = _realias(ways, joins)
     crossings = {alias(n) for n in raw.crossings}
     splits = {alias(n): listed for n, listed in overrides.splits.items()}
-
-    occurrences: dict[int, list[tuple[int, int]]] = defaultdict(list)
-    for index, way in enumerate(ways):
-        # A closed way lists its first node twice, so that node is a join of the loop.
-        for position, node in enumerate(way.nodes):
-            occurrences[node].append((index, position))
+    occurrences = _occurrences(ways)
     problems += _split_problems(overrides, alias, ways, occurrences)
     special = {node for node, occ in occurrences.items() if len(occ) >= 2}
     # A force_split node that lists the ways to cut is a cut point of those ways even
@@ -503,6 +688,7 @@ def build_graph(raw: RawData, overrides: Overrides) -> BuildResult:
         stations=raw.stations,
         osm_timestamp=raw.osm_timestamp,
         near_misses=_near_misses(ways, occurrences),
+        auto_joins=sorted(auto_joins, key=lambda j: (j.reason, j.distance, j.node, j.way)),
         untagged_shared_nodes=untagged_shared,
         unpaired_crossing_ends=sorted(set(unpaired)),
         odd_gauges=odd,
