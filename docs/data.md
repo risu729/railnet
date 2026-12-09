@@ -152,9 +152,13 @@ case is unverified until then.
   edge of another track that they do not share a node with (ways that already share a
   node are skipped; closest first); shared nodes where two ways pass through each other
   without `railway=railway_crossing`; ways that end at a diamond crossing without a
-  straight continuation; overrides that match or change nothing; the largest networks
-  under the default rules; the expected-connectivity results; and the per-network
-  length difference from the previous build.
+  straight continuation; overrides that match or change nothing; the 50 longest names of
+  freight-only sidings (`usage=industrial`, 専用線, and freight-only `service=siding`,
+  `yard`, `spur` or `crossover`; listed under their map name, which is the line's name
+  inside a line relation) with their length and networks, and the unnamed length; the 30
+  longest networks under the default rules, each with its gauges and its 8 longest
+  names; the expected-connectivity results; and the per-network length difference from
+  the previous build.
 - Every build also writes `work/networks.json`: each network under the default rules
   with its name, length and the IDs of the OSM ways in it. The next build compares
   against it (`--previous <networks.json>`), pairing each network with the network of

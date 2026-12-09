@@ -7,10 +7,13 @@ from typing import Any
 
 from .expected import CheckResult
 from .graph import BuildResult
-from .model import KINDS, NO_NAME
+from .model import FLAG_FREIGHT_ONLY, FLAG_SIDING, KINDS, NO_NAME
 from .rules import Rules, compute_networks
 
 LIST_LIMIT = 200
+TOP_NETWORKS = 30  # networks listed in the report, longest first
+NETWORK_NAMES = 8  # names listed per network, by their length in it
+INDUSTRIAL = FLAG_SIDING | FLAG_FREIGHT_ONLY  # freight-only sidings, including usage=industrial (tags.flags_from_tags)
 NETWORKS_VERSION = 1
 UNNAMED = "(unnamed)"
 
@@ -137,8 +140,26 @@ def build_report(
         gauge_length[segment.gauge_source] += segment.length / 1000
         if segment.gauge_source == "unknown":
             unknown[segment.way] += segment.length / 1000
-    networks = compute_networks(graph, Rules()).networks
-    top = sorted(networks, key=lambda n: -n.length)[:30]
+    result = compute_networks(graph, Rules())
+    networks = result.networks
+    top = sorted(networks, key=lambda n: -n.length)[:TOP_NETWORKS]
+    wanted = {n.id for n in top}
+    net_gauges: dict[int, set[str]] = defaultdict(set)
+    net_names: dict[int, dict[str, float]] = defaultdict(lambda: defaultdict(float))
+    industrial_km: dict[str | None, float] = defaultdict(float)
+    industrial_nets: dict[str | None, set[int]] = defaultdict(set)
+    for segment in build.segments:
+        if segment.block < 0:
+            continue
+        nets = {net for _, net in result.by_gauge[segment.block]}
+        if segment.attrs.flags & INDUSTRIAL == INDUSTRIAL:
+            industrial_km[segment.name] += segment.length / 1000
+            industrial_nets[segment.name] |= nets
+        for bit, net in result.by_gauge[segment.block]:
+            if net in wanted:
+                net_gauges[net].add(graph.gauges[bit])
+                if segment.name:
+                    net_names[net][segment.name] += segment.length / 1000
     failed_checks = [r for r in checks if r.status == "fail"]
     diff_failed = bool(diff and diff["failed"] and not diff["accepted"])
     return {
@@ -183,6 +204,24 @@ def build_report(
             "items": [{"node": n, "way": w} for n, w in build.unpaired_crossing_ends[:LIST_LIMIT]],
         },
         "override_problems": build.override_problems,
+        "freight_sidings": {
+            "unnamed_km": round(industrial_km.pop(None, 0.0), 3),
+            "named_count": len(industrial_km),
+            "items": [
+                {
+                    "name": name,
+                    "km": round(km, 3),
+                    "networks": [
+                        {
+                            "name": None if networks[net].name == NO_NAME else graph.names[networks[net].name],
+                            "km": round(networks[net].length / 1000, 3),
+                        }
+                        for net in sorted(industrial_nets[name], key=lambda n: -networks[n].length)
+                    ],
+                }
+                for name, km in sorted(industrial_km.items(), key=lambda i: -i[1])[:LIST_LIMIT]
+            ],
+        },
         "networks_default_rules": {
             "count": len(networks),
             "largest": [
@@ -190,6 +229,10 @@ def build_report(
                     "name": None if n.name == NO_NAME else graph.names[n.name],
                     "km": round(n.length / 1000, 3),
                     "blocks": len(n.blocks),
+                    "gauges": sorted(net_gauges[n.id]),
+                    "main_names": [
+                        name for name, _ in sorted(net_names[n.id].items(), key=lambda i: -i[1])[:NETWORK_NAMES]
+                    ],
                 }
                 for n in top
             ],
@@ -279,7 +322,11 @@ def report_markdown(report: dict[str, Any]) -> str:
     lines += [f"Count: {unpaired['count']}", ""]
     lines += [f"- {_osm('way', u['way'])} at {_osm('node', u['node'])}" for u in unpaired["items"][:50]]
     lines += ["", "## Networks under the default rules", "", f"Count: {report['networks_default_rules']['count']}", ""]
-    lines += [f"- {_network(n['name'])}: {n['km']} km" for n in report["networks_default_rules"]["largest"]]
+    lines += [
+        f"- {_network(n['name'])}: {n['km']} km, gauge {', '.join(n['gauges']) or 'none'}; "
+        f"longest names: {', '.join(n['main_names']) or 'none'}"
+        for n in report["networks_default_rules"]["largest"]
+    ]
     previous = report["previous"]
     lines += ["", "## Change from the previous build", ""]
     if previous is None:
@@ -297,4 +344,26 @@ def report_markdown(report: dict[str, Any]) -> str:
             f"{_network(c['current'])} {c['current_km']} km ({c['shared_ways']} shared ways)"
             for c in previous["changes"]
         ]
+    industrial = report["freight_sidings"]
+    lines += [
+        "",
+        "## Freight-only sidings and industrial lines (専用線) and the networks they are in",
+        "",
+        (
+            "Track that is both a siding and freight-only: `usage=industrial` (専用線), and"
+            " `service=siding|yard|spur|crossover` that is freight-only and on no passenger route. Listed under the"
+            " name shown on the map, which is the line's name when the track is in a line relation; the 50 longest names."
+        ),
+        "",
+        f"Named: {industrial['named_count']}; unnamed: {industrial['unnamed_km']} km",
+        "",
+    ]
+    lines += [
+        f"- {_cell(i['name'])}: {i['km']} km, in "
+        + (
+            ", ".join(f"{_network(n['name'])} ({n['km']} km)" for n in i["networks"])
+            or "no network (all of it is disabled under the default rules, e.g. suspended)"
+        )
+        for i in industrial["items"][:50]
+    ]
     return "\n".join(lines) + "\n"
