@@ -168,7 +168,11 @@ case is unverified until then.
   least 20 km and whose length changes by more than 10% fails the build
   (`--min-network-km`, `--max-network-change`); a split or a merge fails through the
   smaller part, which pairs with the whole network on the other side, and a network
-  of 20 km or more without any shared way pairs with nothing (0 km). With
+  of 20 km or more without any shared way pairs with nothing (0 km). A pair whose
+  shorter side is under 1 km is ignored: a way can be in several networks when parts
+  of it are in different blocks, so a short fragment that appears or goes away next to
+  a long network pairs with it, and such fragments are noise (the expected checks cover
+  the joins that matter). With
   `--accept-changes` the changes are still reported but do not fail the build; this is
   how an expected large change (a new line, a fixed join) is accepted, and the
   accepted build becomes the next baseline. A failed check, comparison or override

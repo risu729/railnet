@@ -22,6 +22,10 @@ UNNAMED = "(unnamed)"
 class DiffLimits:
     max_change: float = 0.10  # relative change of one network's length
     min_km: float = 20.0  # networks shorter than this in both builds are ignored
+    # A pair whose shorter side is below this is ignored: a fragment that appears or
+    # goes away next to a long network it shares a way with (expected checks cover
+    # the joins that matter). A network that goes away entirely is still a change.
+    min_part_km: float = 1.0
 
 
 def network_snapshot(build: BuildResult, build_id: str) -> dict[str, Any]:
@@ -102,7 +106,8 @@ def diff_networks(
         new = after_km[j] if j is not None else 0.0
         largest = max(old, new)
         relative = abs(new - old) / largest if largest else 0.0
-        too_big = largest >= limits.min_km and relative > limits.max_change
+        fragment = i is not None and j is not None and min(old, new) < limits.min_part_km
+        too_big = largest >= limits.min_km and relative > limits.max_change and not fragment
         if too_big or abs(new - old) >= 1.0:
             changes.append(
                 {
