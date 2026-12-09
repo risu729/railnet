@@ -64,6 +64,9 @@ like). An entry can set:
   or in a route relation with that name
   ([connectivity](connectivity.md#electrification-and-drive));
 - `freight_only`: `true` sets flag freight_only, `false` clears it;
+- `label`: a name for track that OSM leaves unnamed, used where the way's `name` would
+  be (a way that has a `name` is a problem in the report). Use it only where a public
+  source says what the track is, such as the works it lies in;
 - `force_join`: two node IDs that are one physical join;
 - `force_split`: a shared node that is not a physical join. Nothing connects at it; a
   way that passes through it stays continuous unless `split_ways` lists it

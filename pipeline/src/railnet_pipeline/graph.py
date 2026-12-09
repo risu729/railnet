@@ -280,6 +280,11 @@ def _prepare_ways(
             tuple(sorted({name for route, name in routes if route in SERVICE_ROUTES})),
             (way.tags["name"],) if way.tags.get("name") else (),
         )
+        if override is not None and override.label is not None:
+            if way.tags.get("name"):
+                problems.append(f"way {way_id}: label is set but the way already has a name")
+            else:
+                tiers = (*tiers[:2], (override.label,))
         ways.append(
             _Way(way, [alias(n) for n in way.nodes], kind, status, flags, gauges, gauge_source, powers, linear, tiers)
         )
@@ -701,14 +706,22 @@ def _flag_isolated(
     reaches it over active track of any gauge; or when it has a way with `usage=main` or
     `branch` that is not `service` track and is not, by the first test, a stray piece of
     a route relation it carries; or when it joins no other track at all and has a way
-    with `usage=industrial`, `freight` or `military` (a private railway of its own). A suspended piece is part of a working line when it
+    with `usage=industrial`, `freight` or `military` that is not `service` track or is
+    named (a private railway of its own). A suspended piece is part of a working line when it
     joins one, sharing a gauge. Every other piece is isolated.
     """
     main_ways = {
         way.raw.id for way in ways if way.raw.tags.get("usage") in MAIN_USAGES and "service" not in way.raw.tags
     }
-    # Private and freight railways that join no other track are networks of their own.
-    own_ways = {way.raw.id for way in ways if way.raw.tags.get("usage") in OWN_USAGES}
+    # Private and freight railways that join no other track are networks of their own,
+    # when they have running track: a way that is not `service` track, or a named one.
+    # Sidings, yards and spurs alone are a site's track cut off from what it serves,
+    # such as a depot whose tracks meet only at an unmapped traverser.
+    own_ways = {
+        way.raw.id
+        for way in ways
+        if way.raw.tags.get("usage") in OWN_USAGES and ("service" not in way.raw.tags or "name" in way.raw.tags)
+    }
     pieces = UnionFind(len(segments))
     reach = UnionFind(len(segments))  # active track, whatever its gauge
     for group in groups:

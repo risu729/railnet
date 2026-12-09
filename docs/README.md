@@ -71,3 +71,10 @@ Smaller owner decisions:
 - 2026-12-09 21:27 UTC (06:27 JST on 12-10): the owner asked to split 甘木鉄道 from JR
   at 基山, where OSM joins them but the 甘木鉄道 track ends at a buffer stop and the
   rails beyond are buried in gravel ([overrides](data.md#overrides)).
+- 2026-12-09 22:04 UTC (07:04 JST on 12-10): the owner asked that the depot tracks of
+  あおなみ線, which meet only at an unmapped traverser and are tagged as private
+  sidings, be left out, and that the remaining unnamed networks be named where public
+  information says what they are. A private railway that joins no other track now needs
+  a way that is not `service` track, or a name, to be a network
+  ([connectivity](connectivity.md#isolated-track)); a way override can give unnamed
+  track a `label` ([overrides](data.md#overrides)).

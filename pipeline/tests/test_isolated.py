@@ -49,6 +49,18 @@ def test_a_private_railway_that_joins_nothing_is_not_isolated(tmp_path, usage):
     assert not flagged(build, 21) and not flagged(build, 22)
 
 
+@pytest.mark.parametrize("service", ["yard", "spur", "siding"])
+def test_private_service_track_alone_that_joins_nothing_is_isolated(tmp_path, service):
+    # A depot whose tracks meet only at an unmapped traverser, tagged usage=industrial.
+    build = _pieces(tmp_path, usage="industrial", service=service)
+    assert flagged(build, 21) and flagged(build, 22)
+
+
+def test_named_private_service_track_that_joins_nothing_is_not_isolated(tmp_path):
+    build = _pieces(tmp_path, usage="industrial", service="spur", name="アンテナ移動用線路")
+    assert not flagged(build, 21) and not flagged(build, 22)
+
+
 def test_a_private_siding_of_another_gauge_on_a_line_is_isolated(tmp_path):
     build = _line(tmp_path, rail(gauge="1435", usage="industrial", service="spur"), relations=route(90, "A線", 1, 2, 4))
     assert flagged(build, 3) and not flagged(build, 2)

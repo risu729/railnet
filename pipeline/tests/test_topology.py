@@ -261,3 +261,19 @@ def test_unused_overrides_are_reported(tmp_path):
         "force_split 97: not on included track",
         f"force_split {C}: way 12 in split_ways does not pass through the node",
     ]
+
+
+def test_label_override_names_unnamed_track(tmp_path):
+    source = "https://www.openstreetmap.org/way/64591805"
+    nodes = {1: (140.0, 40.0), 2: (140.001, 40.0), 3: (140.1, 40.0), 4: (140.101, 40.0)}
+    ways = {11: ([1, 2], rail(usage="industrial")), 12: ([3, 4], rail(name="臨港線"))}
+    build = build_osm(
+        tmp_path / "a.osm.pbf",
+        nodes,
+        ways,
+        [{"way": 11, "label": "製鉄所構内線", "source": source}, {"way": 12, "label": "別名", "source": source}],
+    )
+    assert build.graph.name_of(block_of_way(build, 11)) == "製鉄所構内線"
+    # A way that has a name keeps it, and the label is a problem in the report.
+    assert build.graph.name_of(block_of_way(build, 12)) == "臨港線"
+    assert build.override_problems == ["way 12: label is set but the way already has a name"]

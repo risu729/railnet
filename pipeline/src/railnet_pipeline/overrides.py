@@ -10,7 +10,7 @@ from .model import PSEUDO_GAUGES, STATUS_ACTIVE, STATUS_SUSPENDED
 from .tags import parse_gauge
 
 STATUSES = {"active": STATUS_ACTIVE, "suspended": STATUS_SUSPENDED}
-WAY_FIELDS = {"gauge", "status", "linear_motor", "freight_only"}
+WAY_FIELDS = {"gauge", "status", "linear_motor", "freight_only", "label"}
 NODE_FIELDS = {"force_join", "force_split", "split_ways"}
 ALLOWED_KEYS = {"way", "name", "node", "nodes", "source", "note"} | WAY_FIELDS | NODE_FIELDS
 
@@ -25,6 +25,8 @@ class WayOverride:
     status: int | None = None
     linear_motor: bool | None = None
     freight_only: bool | None = None
+    # A name for track that OSM leaves unnamed, shown where the way's `name` would be.
+    label: str | None = None
     sources: list[str] = field(default_factory=list)
 
 
@@ -87,7 +89,7 @@ def parse_overrides(data: object, origin: str = "overrides") -> Overrides:
     """Validate the parsed YAML and return the overrides.
 
     The file is a list of entries. Each entry has exactly one of `way` (an ID or a
-    list of IDs, with `gauge`, `status`, `linear_motor` or `freight_only`), `name` (a
+    list of IDs, with `gauge`, `status`, `linear_motor`, `freight_only` or `label`), `name` (a
     way `name` tag or a list of them, with `linear_motor: true`), `nodes` (two
     node IDs, with `force_join: true`) or `node` (one node ID, with
     `force_split: true` and optionally `split_ways`, the ways passing through the node
@@ -125,7 +127,7 @@ def parse_overrides(data: object, origin: str = "overrides") -> Overrides:
             if NODE_FIELDS & set(entry):
                 raise OverrideError(f"{where}: force_join, force_split and split_ways take node IDs")
             if not WAY_FIELDS & set(entry):
-                raise OverrideError(f"{where}: a way entry sets gauge, status, linear_motor or freight_only")
+                raise OverrideError(f"{where}: a way entry sets gauge, status, linear_motor, freight_only or label")
             ids = entry["way"] if isinstance(entry["way"], list) else [entry["way"]]
             if not ids:
                 raise OverrideError(f"{where}: `way` is empty")
@@ -139,6 +141,11 @@ def parse_overrides(data: object, origin: str = "overrides") -> Overrides:
             for key in ("linear_motor", "freight_only"):
                 if key in entry:
                     values[key] = _check_bool(entry, key, where)
+            if "label" in entry:
+                label = entry["label"]
+                if not isinstance(label, str) or not label or label.strip() != label:
+                    raise OverrideError(f"{where}: label must be a non-empty name without surrounding spaces")
+                values["label"] = label
             for way_id in ids:
                 way_id = _check_id(way_id, where)
                 way = result.ways.setdefault(way_id, WayOverride())
