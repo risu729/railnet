@@ -45,6 +45,11 @@ description = "Time the network computation on a random graph of Japan's size (n
 depends = ["//apps/web:install"]
 run = "bun scripts/bench.ts"
 
+[tasks."bench-browser"]
+description = "Time rule and selection changes on the map in headless Chrome (not run in CI)."
+depends = ["//apps/web:install"]
+run = "bun scripts/bench-browser.ts"
+
 [tasks."ci"]
 description = "Every check CI runs for apps/web."
 depends = ["//apps/web:typecheck", "//apps/web:test", "//apps/web:build"]
