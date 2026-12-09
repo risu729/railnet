@@ -49,7 +49,7 @@ def _best_matches(
     overlap: dict[tuple[int, int], int], side: int, sizes: tuple[list[int], list[int]], other_km: list[float]
 ) -> dict[int, int]:
     """For each network on one side, the most similar network on the other side: the
-    highest share of ways in common (shared ways over the ways of either), then the
+    highest share of ways in common (shared ways over the union of both networks' ways), then the
     most shared ways, the longer, and the lower index.
 
     The share keeps a small fragment that shares one way with a long network (a way
