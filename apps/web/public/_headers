@@ -1,0 +1,20 @@
+# Cloudflare Workers static assets: response headers by path (docs/web.md).
+
+# The basemap (style, tiles, glyphs and sprites) comes from tiles.openfreemap.org; the
+# app, its workers and the track data from this origin.
+/*
+  X-Content-Type-Options: nosniff
+  Content-Security-Policy: default-src 'self'; script-src 'self'; worker-src 'self'; connect-src 'self' https://tiles.openfreemap.org; img-src 'self' data: blob:; style-src 'self'; object-src 'none'; base-uri 'self'; form-action 'none'; frame-ancestors 'none'
+
+/tiles/*
+  Content-Type: application/x-protobuf
+  Cache-Control: public, max-age=31536000, immutable
+
+/graph/*
+  Cache-Control: public, max-age=31536000, immutable
+
+/assets/*
+  Cache-Control: public, max-age=31536000, immutable
+
+/latest.json
+  Cache-Control: public, max-age=60, must-revalidate

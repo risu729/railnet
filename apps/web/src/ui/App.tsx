@@ -1,0 +1,261 @@
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { loadBuild, watchLatest, type LoadedBuild } from "../graph/load.ts";
+import { loadBasemap, type Basemap } from "../map/basemap.ts";
+import { TrackMap } from "../map/track-map.ts";
+import { NetworkClient, type Computed } from "../networks/client.ts";
+import { encodeRulesHash, type Rules } from "../networks/rules.ts";
+import { BuildInfo } from "./BuildInfo.tsx";
+import { NetworkList } from "./NetworkList.tsx";
+import { RulePanel } from "./RulePanel.tsx";
+import { SelectionPanel } from "./SelectionPanel.tsx";
+import { initialRules, rulesFromHash, storeRules } from "./stored-rules.ts";
+
+type Loaded = { build: LoadedBuild; basemap: Basemap };
+
+/**
+ * What the viewer picked. A click on the map picks a block and one of its networks
+ * (a dual-gauge block has two); the block is shown in the panel. A pick in the list is
+ * held by one block of the network, so that it follows the network when the rules
+ * change, but no block is shown as clicked.
+ */
+interface Selection {
+  block: number;
+  secondary: boolean;
+  from: "map" | "list";
+}
+
+/** Timings for scripts/bench-browser.ts; only in a `--mode bench` build. */
+export interface BenchHook {
+  map: TrackMap["map"];
+  /** performance.now() when each result had all its feature state set. */
+  shown: number[];
+}
+
+declare global {
+  interface Window {
+    senroBench?: BenchHook;
+  }
+}
+
+const NARROW = "(max-width: 720px)";
+
+export function App() {
+  const [loaded, setLoaded] = useState<Loaded>();
+  const [error, setError] = useState<string>();
+  const [rules, setRules] = useState<Rules>(initialRules);
+  const [computed, setComputed] = useState<Computed>();
+  const [computing, setComputing] = useState(false);
+  const [selection, setSelection] = useState<Selection | null>(null);
+  const [sheetOpen, setSheetOpen] = useState(false);
+  const [newBuild, setNewBuild] = useState(false);
+  const mapContainer = useRef<HTMLDivElement>(null);
+  const panel = useRef<HTMLElement>(null);
+  const trackMap = useRef<TrackMap | null>(null);
+  const client = useRef<NetworkClient | null>(null);
+
+  useEffect(() => {
+    let cancelled = false;
+    Promise.all([loadBuild(), loadBasemap()])
+      .then(([build, basemap]) => {
+        if (!cancelled) setLoaded({ build, basemap });
+      })
+      .catch((reason: unknown) => {
+        if (!cancelled) setError(reason instanceof Error ? reason.message : String(reason));
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  useEffect(() => {
+    if (!loaded || !mapContainer.current) return;
+    const { build, basemap } = loaded;
+    client.current = new NetworkClient(build.graph.meta, build.bin);
+    trackMap.current = new TrackMap({
+      container: mapContainer.current,
+      basemap,
+      source: build.source,
+      graph: build.graph,
+      onClickBlock: (block) =>
+        setSelection(block === null ? null : { block, secondary: false, from: "map" }),
+    });
+    if (import.meta.env.MODE === "bench") {
+      window.senroBench = { map: trackMap.current.map, shown: [] };
+    }
+    const stopWatching =
+      build.source.kind === "tiles"
+        ? watchLatest(build.latest.build_id, () => setNewBuild(true))
+        : undefined;
+    return () => {
+      stopWatching?.();
+      client.current?.terminate();
+      trackMap.current?.destroy();
+      client.current = null;
+      trackMap.current = null;
+    };
+  }, [loaded]);
+
+  useEffect(() => {
+    storeRules(rules);
+    const worker = client.current;
+    if (!loaded || !worker) return;
+    let cancelled = false;
+    setComputing(true);
+    worker
+      .compute(rules)
+      .then((next) => {
+        if (cancelled || !next) return;
+        setComputed(next);
+        setComputing(false);
+      })
+      .catch((reason: unknown) => {
+        if (cancelled) return;
+        setComputing(false);
+        setError(reason instanceof Error ? reason.message : String(reason));
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [rules, loaded]);
+
+  // Back and forward between shared links change only the hash.
+  useEffect(() => {
+    const onHashChange = () => {
+      const fromHash = rulesFromHash();
+      if (!fromHash) return;
+      setRules((current) =>
+        encodeRulesHash(current) === encodeRulesHash(fromHash) ? current : fromHash,
+      );
+    };
+    addEventListener("hashchange", onHashChange);
+    return () => removeEventListener("hashchange", onHashChange);
+  }, []);
+
+  const result = computed?.result;
+  const selectedNet = useMemo(() => {
+    if (!result || !selection) return null;
+    const { block, secondary } = selection;
+    const net =
+      secondary && result.secondary[block]! >= 0
+        ? result.secondary[block]!
+        : result.primary[block]!;
+    return net >= 0 ? net : null;
+  }, [result, selection]);
+
+  useEffect(() => {
+    if (!result) return;
+    void trackMap.current?.show(result, selectedNet).then((complete) => {
+      if (complete) window.senroBench?.shown.push(performance.now());
+    });
+  }, [result, selectedNet]);
+
+  const padding = useCallback(() => {
+    const narrow = matchMedia(NARROW).matches;
+    const width = panel.current?.offsetWidth ?? 0;
+    const height = panel.current?.offsetHeight ?? 0;
+    return narrow
+      ? { top: 40, right: 40, left: 40, bottom: height + 40 }
+      : { top: 40, right: 60, bottom: 40, left: width + 40 };
+  }, []);
+
+  const selectNetwork = useCallback(
+    (net: number) => {
+      if (!result) return;
+      let block = -1;
+      for (let b = 0; b < result.primary.length; b++) {
+        if (result.primary[b] === net || result.secondary[b] === net) {
+          block = b;
+          break;
+        }
+      }
+      if (block < 0) return;
+      setSelection({ block, secondary: result.primary[block] !== net, from: "list" });
+      trackMap.current?.fitNetwork(net, result, padding());
+    },
+    [result, padding],
+  );
+
+  /** Switches between the two networks of the clicked dual-gauge block. */
+  const selectOfBlock = useCallback(
+    (net: number) => {
+      if (!result || !selection) return;
+      setSelection({ ...selection, secondary: result.secondary[selection.block] === net });
+    },
+    [result, selection],
+  );
+
+  return (
+    <div className="app">
+      <div ref={mapContainer} className="map" role="region" aria-label="線路の地図" />
+      <aside
+        ref={panel}
+        className={`panel${sheetOpen ? " open" : ""}`}
+        aria-label="ルールと網の一覧"
+      >
+        <header className="panel-header">
+          <h1>
+            senro <span>線路の繋がり</span>
+          </h1>
+          <button
+            type="button"
+            className="sheet-toggle"
+            aria-expanded={sheetOpen}
+            aria-controls="panel-body"
+            onClick={() => setSheetOpen((open) => !open)}
+          >
+            {sheetOpen ? "閉じる" : "ルールと一覧"}
+          </button>
+        </header>
+        <div id="panel-body" className="panel-body">
+          <p className="lead">
+            物理的に繋がっている線路を1つの「網」として色分けします。繋がりの決め方を選べます。
+          </p>
+          <RulePanel rules={rules} onChange={setRules} />
+          {newBuild && (
+            <p className="notice update">
+              新しいデータが公開されました。{" "}
+              <button type="button" className="link-button" onClick={() => location.reload()}>
+                再読み込み
+              </button>
+            </p>
+          )}
+          <p className="status" role="status">
+            {error
+              ? `読み込めませんでした: ${error}`
+              : !loaded
+                ? "データを読み込んでいます…"
+                : computing
+                  ? "計算しています…"
+                  : ""}
+          </p>
+          {loaded && result && (
+            <>
+              <SelectionPanel
+                graph={loaded.build.graph}
+                result={result}
+                net={selectedNet}
+                block={selection?.from === "map" ? selection.block : null}
+                onSelectNetwork={selectOfBlock}
+                onZoom={(net) => trackMap.current?.fitNetwork(net, result, padding())}
+                onClose={() => setSelection(null)}
+              />
+              <NetworkList
+                meta={loaded.build.graph.meta}
+                result={result}
+                selected={selectedNet}
+                onSelect={selectNetwork}
+              />
+            </>
+          )}
+          {loaded && (
+            <BuildInfo
+              build={loaded.build}
+              elapsedMs={computed?.elapsedMs}
+              basemapAvailable={loaded.basemap.available}
+            />
+          )}
+        </div>
+      </aside>
+    </div>
+  );
+}

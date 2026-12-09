@@ -26,17 +26,14 @@ actions are pinned to full commit SHAs and checked by pinact, ghalint and zizmor
 
 ### CodeQL availability
 
-Code scanning needs a public repository or GitHub Advanced Security. The repository is
-private as of 2026-12-09, so the analysis cannot upload its results and the CodeQL jobs
-are expected to fail until the repository is made public or Advanced Security is
-enabled. Until the web app lands, the `javascript-typescript` job also has no source
-code to analyze.
+Code scanning needs a public repository or GitHub Advanced Security. The repository
+was made public on 2026-12-09, and code scanning runs on every PR and on `main`.
 
 ## Repository configuration
 
-The repository was created on 2026-12-09 and is private. Its settings (merge methods,
-the `main` ruleset, Actions permissions, secret scanning) have not been aligned with
-the owner's other repositories yet; risu729/nebus's
+The repository was created on 2026-12-09 and made public the same day. Its settings
+(merge methods, the `main` ruleset, Actions permissions, secret scanning) have not been
+aligned with the owner's other repositories yet; risu729/nebus's
 [delivery document](https://github.com/risu729/nebus/blob/main/docs/delivery.md)
 describes the reference. Changing them needs the owner's approval.
 
@@ -44,7 +41,10 @@ describes the reference. Changing them needs the owner's approval.
 
 The planned deployment serves the web app and the generated data as Cloudflare Workers
 static assets ([ADR 0003](adr/0003-static-tiles-on-workers-assets.md)), deployed with
-`risu729/wrangler-deploy-action` v4. It is not wired yet:
+`risu729/wrangler-deploy-action` v4. The Worker configuration
+([`apps/web/wrangler.jsonc`](../apps/web/wrangler.jsonc)) and the asset assembly
+(`mise run //apps/web:assets`, [web](web.md#hosting)) exist, but deployment is not
+wired yet:
 
 - a Cloudflare API token is needed; the owner adds it through risu729/infra;
 - the token and the account ID have to be stored as repository secrets;

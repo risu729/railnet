@@ -5,13 +5,11 @@
 | Path | Contents |
 | --- | --- |
 | `pipeline/` | Python uv project (package `senro_pipeline`): OSM extraction, graph build, tiles; pytest and ruff |
-| `apps/web/` | Vite, React and TypeScript web app (bun), the network Web Worker and the Worker config `wrangler.jsonc` |
+| `apps/web/` | Vite, React and TypeScript web app (bun), the network Web Worker and the Worker config `wrangler.jsonc` ([web](web.md)) |
 | `data/overrides.yaml` | Reviewed corrections to OSM, each with a `source:` URL ([data](data.md#overrides)) |
 | `data/expected/` | Expected connectivity checked against real builds ([data](data.md#validation)) |
 | `tests/fixtures/` | Small synthetic `.osm` (XML) files used by CI, their overrides and expectations, and the graph files built from them (`expected-graph/`) |
 | `docs/` | This documentation and the ADRs |
-
-`apps/web/` does not exist beyond its `mise.toml` yet; it lands in its own PR.
 
 ## Toolchain
 
@@ -44,6 +42,12 @@ mise run check
 | `mise run fix` | `hk fix --all --no-fail-fast`: apply formatting and supported fixes |
 | `mise run hooks:install` | Install the pre-commit hook (`hk install --mise`) |
 | `mise run checks` | Every project's `ci` task (`//...:ci`); `hk check` runs it |
+| `mise run //apps/web:dev` | Start the web app's dev server with the development sample ([web](web.md#tasks)) |
+| `mise run //apps/web:test` | The web app's `bun test` unit tests |
+| `mise run //apps/web:build` | Build the web app into `apps/web/dist/` |
+
+The web app's dependencies are locked in `apps/web/bun.lock`; its tasks run
+`bun install --frozen-lockfile` first.
 
 ## Pipeline
 
@@ -103,10 +107,13 @@ How a build works:
 | `hk-validate`, `pkl-format` | hk configuration |
 | `betterleaks` | Secrets |
 | `ruff`, `ruff-format` | Python lint and formatting (risu729/kogane's steps; the catalog has no Python group) |
+| `projects` | Check hook only: `mise run --continue-on-error checks`, the projects' type checks, tests and builds |
 
 `hk.pkl` excludes `**/fixtures/**` so that the synthetic OSM fixtures keep their exact
-bytes. A `check` hook step runs `mise run checks`, which runs every project's `ci` task:
-the pipeline's pytest suite now, and the web app's tests once it lands.
+bytes. `.oxlintrc.json` turns oxlint's correctness and suspicious categories into
+errors, as in risu729/kogane. The `projects` step runs the root `checks` task, which
+depends on every project's `ci` task: `//pipeline:ci` (pytest) and `//apps/web:ci`
+(type check, `bun test` and `vite build`).
 
 Checks need no cloud credentials and never download OpenStreetMap data. pinact and
 zizmor's online audits read upstream action tags with the `GITHUB_TOKEN` that CI passes
@@ -129,5 +136,6 @@ The tooling follows these repositories, read on 2026-12-09:
 
 - risu729/nebus: task names, `hk.pkl`, the `CI Check` workflow, `AGENTS.md` and the
   documentation layout.
-- risu729/kogane: the mise monorepo layout, bun, the ruff steps and the CodeQL
-  workflow.
+- risu729/kogane: the mise monorepo layout, bun, the ruff steps, the CodeQL
+  workflow, the web app's `tsconfig.json`, `.oxlintrc.json` and task names, and the
+  `checks` task run from hk's check hook.

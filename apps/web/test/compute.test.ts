@@ -1,0 +1,176 @@
+import { describe, expect, test } from "bun:test";
+import { encodeGraph, type GraphInput } from "../src/graph/encode.ts";
+import { FLAG_SIDING, FLAG_TOW_ONLY, STATUS_SUSPENDED, parseGraph } from "../src/graph/format.ts";
+import { computeNetworks, popcount32 } from "../src/networks/compute.ts";
+import { DEFAULT_RULES, type Rules } from "../src/networks/rules.ts";
+import { SEIKAN_BLOCK as S, seikan } from "./seikan.ts";
+
+const graphOf = (input: GraphInput) => {
+  const { meta, bin } = encodeGraph(input);
+  return parseGraph(meta, bin);
+};
+
+const run = (input: GraphInput, rules: Partial<Rules> = {}) =>
+  computeNetworks(graphOf(input), { ...DEFAULT_RULES, ...rules });
+
+describe("Seikan example (docs/connectivity.md)", () => {
+  test("per, freight included: Shinkansen and conventional", () => {
+    const result = run(seikan, { gaugeMode: "per", includeFreight: true });
+    expect(result.count).toBe(2);
+    const { primary, secondary } = result;
+    const shinkansen = primary[S.shinkansenHonshu]!;
+    const conventional = primary[S.conventionalHonshu]!;
+    expect(shinkansen).not.toBe(conventional);
+    expect(primary[S.shinkansenHokkaido]).toBe(shinkansen);
+    expect(primary[S.freight]).toBe(conventional);
+    expect(primary[S.conventionalHokkaido]).toBe(conventional);
+    // The dual-gauge block belongs to both networks.
+    expect([primary[S.dualGauge], secondary[S.dualGauge]].toSorted((a, b) => a! - b!)).toEqual(
+      [shinkansen, conventional].toSorted((a, b) => a - b),
+    );
+    expect(secondary[S.shinkansenHonshu]).toBe(-1);
+  });
+
+  test("per, freight excluded: conventional splits into Honshu and Hokkaido", () => {
+    const result = run(seikan, { gaugeMode: "per", includeFreight: false });
+    expect(result.count).toBe(3);
+    const { primary, secondary } = result;
+    expect(primary[S.freight]).toBe(-1);
+    expect(primary[S.conventionalHonshu]).not.toBe(primary[S.conventionalHokkaido]);
+    expect(primary[S.shinkansenHonshu]).toBe(primary[S.shinkansenHokkaido]);
+    const dual = [primary[S.dualGauge], secondary[S.dualGauge]];
+    expect(dual).toContain(primary[S.shinkansenHonshu]!);
+    expect(dual).toContain(primary[S.conventionalHokkaido]!);
+    expect(dual).not.toContain(primary[S.conventionalHonshu]!);
+  });
+
+  for (const gaugeMode of ["dual", "any"] as const) {
+    test(`${gaugeMode}: one network`, () => {
+      const result = run(seikan, { gaugeMode });
+      expect(result.count).toBe(1);
+      expect([...result.primary]).toEqual([0, 0, 0, 0, 0, 0]);
+      expect([...result.secondary]).toEqual([-1, -1, -1, -1, -1, -1]);
+      expect(result.lengthM[0]).toBe(222_000);
+      expect(result.gauges[0]).toBe(0b11);
+      expect(result.blocks[0]).toBe(6);
+    });
+  }
+
+  test("networks are ranked by length and named by their longest named line", () => {
+    const graph = graphOf(seikan);
+    const result = computeNetworks(graph, DEFAULT_RULES);
+    // Conventional: 30 + 2 + 82 + 38 km; Shinkansen: 30 + 82 + 40 km.
+    expect([...result.lengthM]).toEqual([152_000, 152_000]);
+    // Equal lengths: the network holding the lower block index (block 0) ranks first.
+    expect(result.primary[S.shinkansenHonshu]).toBe(0);
+    expect(graph.meta.names[result.name[0]!]).toBe("海峡線");
+    expect(graph.meta.names[result.name[1]!]).toBe("海峡線");
+    expect([...result.gauges]).toEqual([0b10, 0b01]);
+    expect([...result.blocks]).toEqual([3, 4]);
+  });
+});
+
+describe("links and switches", () => {
+  test("a diamond crossing is not a link, so crossing tracks stay apart", () => {
+    // Two 1067 mm tracks cross at grade; the pipeline publishes no link between them.
+    const crossing: GraphInput = {
+      gauges: ["1067"],
+      kinds: ["rail", "tram"],
+      blocks: [
+        { gauges: ["1067"], name: "予讃線", lengthM: 1000, kind: "rail" },
+        { gauges: ["1067"], name: "伊予鉄道", lengthM: 1000, kind: "tram" },
+      ],
+      links: [],
+    };
+    for (const gaugeMode of ["per", "dual", "any"] as const) {
+      expect(run(crossing, { gaugeMode }).count).toBe(2);
+    }
+  });
+
+  const chain = (attributes: Partial<GraphInput["blocks"][number]>): GraphInput => ({
+    gauges: ["1067", "1372"],
+    kinds: ["rail", "tram"],
+    blocks: [
+      { gauges: ["1067"], name: "A", lengthM: 100, kind: "rail" },
+      { gauges: ["1067"], name: "B", lengthM: 10, kind: "rail", ...attributes },
+      { gauges: ["1067"], name: "C", lengthM: 100, kind: "rail" },
+    ],
+    links: [
+      [0, 1],
+      [1, 2],
+    ],
+  });
+
+  const cases: [string, Partial<GraphInput["blocks"][number]>, Partial<Rules>, Partial<Rules>][] = [
+    [
+      "suspended",
+      { status: STATUS_SUSPENDED },
+      { includeSuspended: false },
+      { includeSuspended: true },
+    ],
+    ["siding", { flags: FLAG_SIDING }, { includeSidings: false }, { includeSidings: true }],
+    ["tow-only", { flags: FLAG_TOW_ONLY }, { includeTowOnly: false }, { includeTowOnly: true }],
+    ["tram", { kind: "tram" }, { includeTram: false }, { includeTram: true }],
+  ];
+  for (const [label, attributes, off, on] of cases) {
+    test(`a disabled ${label} block is excluded and splits the network`, () => {
+      for (const gaugeMode of ["per", "dual", "any"] as const) {
+        const disabled = run(chain(attributes), { gaugeMode, ...off });
+        expect(disabled.count).toBe(2);
+        expect(disabled.primary[1]).toBe(-1);
+        expect(disabled.secondary[1]).toBe(-1);
+        expect([...disabled.lengthM]).toEqual([100, 100]);
+        expect(disabled.blocks[0]! + disabled.blocks[1]!).toBe(2);
+
+        const enabled = run(chain(attributes), { gaugeMode, ...on });
+        expect(enabled.count).toBe(1);
+        expect(enabled.lengthM[0]).toBeCloseTo(210);
+      }
+    });
+  }
+
+  test("default rules exclude suspended blocks only", () => {
+    expect(run(chain({ status: STATUS_SUSPENDED })).count).toBe(2);
+    expect(run(chain({ flags: FLAG_SIDING | FLAG_TOW_ONLY })).count).toBe(1);
+    expect(run(chain({ kind: "tram" })).count).toBe(1);
+  });
+
+  test("per and dual keep different gauges apart; any joins them", () => {
+    const mixed = chain({ gauges: ["1372"] });
+    expect(run(mixed, { gaugeMode: "per" }).count).toBe(3);
+    expect(run(mixed, { gaugeMode: "dual" }).count).toBe(3);
+    expect(run(mixed, { gaugeMode: "any" }).count).toBe(1);
+  });
+
+  test("a dual-gauge block bridges networks in dual mode only", () => {
+    const bridged = chain({ gauges: ["1067", "1372"] });
+    bridged.blocks = [
+      bridged.blocks[0]!,
+      bridged.blocks[1]!,
+      { ...bridged.blocks[2]!, gauges: ["1372"] },
+    ];
+    const per = run(bridged, { gaugeMode: "per" });
+    expect(per.count).toBe(2);
+    expect(per.primary[1]).not.toBe(-1);
+    expect(per.secondary[1]).not.toBe(-1);
+    expect(per.primary[1]).not.toBe(per.secondary[1]);
+    expect(run(bridged, { gaugeMode: "dual" }).count).toBe(1);
+  });
+
+  test("networks without a named block have no name", () => {
+    const result = run({
+      gauges: ["1067"],
+      kinds: ["rail"],
+      blocks: [{ gauges: ["1067"], lengthM: 5, kind: "rail" }],
+      links: [],
+    });
+    expect([...result.name]).toEqual([-1]);
+  });
+});
+
+test("popcount32 counts all 32 bits", () => {
+  expect(popcount32(0)).toBe(0);
+  expect(popcount32(0b1011)).toBe(3);
+  expect(popcount32(0xff_ff_ff_ff)).toBe(32);
+  expect(popcount32(0x80_00_00_00)).toBe(1);
+});
