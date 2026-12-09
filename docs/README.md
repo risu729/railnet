@@ -29,3 +29,8 @@ Smaller owner decisions:
   app with `maplibre-gl`, and Cloudflare Workers static assets. Default rules: networks
   per gauge, suspended sections excluded, everything else (freight lines, sidings,
   tow-only connectors, tram lines) included.
+- 2026-12-09 17:02 UTC (02:02 JST on 12-10): asked whether a failing station reference
+  may stop blocking publication, the owner said station names are not that important.
+  Applied only to the station reference 秋田港, split into its own
+  `unverified` check in
+  [`data/expected/hokkaido-tohoku.yaml`](../data/expected/hokkaido-tohoku.yaml).
