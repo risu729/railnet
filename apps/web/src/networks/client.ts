@@ -1,5 +1,7 @@
 // Main-thread side of the network worker: one request at a time per caller, and only
-// the answer to the latest request is delivered.
+// the answer to the latest request is delivered. If the worker fails (an error at
+// start-up, a crash, or a message it cannot read), every waiting and later request is
+// rejected with that error.
 
 import type { GraphMeta } from "../graph/format.ts";
 import type { NetworkResult } from "./compute.ts";
@@ -11,42 +13,61 @@ export interface Computed {
   elapsedMs: number;
 }
 
+/** The parts of a Worker that the client uses, so that tests can stand in for it. */
+export interface WorkerLike {
+  onmessage: ((event: MessageEvent<WorkerResponse>) => void) | null;
+  onerror: ((event: ErrorEvent) => void) | null;
+  onmessageerror: ((event: MessageEvent) => void) | null;
+  postMessage(message: WorkerRequest, transfer: Transferable[]): void;
+  terminate(): void;
+}
+
+const startWorker = (): WorkerLike =>
+  new Worker(new URL("./worker.ts", import.meta.url), { type: "module" }) as WorkerLike;
+
 export class NetworkClient {
-  private readonly worker: Worker;
+  private readonly worker: WorkerLike;
   private latest = 0;
   private readonly pending = new Map<
     number,
     { resolve: (value: Computed | undefined) => void; reject: (error: Error) => void }
   >();
   private readonly ready: Promise<void>;
+  private rejectReady: (error: Error) => void = () => {};
+  private failure: Error | undefined;
 
   /** Sends a copy of `bin` to the worker; the caller keeps its own buffer. */
-  constructor(meta: GraphMeta, bin: ArrayBuffer) {
-    this.worker = new Worker(new URL("./worker.ts", import.meta.url), { type: "module" });
+  constructor(meta: GraphMeta, bin: ArrayBuffer, createWorker: () => WorkerLike = startWorker) {
+    this.worker = createWorker();
     this.ready = new Promise((resolve, reject) => {
-      this.worker.onmessage = (event: MessageEvent<WorkerResponse>) => {
+      this.rejectReady = reject;
+      this.worker.onmessage = (event) => {
         const message = event.data;
-        if (message.type === "ready") {
-          resolve();
-        } else if (message.type === "error" && message.id === null) {
-          reject(new Error(message.message));
-        } else {
-          this.settle(message);
-        }
+        if (message.type === "ready") resolve();
+        else if (message.type === "error" && message.id === null) this.fail(message.message);
+        else this.settle(message);
       };
-      this.worker.onerror = (event) => reject(new Error(event.message));
     });
+    // A rejection nobody awaits yet is not an unhandled one; compute() reports it.
+    this.ready.catch(() => {});
+    this.worker.onerror = (event) => {
+      event.preventDefault();
+      this.fail(event.message || "the network worker stopped");
+    };
+    this.worker.onmessageerror = () =>
+      this.fail("a message from the network worker was unreadable");
     const copy = bin.slice(0);
-    this.post({ type: "init", meta, bin: copy }, [copy]);
+    this.worker.postMessage({ type: "init", meta, bin: copy }, [copy]);
   }
 
   /** Resolves with the result, or undefined when a newer request superseded this one. */
   async compute(rules: Rules): Promise<Computed | undefined> {
     await this.ready;
+    if (this.failure) throw this.failure;
     const id = ++this.latest;
     return new Promise((resolve, reject) => {
       this.pending.set(id, { resolve, reject });
-      this.post({ type: "compute", id, rules });
+      this.worker.postMessage({ type: "compute", id, rules }, []);
     });
   }
 
@@ -56,8 +77,12 @@ export class NetworkClient {
     this.pending.clear();
   }
 
-  private post(request: WorkerRequest, transfer: Transferable[] = []): void {
-    this.worker.postMessage(request, transfer);
+  private fail(message: string): void {
+    this.failure ??= new Error(message);
+    this.rejectReady(this.failure);
+    for (const { reject } of this.pending.values()) reject(this.failure);
+    this.pending.clear();
+    this.worker.terminate();
   }
 
   private settle(message: Exclude<WorkerResponse, { type: "ready" }>): void {
