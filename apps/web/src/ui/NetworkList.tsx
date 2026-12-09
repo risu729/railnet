@@ -1,3 +1,4 @@
+import { ChevronDown } from "lucide-react";
 import { useState } from "react";
 import type { GraphMeta } from "../graph/format.ts";
 import type { NetworkResult } from "../networks/compute.ts";
@@ -29,6 +30,7 @@ export function NetworkList({ meta, result, selected, onSelect }: Props) {
         aria-pressed={selected === net}
         onClick={() => onSelect(net)}
       >
+        <span className="network-rank">{(net + 1).toLocaleString("ja-JP")}</span>
         <Swatch color={networkColor(net, result.lengthM[net]!)} />
         <span className="network-name">{networkName(meta, result, net)}</span>
         <span className="network-gauge">{gaugeLabels(meta, result.gauges[net]!).join("・")}</span>
@@ -38,10 +40,9 @@ export function NetworkList({ meta, result, selected, onSelect }: Props) {
   );
   return (
     <section className="networks" aria-labelledby="networks-heading">
-      <h2 id="networks-heading">
-        網の一覧{" "}
-        <span className="count">（{result.count.toLocaleString("ja-JP")} 個、長い順）</span>
-      </h2>
+      <h3 id="networks-heading" className="group-title">
+        長い順に {result.count.toLocaleString("ja-JP")} 個
+      </h3>
       <ol className="network-list">{Array.from({ length: visible }, (_, net) => item(net))}</ol>
       {/* A selected network further down is shown on its own, without growing the list. */}
       {selected !== null && selected >= visible && selected < result.count && (
@@ -50,8 +51,11 @@ export function NetworkList({ meta, result, selected, onSelect }: Props) {
         </ol>
       )}
       {visible < result.count && (
-        <button type="button" className="link-button" onClick={() => setShown(visible + PAGE)}>
-          さらに {Math.min(PAGE, result.count - visible).toLocaleString("ja-JP")} 個を表示（残り{" "}
+        <button type="button" className="button more" onClick={() => setShown(visible + PAGE)}>
+          <ChevronDown aria-hidden="true" />
+          さらに {Math.min(PAGE, result.count - visible).toLocaleString(
+            "ja-JP",
+          )} 個を表示（残り{" "}
           {(result.count - visible).toLocaleString("ja-JP")} 個）
         </button>
       )}
@@ -59,6 +63,7 @@ export function NetworkList({ meta, result, selected, onSelect }: Props) {
   );
 }
 
+/** The network's colour as a short line, like a line colour on a route map. */
 export function Swatch({ color }: { color: string }) {
   return <span className="swatch" style={{ background: color }} aria-hidden="true" />;
 }

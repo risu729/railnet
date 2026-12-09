@@ -1,121 +1,138 @@
-import { useId } from "react";
+import {
+  Check,
+  CirclePause,
+  Container,
+  Landmark,
+  Link,
+  Magnet,
+  RotateCcw,
+  Ruler,
+  TramFront,
+  Warehouse,
+  Zap,
+  type LucideIcon,
+} from "lucide-react";
+import { useEffect, useId, useState } from "react";
 import {
   DEFAULT_RULES,
   GAUGE_MODES,
   INCLUDE_RULES,
   POWER_MODES,
-  type GaugeMode,
-  type PowerMode,
+  type IncludeRule,
   type Rules,
 } from "../networks/rules.ts";
 import {
-  BOUNDARIES_HINT,
-  BOUNDARIES_LABEL,
   GAUGE_MODE_LABEL,
   INCLUDE_LABEL,
-  POWER_MODE_LABEL,
   POWER_MODE_HINT,
+  POWER_MODE_LABEL,
   SPLIT_LINEAR_HINT,
   SPLIT_LINEAR_LABEL,
 } from "./labels.ts";
+import { Choice, Switch } from "./controls.tsx";
+
+const INCLUDE_ICON: Record<IncludeRule, LucideIcon> = {
+  includeSuspended: CirclePause,
+  includeFreight: Container,
+  includeSidings: Warehouse,
+  includeTram: TramFront,
+  includeIsolated: Landmark,
+};
 
 interface Props {
   rules: Rules;
   onChange: (rules: Rules) => void;
-  showBoundaries: boolean;
-  onShowBoundaries: (show: boolean) => void;
 }
 
-export function RulePanel({ rules, onChange, showBoundaries, onShowBoundaries }: Props) {
-  const selectId = useId();
-  const powerId = useId();
-  const powerHintId = useId();
-  const hintId = useId();
-  const boundariesHintId = useId();
+/** The rules that decide where networks are cut; display choices live in DisplayPanel. */
+export function RulePanel({ rules, onChange }: Props) {
+  const id = useId();
+  const [copied, setCopied] = useState(false);
   const isDefault = JSON.stringify(rules) === JSON.stringify(DEFAULT_RULES);
+
+  useEffect(() => {
+    if (!copied) return;
+    const timer = setTimeout(() => setCopied(false), 2000);
+    return () => clearTimeout(timer);
+  }, [copied]);
+
+  const copyLink = () => {
+    // The hash already holds the rules (stored-rules.ts).
+    navigator.clipboard?.writeText(location.href).then(
+      () => setCopied(true),
+      () => setCopied(false),
+    );
+  };
+
   return (
-    <section className="rules" aria-labelledby={`${selectId}-heading`}>
-      <h2 id={`${selectId}-heading`}>繋がりのルール</h2>
-      <label className="field" htmlFor={selectId}>
-        <span>軌間の扱い</span>
-        <select
-          id={selectId}
+    <div className="rules">
+      <section className="group" aria-labelledby={`${id}-gauge`}>
+        <h3 id={`${id}-gauge`} className="group-title">
+          <Ruler aria-hidden="true" />
+          軌間
+        </h3>
+        <Choice
+          name={`${id}-gauge-mode`}
+          label="軌間の扱い"
+          options={GAUGE_MODES.map((mode) => ({ value: mode, label: GAUGE_MODE_LABEL[mode] }))}
           value={rules.gaugeMode}
-          onChange={(event) => onChange({ ...rules, gaugeMode: event.target.value as GaugeMode })}
-        >
-          {GAUGE_MODES.map((mode) => (
-            <option key={mode} value={mode}>
-              {GAUGE_MODE_LABEL[mode]}
-            </option>
-          ))}
-        </select>
-      </label>
-      <fieldset>
-        <legend>繋がりに含めるもの</legend>
+          onChange={(gaugeMode) => onChange({ ...rules, gaugeMode })}
+        />
+      </section>
+
+      <section className="group" aria-labelledby={`${id}-vehicle`}>
+        <h3 id={`${id}-vehicle`} className="group-title">
+          <Zap aria-hidden="true" />
+          同じ車両が自分で走れる範囲
+        </h3>
+        <Choice
+          name={`${id}-power-mode`}
+          label="電化"
+          hint={POWER_MODE_HINT}
+          options={POWER_MODES.map((mode) => ({ value: mode, label: POWER_MODE_LABEL[mode] }))}
+          value={rules.powerMode}
+          onChange={(powerMode) => onChange({ ...rules, powerMode })}
+        />
+        <Switch
+          icon={Magnet}
+          label={SPLIT_LINEAR_LABEL}
+          hint={SPLIT_LINEAR_HINT}
+          checked={rules.splitLinear}
+          onChange={(splitLinear) => onChange({ ...rules, splitLinear })}
+        />
+      </section>
+
+      <section className="group" aria-labelledby={`${id}-include`}>
+        <h3 id={`${id}-include`} className="group-title">
+          <Check aria-hidden="true" />
+          網に含める線路
+        </h3>
         {INCLUDE_RULES.map((key) => (
-          <label key={key} className="check">
-            <input
-              type="checkbox"
-              checked={rules[key]}
-              onChange={(event) => onChange({ ...rules, [key]: event.target.checked })}
-            />
-            <span>{INCLUDE_LABEL[key]}</span>
-          </label>
+          <Switch
+            key={key}
+            icon={INCLUDE_ICON[key]}
+            label={INCLUDE_LABEL[key]}
+            checked={rules[key]}
+            onChange={(checked) => onChange({ ...rules, [key]: checked })}
+          />
         ))}
-      </fieldset>
-      <fieldset>
-        <legend>同じ車両が自分で走れる範囲</legend>
-        <label className="field" htmlFor={powerId}>
-          <span>電化</span>
-          <select
-            id={powerId}
-            value={rules.powerMode}
-            aria-describedby={powerHintId}
-            onChange={(event) => onChange({ ...rules, powerMode: event.target.value as PowerMode })}
-          >
-            {POWER_MODES.map((mode) => (
-              <option key={mode} value={mode}>
-                {POWER_MODE_LABEL[mode]}
-              </option>
-            ))}
-          </select>
-        </label>
-        <p id={powerHintId} className="hint">
-          {POWER_MODE_HINT}
-        </p>
-        <label className="check">
-          <input
-            type="checkbox"
-            checked={rules.splitLinear}
-            aria-describedby={hintId}
-            onChange={(event) => onChange({ ...rules, splitLinear: event.target.checked })}
-          />
-          <span>{SPLIT_LINEAR_LABEL}</span>
-        </label>
-        <p id={hintId} className="hint">
-          {SPLIT_LINEAR_HINT}
-        </p>
-        <label className="check">
-          <input
-            type="checkbox"
-            checked={showBoundaries}
-            aria-describedby={boundariesHintId}
-            onChange={(event) => onShowBoundaries(event.target.checked)}
-          />
-          <span>{BOUNDARIES_LABEL}</span>
-        </label>
-        <p id={boundariesHintId} className="hint">
-          {BOUNDARIES_HINT}
-        </p>
-      </fieldset>
-      <button
-        type="button"
-        className="link-button"
-        disabled={isDefault}
-        onClick={() => onChange({ ...DEFAULT_RULES })}
-      >
-        初期設定に戻す
-      </button>
-    </section>
+      </section>
+
+      <div className="actions">
+        <button
+          type="button"
+          className="button"
+          disabled={isDefault}
+          onClick={() => onChange({ ...DEFAULT_RULES })}
+        >
+          <RotateCcw aria-hidden="true" />
+          初期設定に戻す
+        </button>
+        <button type="button" className="button" onClick={copyLink}>
+          {copied ? <Check aria-hidden="true" /> : <Link aria-hidden="true" />}
+          <span aria-live="polite">{copied ? "コピーしました" : "このルールのリンクをコピー"}</span>
+        </button>
+      </div>
+    </div>
   );
 }

@@ -1,3 +1,14 @@
+import {
+  ChevronUp,
+  Eye,
+  Info,
+  ListOrdered,
+  LoaderCircle,
+  RefreshCw,
+  Split,
+  TrainTrack,
+  TriangleAlert,
+} from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { loadBuild, watchLatest, type LoadedBuild } from "../graph/load.ts";
 import { loadBasemap, type Basemap } from "../map/basemap.ts";
@@ -6,9 +17,11 @@ import { boundaryCuts, boundaryReasons } from "../networks/boundaries.ts";
 import { NetworkClient, type Computed } from "../networks/client.ts";
 import { encodeRulesHash, type Rules } from "../networks/rules.ts";
 import { BuildInfo } from "./BuildInfo.tsx";
+import { DisplayPanel } from "./DisplayPanel.tsx";
 import { NetworkList } from "./NetworkList.tsx";
 import { RulePanel } from "./RulePanel.tsx";
 import { SelectionPanel } from "./SelectionPanel.tsx";
+import { Tabs } from "./Tabs.tsx";
 import { BOUNDARY_TITLE, cutReasonLabel } from "./labels.ts";
 import {
   initialRules,
@@ -49,6 +62,8 @@ declare global {
 
 const NARROW = "(max-width: 720px)";
 
+type TabKey = "rules" | "display" | "networks" | "about";
+
 export function App() {
   const [loaded, setLoaded] = useState<Loaded>();
   const [error, setError] = useState<string>();
@@ -59,6 +74,7 @@ export function App() {
   const [selection, setSelection] = useState<Selection | null>(null);
   const [sheetOpen, setSheetOpen] = useState(false);
   const [newBuild, setNewBuild] = useState(false);
+  const [tab, setTab] = useState<TabKey>("rules");
   const mapContainer = useRef<HTMLDivElement>(null);
   const panel = useRef<HTMLElement>(null);
   const trackMap = useRef<TrackMap | null>(null);
@@ -207,6 +223,14 @@ export function App() {
     [result, selection],
   );
 
+  const status = error
+    ? { kind: "error", text: `読み込めませんでした: ${error}` }
+    : !loaded
+      ? { kind: "busy", text: "データを読み込んでいます…" }
+      : computing
+        ? { kind: "busy", text: "網を計算しています…" }
+        : null;
+
   return (
     <div className="app">
       <div ref={mapContainer} className="map" role="region" aria-label="線路の地図" />
@@ -216,73 +240,112 @@ export function App() {
         aria-label="ルールと網の一覧"
       >
         <header className="panel-header">
+          <span className="brand-mark" aria-hidden="true">
+            <TrainTrack />
+          </span>
           <h1>
-            railnet <span>線路の繋がり</span>
+            railnet <span>線路の繋がりマップ</span>
           </h1>
           <button
             type="button"
-            className="sheet-toggle"
+            className="sheet-toggle icon-button"
             aria-expanded={sheetOpen}
             aria-controls="panel-body"
+            aria-label={sheetOpen ? "パネルを閉じる" : "パネルを開く"}
             onClick={() => setSheetOpen((open) => !open)}
           >
-            {sheetOpen ? "閉じる" : "ルールと一覧"}
+            <ChevronUp aria-hidden="true" />
           </button>
         </header>
-        <div id="panel-body" className="panel-body">
-          <p className="lead">
-            物理的に繋がっている線路を1つの「網」として色分けします。繋がりの決め方を選べます。
-          </p>
-          <RulePanel
-            rules={rules}
-            onChange={setRules}
-            showBoundaries={showBoundaries}
-            onShowBoundaries={setShowBoundaries}
-          />
+        <div className="status" role="status">
+          {status && (
+            <p className={`status-line ${status.kind}`}>
+              {status.kind === "busy" ? (
+                <LoaderCircle className="spin" aria-hidden="true" />
+              ) : (
+                <TriangleAlert aria-hidden="true" />
+              )}
+              {status.text}
+            </p>
+          )}
           {newBuild && (
-            <p className="notice update">
-              新しいデータが公開されました。{" "}
-              <button type="button" className="link-button" onClick={() => location.reload()}>
+            <p className="status-line update">
+              <RefreshCw aria-hidden="true" />
+              新しいデータが公開されました。
+              <button type="button" className="text-button" onClick={() => location.reload()}>
                 再読み込み
               </button>
             </p>
           )}
-          <p className="status" role="status">
-            {error
-              ? `読み込めませんでした: ${error}`
-              : !loaded
-                ? "データを読み込んでいます…"
-                : computing
-                  ? "計算しています…"
-                  : ""}
-          </p>
+        </div>
+        <div id="panel-body" className="panel-body">
           {loaded && result && (
-            <>
-              <SelectionPanel
-                graph={loaded.build.graph}
-                result={result}
-                net={selectedNet}
-                block={selection?.from === "map" ? selection.block : null}
-                protection={selection?.protection ?? null}
-                onSelectNetwork={selectOfBlock}
-                onZoom={(net) => trackMap.current?.fitNetwork(net, result, padding())}
-                onClose={() => setSelection(null)}
-              />
-              <NetworkList
-                meta={loaded.build.graph.meta}
-                result={result}
-                selected={selectedNet}
-                onSelect={selectNetwork}
-              />
-            </>
-          )}
-          {loaded && (
-            <BuildInfo
-              build={loaded.build}
-              elapsedMs={computed?.elapsedMs}
-              basemapAvailable={loaded.basemap.available}
+            <SelectionPanel
+              graph={loaded.build.graph}
+              result={result}
+              net={selectedNet}
+              block={selection?.from === "map" ? selection.block : null}
+              protection={selection?.protection ?? null}
+              onSelectNetwork={selectOfBlock}
+              onZoom={(net) => trackMap.current?.fitNetwork(net, result, padding())}
+              onClose={() => setSelection(null)}
             />
           )}
+          <Tabs<TabKey>
+            label="パネルの内容"
+            active={tab}
+            onChange={setTab}
+            tabs={[
+              {
+                key: "rules",
+                label: "分け方",
+                icon: Split,
+                panel: <RulePanel rules={rules} onChange={setRules} />,
+              },
+              {
+                key: "display",
+                label: "表示",
+                icon: Eye,
+                panel: (
+                  <DisplayPanel
+                    showBoundaries={showBoundaries}
+                    onShowBoundaries={setShowBoundaries}
+                  />
+                ),
+              },
+              {
+                key: "networks",
+                label: "網",
+                icon: ListOrdered,
+                badge: result?.count.toLocaleString("ja-JP"),
+                panel:
+                  loaded && result ? (
+                    <NetworkList
+                      meta={loaded.build.graph.meta}
+                      result={result}
+                      selected={selectedNet}
+                      onSelect={selectNetwork}
+                    />
+                  ) : (
+                    <p className="empty">網を計算すると、ここに長い順に並びます。</p>
+                  ),
+              },
+              {
+                key: "about",
+                label: "情報",
+                icon: Info,
+                panel: loaded ? (
+                  <BuildInfo
+                    build={loaded.build}
+                    elapsedMs={computed?.elapsedMs}
+                    basemapAvailable={loaded.basemap.available}
+                  />
+                ) : (
+                  <p className="empty">データを読み込むと、ここにビルドの情報が出ます。</p>
+                ),
+              },
+            ]}
+          />
         </div>
       </aside>
     </div>

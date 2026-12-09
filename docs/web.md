@@ -14,7 +14,7 @@
 | `src/graph/load.ts` | Finds the current build, or falls back to the development sample |
 | `src/networks/` | Rules, the union-find computation, the Web Worker that runs it, and the boundaries the rules cut |
 | `src/map/` | MapLibre map, basemap, track layers, per-block feature state and the network palette |
-| `src/ui/` | React components: rule panel, network list, selection, build information |
+| `src/ui/` | React components: the panel's tabs (rules, display and legend, network list, build information), the selection card and shared controls |
 | `test/` | `bun test` unit tests |
 | `scripts/` | Development sample, benchmarks and Worker asset assembly |
 | `public/_headers` | Response headers for the Worker's static assets |
@@ -105,7 +105,7 @@ the loaded tiles, before the per-block bounding boxes.
   render.
 - Attribution: the track source carries "© OpenStreetMap contributors", and
   "OpenFreeMap" is added when the basemap loaded. The attribution control is not
-  compact, so the text is always visible; the panel repeats the OSM credit.
+  compact, so the text is always visible; the panel's 情報 tab repeats the OSM credit.
 - `localIdeographFontFamily` draws Japanese labels with local fonts.
 - Layers on the track source, below the basemap's first label layer: `track`
   (`status` 0), `track-suspended` (`status` 1, dashed), `track-dual` (only features
@@ -149,17 +149,36 @@ the loaded tiles, before the per-block bounding boxes.
 
 ## Interface
 
-The panel (a bottom sheet below 720 px width) has the rules (軌間の扱い, the five
-switches, and under 同じ車両が自分で走れる範囲 the 電化 choice and the
-リニアモーターの線を分ける switch, each with a one-line explanation: the 電化 one says
-that an electric car keeps to one supply and that track whose electrification is unknown
-is split off; then 車両が先へ行けない境目を地図に出す, on by default, which shows the
-boundary markers and is kept in `localStorage` as `railnet:boundaries:v1` but not in the
-hash, since it changes no network), the selected network (only its title is an
-`aria-live` region), the network list sorted by length (50 at a time; a selected network
-further down is shown on its own below the list instead of growing it), and the build
-information: OSM timestamp in Japan time, build ID, block and link counts and the
-computation time. Rule choices are kept in `localStorage` (`railnet:rules:v1`) and in
+The panel (a bottom sheet below 720 px width, opened and closed with the chevron in its
+dark header) has a status line under the header (loading, computing, a load error, or a
+new build with a reload button), the selected network when there is one, and four tabs
+(the WAI-ARIA tabs pattern: arrow keys, Home and End; every panel stays mounted, so the
+network list keeps how far it was expanded). Icons are from `lucide-react`.
+
+- 分け方: only the rules that cut networks. 軌間 (the three gauge modes as radio
+  options); 同じ車両が自分で走れる範囲 (the 電化 choice as radio options, with a
+  one-line hint that an electric car keeps to one supply and that track whose
+  electrification is unknown is split off, and the リニアモーターの線を分ける switch);
+  網に含める線路 (the five include switches, each with an icon). Below them,
+  初期設定に戻す and a button that copies the page's URL, which holds the rules.
+- 表示: display choices that change no network, kept apart from the rules at the owner's
+  request (2026-12-09 20:39 UTC (05:39 JST on 12-10)): the switch for the boundary
+  markers (車両が先へ行けない境目（▲）, on by default, kept in `localStorage` as
+  `railnet:boundaries:v1` but not in the hash), and a legend drawn like the map's layers
+  (network colours, suspended, a block in two networks, sidings, networks under 2 km,
+  track no network takes, and ▲).
+- 網: the network list sorted by length, with its rank, a line-colour bar, the name,
+  the gauges and the length (50 at a time; a selected network further down is shown on
+  its own below the list instead of growing it). The tab shows the number of networks.
+- 情報: what the map shows, the build information (OSM timestamp in Japan time, build
+  ID, block and link counts and the computation time), links to the repository and to
+  its issue forms, and the OSM credit.
+
+The selected network is a card with the network's colour along its top edge: total
+length, rank, number of blocks and gauges, a button that zooms to the whole network,
+and for a clicked track its details (only the title is an `aria-live` region).
+
+Rule choices are kept in `localStorage` (`railnet:rules:v1`) and in
 the URL hash (`#rules=per-01110-any-0`: gauge mode; suspended, freight, sidings, tram
 and isolated (展示・孤立した線路) as 0 or 1; power mode; splitLinear as 0 or 1), so a
 view can be shared. A hash with four switches, from before the isolated switch, keeps it

@@ -124,9 +124,9 @@ export function formatTimestamp(iso: string): string {
   return Number.isNaN(time) ? iso : `${timeFormat.format(time)}（日本時間）`;
 }
 
-export const BOUNDARIES_LABEL = "車両が先へ行けない境目を地図に出す";
+export const BOUNDARIES_LABEL = "車両が先へ行けない境目（▲）";
 export const BOUNDARIES_HINT =
-  "線路は繋がっていても、今の設定で網が切れる所に▲を出す。拡大すると出て、押すと理由が分かる";
+  "線路は繋がっていても、今のルールで網が切れる所に出す。拡大すると出て、押すと理由が分かる";
 export const BOUNDARY_TITLE = "同じ車両はこの先へ行けない";
 
 /** Why a boundary stops a car, in Japanese, such as 軌間が違う（1067 mm と 1435 mm）. */
