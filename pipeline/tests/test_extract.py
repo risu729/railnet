@@ -1,10 +1,10 @@
 import osmium
 from conftest import MINI, OVERRIDES
 
-from senro_pipeline.extract import extract
-from senro_pipeline.graph import build_graph
-from senro_pipeline.graphbin import encode_graph
-from senro_pipeline.overrides import load_overrides
+from railnet_pipeline.extract import extract
+from railnet_pipeline.graph import build_graph
+from railnet_pipeline.graphbin import encode_graph
+from railnet_pipeline.overrides import load_overrides
 
 
 def test_pbf_with_replication_header(mini, tmp_path):

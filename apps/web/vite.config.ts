@@ -45,7 +45,7 @@ const servePipelineData: Connect.NextHandleFunction = (request, response, next) 
 function pipelineData(): Plugin {
   const enabled = () => existsSync(resolve(pipelineDist, "latest.json"));
   return {
-    name: "senro-pipeline-data",
+    name: "railnet-pipeline-data",
     configureServer(server) {
       if (enabled()) server.middlewares.use(servePipelineData);
     },

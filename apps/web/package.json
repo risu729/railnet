@@ -1,5 +1,5 @@
 {
-  "name": "@senro/web",
+  "name": "@railnet/web",
   "private": true,
   "type": "module",
   "dependencies": {

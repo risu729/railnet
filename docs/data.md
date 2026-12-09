@@ -25,8 +25,8 @@ from 1372 mm or 762 mm.
 - The first build downloads the extract; later builds update it with
   `pyosmium-up-to-date`, following Geofabrik's
   [guidance on responsible downloads](https://blog.geofabrik.de/index.php/2025/09/10/download-responsibly/).
-  `senro-pipeline update-extract`
-  ([`osmfile.py`](../pipeline/src/senro_pipeline/osmfile.py)) does this: it repeats
+  `railnet-pipeline update-extract`
+  ([`osmfile.py`](../pipeline/src/railnet_pipeline/osmfile.py)) does this: it repeats
   the update while more diffs are waiting (status 1), retries a failed update (such as
   status 3, a download problem) once, and downloads the whole file again only when it
   is missing or unreadable, or when the update keeps failing and the file's data is
@@ -120,9 +120,9 @@ case is unverified until then.
   often pass within the station radius. An `absent` check fails when a reference is not
   found at all (a misspelt name would otherwise pass), unless it sets
   `allow_missing: true`, as the checks of abolished sections do. The format is
-  documented in [`expected.py`](../pipeline/src/senro_pipeline/expected.py); a Python
+  documented in [`expected.py`](../pipeline/src/railnet_pipeline/expected.py); a Python
   reference implementation of the viewer's rules
-  ([`rules.py`](../pipeline/src/senro_pipeline/rules.py)) evaluates it.
+  ([`rules.py`](../pipeline/src/railnet_pipeline/rules.py)) evaluates it.
 - CI runs the pipeline on the small synthetic OSM fixtures in `tests/fixtures/` only:
   `mini.osm` with `overrides.yaml` and `expected.yaml`.
 - Every build writes `work/report.md` and `work/report.json`: segment, block and link

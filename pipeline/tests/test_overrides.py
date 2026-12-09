@@ -1,7 +1,7 @@
 import pytest
 
-from senro_pipeline.model import STATUS_SUSPENDED
-from senro_pipeline.overrides import OverrideError, parse_overrides
+from railnet_pipeline.model import STATUS_SUSPENDED
+from railnet_pipeline.overrides import OverrideError, parse_overrides
 
 SOURCE = "https://www.haisenryakuzu.net/"
 

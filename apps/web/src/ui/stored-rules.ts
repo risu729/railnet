@@ -3,7 +3,7 @@
 
 import { decodeRulesHash, encodeRulesHash, normalizeRules, type Rules } from "../networks/rules.ts";
 
-const STORAGE_KEY = "senro:rules:v1";
+const STORAGE_KEY = "railnet:rules:v1";
 const HASH_KEY = "rules";
 
 /** The rules in the URL hash, if it holds valid ones. */

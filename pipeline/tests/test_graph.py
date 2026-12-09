@@ -3,8 +3,8 @@
 import pytest
 from conftest import block_of_way
 
-from senro_pipeline.model import FLAG_FREIGHT_ONLY, FLAG_SIDING, FLAG_TOW_ONLY, STATUS_SUSPENDED
-from senro_pipeline.rules import Rules, compute_networks
+from railnet_pipeline.model import FLAG_FREIGHT_ONLY, FLAG_SIDING, FLAG_TOW_ONLY, STATUS_SUSPENDED
+from railnet_pipeline.rules import Rules, compute_networks
 
 SEIKAN_WAYS = (101, 120, 102, 110, 103, 130)
 

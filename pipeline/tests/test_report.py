@@ -1,4 +1,4 @@
-from senro_pipeline.report import DiffLimits, diff_networks, network_snapshot
+from railnet_pipeline.report import DiffLimits, diff_networks, network_snapshot
 
 
 def snapshot(*networks):

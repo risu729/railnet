@@ -4,9 +4,9 @@ from pathlib import Path
 import osmium
 import pytest
 
-from senro_pipeline.extract import extract
-from senro_pipeline.graph import BuildResult, build_graph
-from senro_pipeline.overrides import load_overrides, parse_overrides
+from railnet_pipeline.extract import extract
+from railnet_pipeline.graph import BuildResult, build_graph
+from railnet_pipeline.overrides import load_overrides, parse_overrides
 
 FIXTURES = Path(__file__).resolve().parents[2] / "tests" / "fixtures"
 MINI = FIXTURES / "mini.osm"

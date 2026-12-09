@@ -1,13 +1,13 @@
 [project]
-name = "senro-pipeline"
+name = "railnet-pipeline"
 version = "0.1.0"
-description = "Builds senro's track graph and vector tiles from OpenStreetMap."
+description = "Builds railnet's track graph and vector tiles from OpenStreetMap."
 requires-python = ">=3.14"
 license = "MIT"
 dependencies = ["osmium==4.3.2", "pyyaml==6.0.4"]
 
 [project.scripts]
-senro-pipeline = "senro_pipeline.cli:main"
+railnet-pipeline = "railnet_pipeline.cli:main"
 
 [dependency-groups]
 dev = ["pytest==9.2.0"]

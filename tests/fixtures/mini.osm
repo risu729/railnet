@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<!-- Synthetic railway data for senro's pipeline tests; not real OpenStreetMap data.
+<!-- Synthetic railway data for railnet's pipeline tests; not real OpenStreetMap data.
      Seikan-like section (y = 41.00), diamond crossing (40.90), monorail, AGT and a way
      without any gauge (40.76-40.80), tow-only connector (40.70), force_join (40.60),
      an unjoined near miss (40.55) and excluded ways (40.48-40.50). -->

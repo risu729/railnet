@@ -10,7 +10,7 @@
 # Shinkansen tracks. The `absent` checks of abolished sections set `allow_missing: true`:
 # once the tracks are removed or retagged as abandoned in OSM, their line and station
 # names may disappear too. The format is described in
-# pipeline/src/senro_pipeline/expected.py.
+# pipeline/src/railnet_pipeline/expected.py.
 bbox: [135.9, 35.0, 146.0, 45.7]
 station_radius_m: 300
 checks:

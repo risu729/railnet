@@ -80,7 +80,7 @@ const sample: Record<string, [string, string | Uint8Array]> = {
 };
 
 const benchData = (): Plugin => ({
-  name: "senro-bench-data",
+  name: "railnet-bench-data",
   configurePreviewServer(server) {
     const headers = siteHeaders();
     server.middlewares.use((request, response, next) => {
@@ -93,7 +93,7 @@ const benchData = (): Plugin => ({
   },
 });
 
-const outDir = await mkdtemp(join(tmpdir(), "senro-bench-"));
+const outDir = await mkdtemp(join(tmpdir(), "railnet-bench-"));
 await build({ root, mode: "bench", logLevel: "warn", build: { outDir, emptyOutDir: true } });
 const server = await preview({
   root,
@@ -134,7 +134,7 @@ try {
 
   const started = Date.now();
   await page.goto(url);
-  await page.waitForFunction(() => (window.senroBench?.shown.length ?? 0) > 0, null, {
+  await page.waitForFunction(() => (window.railnetBench?.shown.length ?? 0) > 0, null, {
     timeout: 300_000,
   });
   await waitIdle(page);
@@ -145,7 +145,7 @@ try {
   // Choosing a network in the list also zooms to it; time the selection without the
   // camera animation.
   await page.evaluate(() => {
-    const { map } = window.senroBench!;
+    const { map } = window.railnetBench!;
     map.fitBounds = () => map;
   });
 
@@ -218,9 +218,9 @@ async function timeStep(
   page: Page,
   act: (page: Page) => Promise<void>,
 ): Promise<{ shown: number; idle: number; busy: number }> {
-  const before = await page.evaluate(() => window.senroBench!.shown.length);
+  const before = await page.evaluate(() => window.railnetBench!.shown.length);
   await act(page);
-  await page.waitForFunction((n) => window.senroBench!.shown.length > n, before, {
+  await page.waitForFunction((n) => window.railnetBench!.shown.length > n, before, {
     timeout: 120_000,
   });
   const idleAt = await waitIdle(page);
@@ -236,7 +236,7 @@ async function timeStep(
       for (const task of longTasks) {
         busy += Math.max(0, Math.min(task.end, idle!) - Math.max(task.start, start));
       }
-      return { shown: window.senroBench!.shown.at(-1)! - start, idle: idle! - start, busy };
+      return { shown: window.railnetBench!.shown.at(-1)! - start, idle: idle! - start, busy };
     },
     [idleAt],
   );
@@ -247,7 +247,7 @@ function waitIdle(page: Page): Promise<number> {
   return page.evaluate(
     () =>
       new Promise<number>((resolve) => {
-        const { map } = window.senroBench!;
+        const { map } = window.railnetBench!;
         map.once("idle", () => resolve(performance.now()));
         map.triggerRepaint();
       }),

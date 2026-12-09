@@ -3,8 +3,8 @@
 import pytest
 from conftest import block_of_way, build_osm, rail
 
-from senro_pipeline.graph import NEAR_MISS_M
-from senro_pipeline.model import FLAG_FREIGHT_ONLY, MAX_GAUGES
+from railnet_pipeline.graph import NEAR_MISS_M
+from railnet_pipeline.model import FLAG_FREIGHT_ONLY, MAX_GAUGES
 
 LAT = 40.0
 C = 100  # the node where the lines meet or cross

@@ -141,14 +141,14 @@ switches), the selected network (only its title is an `aria-live` region), the n
 list sorted by length (50 at a time; a selected network further down is shown on its own
 below the list instead of growing it), and the build information: OSM timestamp in Japan
 time, build ID, block and link counts and the computation time. Rule choices are kept in
-`localStorage` (`senro:rules:v1`) and in the URL hash (`#rules=per-01111`: gauge mode,
+`localStorage` (`railnet:rules:v1`) and in the URL hash (`#rules=per-01111`: gauge mode,
 then suspended, freight, sidings, tow-only and tram as 0 or 1), so a view can be shared;
 the hash wins over the stored choice, and a `hashchange` (for example the browser's back
 button, or a shared link opened in the same tab) applies the rules it holds.
 
 ## Hosting
 
-`wrangler.jsonc` describes an assets-only Worker named `senro` with `./dist` as its
+`wrangler.jsonc` describes an assets-only Worker named `railnet` with `./dist` as its
 assets directory. `not_found_handling` stays at its default, so a missing tile answers
 404 instead of `index.html`. `public/_headers` (copied into the build) sets, for
 every path, `X-Content-Type-Options: nosniff` and a Content-Security-Policy that

@@ -1,4 +1,4 @@
-# senro
+# railnet
 
 A web map of Japan's railway tracks, coloured by network: each network is a set of
 tracks that are physically connected. What counts as a connection (one gauge or

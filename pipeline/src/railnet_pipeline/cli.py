@@ -1,4 +1,4 @@
-"""Command line: `senro-pipeline build|tiles|budget|update-extract` (docs/development.md)."""
+"""Command line: `railnet-pipeline build|tiles|budget|update-extract` (docs/development.md)."""
 
 import argparse
 import json
@@ -12,7 +12,7 @@ from .tiles import BudgetError, TileError, check_budget, measure, run_tiles
 
 
 def _parser() -> argparse.ArgumentParser:
-    parser = argparse.ArgumentParser(prog="senro-pipeline", description=__doc__)
+    parser = argparse.ArgumentParser(prog="railnet-pipeline", description=__doc__)
     commands = parser.add_subparsers(dest="command", required=True)
 
     def outputs(sub: argparse.ArgumentParser) -> None:
