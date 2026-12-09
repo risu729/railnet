@@ -1,4 +1,4 @@
-// Rule choices persist in localStorage, and the URL hash (`#rules=per-01111`) makes a
+// Rule choices persist in localStorage, and the URL hash (`#rules=per-01110-any-0`) makes a
 // view shareable. A hash wins over the stored choice.
 
 import { decodeRulesHash, encodeRulesHash, normalizeRules, type Rules } from "../networks/rules.ts";

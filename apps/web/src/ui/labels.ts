@@ -2,6 +2,7 @@
 
 import {
   FLAG_FREIGHT_ONLY,
+  FLAG_ISOLATED,
   FLAG_LINEAR_MOTOR,
   FLAG_SIDING,
   type GraphMeta,
@@ -19,6 +20,7 @@ export const INCLUDE_LABEL: Record<IncludeRule, string> = {
   includeFreight: "貨物専用線",
   includeSidings: "側線・車両基地・専用線",
   includeTram: "路面電車",
+  includeIsolated: "展示・孤立した線路",
 };
 
 export const POWER_MODE_LABEL: Record<PowerMode, string> = {
@@ -96,6 +98,7 @@ export function flagLabels(flags: number): string[] {
   if (flags & FLAG_FREIGHT_ONLY) labels.push("貨物専用");
   if (flags & FLAG_SIDING) labels.push("側線・車両基地・専用線");
   if (flags & FLAG_LINEAR_MOTOR) labels.push("リニアモーター");
+  if (flags & FLAG_ISOLATED) labels.push("展示・孤立した線路");
   return labels;
 }
 

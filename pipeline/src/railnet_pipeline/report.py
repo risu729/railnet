@@ -256,6 +256,20 @@ def build_report(
                 for j in build.auto_joins[:LIST_LIMIT]
             ],
         },
+        "isolated": {
+            "count": len(build.isolated),
+            "km": round(sum(p.km for p in build.isolated), 3),
+            "items": [
+                {
+                    "name": p.name,
+                    "km": round(p.km, 3),
+                    "way": p.way,
+                    "lon": round(p.point[0], 5),
+                    "lat": round(p.point[1], 5),
+                }
+                for p in build.isolated[:LIST_LIMIT]
+            ],
+        },
         "untagged_shared_nodes": {
             "count": len(build.untagged_shared_nodes),
             "items": build.untagged_shared_nodes[:LIST_LIMIT],
@@ -406,6 +420,13 @@ def report_markdown(report: dict[str, Any]) -> str:
         f"- {_osm('node', j['node'])} ({_osm('way', j['way'])}) to {_osm('way', j['other_way'])}: "
         f"{j['reason']}, {j['distance_m']} m"
         for j in joins["items"][:50]
+    ]
+    isolated = report["isolated"]
+    lines += ["", "## Isolated track (hidden by default)", ""]
+    lines += [f"Pieces: {isolated['count']}, {isolated['km']} km in all", ""]
+    lines += [
+        f"- {_network(p['name'])}: {p['km']} km, longest way {_osm('way', p['way'])} at {p['lat']}, {p['lon']}"
+        for p in isolated["items"][:50]
     ]
     shared = report["untagged_shared_nodes"]
     lines += ["", "## Shared nodes where two ways pass through without `railway=railway_crossing`", ""]

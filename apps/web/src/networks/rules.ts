@@ -9,11 +9,17 @@ export interface Rules {
   includeFreight: boolean;
   includeSidings: boolean;
   includeTram: boolean;
+  includeIsolated: boolean;
   powerMode: PowerMode;
   splitLinear: boolean;
 }
 
-export type IncludeRule = "includeSuspended" | "includeFreight" | "includeSidings" | "includeTram";
+export type IncludeRule =
+  | "includeSuspended"
+  | "includeFreight"
+  | "includeSidings"
+  | "includeTram"
+  | "includeIsolated";
 
 /** The owner-approved defaults (docs/README.md, 2026-12-09 and 2026-12-09 18:55 UTC). */
 export const DEFAULT_RULES: Readonly<Rules> = {
@@ -22,6 +28,7 @@ export const DEFAULT_RULES: Readonly<Rules> = {
   includeFreight: true,
   includeSidings: true,
   includeTram: true,
+  includeIsolated: false,
   powerMode: "any",
   splitLinear: false,
 };
@@ -35,6 +42,7 @@ export const INCLUDE_RULES: readonly IncludeRule[] = [
   "includeFreight",
   "includeSidings",
   "includeTram",
+  "includeIsolated",
 ];
 
 const isGaugeMode = (value: unknown): value is GaugeMode =>
@@ -60,8 +68,9 @@ export function normalizeRules(value: unknown): Rules {
 const bit = (value: boolean): string => (value ? "1" : "0");
 
 /**
- * Compact form for the URL hash: `per-0111-any-0` (gauge mode, the include switches,
- * power mode, split linear-motor track).
+ * Compact form for the URL hash: `per-01110-any-0` (gauge mode, the include switches,
+ * power mode, split linear-motor track). A hash with four include switches, from
+ * before `includeIsolated` existed, keeps that switch at its default.
  */
 export function encodeRulesHash(rules: Rules): string {
   const includes = INCLUDE_RULES.map((key) => bit(rules[key])).join("");
@@ -69,7 +78,7 @@ export function encodeRulesHash(rules: Rules): string {
 }
 
 export function decodeRulesHash(text: string): Rules | undefined {
-  const match = /^(per|dual|any)-([01]{4})-(any|current|system)-([01])$/.exec(text);
+  const match = /^(per|dual|any)-([01]{4,5})-(any|current|system)-([01])$/.exec(text);
   if (match) {
     const rules: Rules = {
       ...DEFAULT_RULES,
@@ -78,7 +87,8 @@ export function decodeRulesHash(text: string): Rules | undefined {
       splitLinear: match[4] === "1",
     };
     INCLUDE_RULES.forEach((key, i) => {
-      rules[key] = match[2]![i] === "1";
+      const digit = match[2]![i];
+      if (digit !== undefined) rules[key] = digit === "1";
     });
     return rules;
   }

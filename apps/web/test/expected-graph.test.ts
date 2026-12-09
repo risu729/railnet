@@ -1,7 +1,7 @@
 // The pipeline's graph of its synthetic OSM fixture (docs/connectivity.md,
 // "graph.bin"): tests/fixtures/expected-graph/ holds graph.meta.json and graph.bin, and
 // may hold partitions.json, the networks for each rule combination:
-// { "<rules hash, e.g. per-0111-any-0>": [[block, ...], ...] } with each network's blocks in
+// { "<rules hash, e.g. per-01110-any-0>": [[block, ...], ...] } with each network's blocks in
 // ascending order. Until the pipeline has written the fixture, the tests are skipped.
 
 import { describe, expect, test } from "bun:test";
@@ -35,10 +35,10 @@ function loadGraph(): Graph {
   return parseGraph(meta, bin as ArrayBuffer);
 }
 
-/** Every rule combination: 3 gauge modes × 16 switch settings × 3 power modes × 2. */
+/** Every rule combination: 3 gauge modes × 32 switch settings × 3 power modes × 2. */
 const everyRules = (): Rules[] =>
   GAUGE_MODES.flatMap((mode) =>
-    Array.from({ length: 16 }, (_, bits) => bits.toString(2).padStart(4, "0")).flatMap((switches) =>
+    Array.from({ length: 32 }, (_, bits) => bits.toString(2).padStart(5, "0")).flatMap((switches) =>
       POWER_MODES.flatMap((power) =>
         ["0", "1"].map((linear) => decodeRulesHash(`${mode}-${switches}-${power}-${linear}`)!),
       ),
@@ -94,7 +94,7 @@ describe.skipIf(!present)("the pipeline's fixture graph", () => {
       return found;
     };
     const net = (rules: Partial<Rules>, name: string): number =>
-      computeNetworks(graph, { ...decodeRulesHash("per-0111-any-0")!, ...rules }).primary[
+      computeNetworks(graph, { ...decodeRulesHash("per-01110-any-0")!, ...rules }).primary[
         block(name)
       ]!;
     expect(net({}, "大江戸線")).toBe(net({}, "浅草線"));
