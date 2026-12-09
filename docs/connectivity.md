@@ -7,10 +7,16 @@ alternatives are in [ADR 0002](adr/0002-client-side-connectivity-rules.md).
 ## Included OSM ways
 
 - `railway=rail`, `narrow_gauge`, `subway`, `light_rail`, `tram` and `monorail`.
-  `railway:preserved=yes` track counts as active rail.
-- `disused:railway=*` and `railway=disused` only where the rails remain; they get status
-  suspended. Keep this conservative.
-- Ways that `data/overrides.yaml` adds or changes ([data](data.md#overrides)).
+  `railway:preserved=yes` track (and the older `railway=preserved`) counts as active
+  rail.
+- `railway=disused`, and `disused:railway=<one of the kinds above>` on a way without
+  another `railway` value, get status suspended: in OSM, disused means the rails are
+  still in place. `disused:railway=platform` and the like, and a way that is also
+  `railway=abandoned`, stay excluded.
+- Ways that `data/overrides.yaml` adds or changes ([data](data.md#overrides)). An
+  override can add a way only if it has a `railway` or `disused:railway` key (for
+  example `railway=abandoned` track whose rails remain); it is then kind `rail` unless
+  a lifecycle tag names another kind.
 
 Excluded: `funicular`, `construction`, `abandoned`, `razed`, `proposed`, `miniature`,
 trolleybuses and aerialways.
@@ -21,6 +27,16 @@ A segment is a piece of an OSM rail way between junction nodes. Two segments con
 at a node only if the node is a real join: a shared node where the track continues, or
 a switch. A `railway=railway_crossing` node (a diamond crossing) is never a join.
 Grade-separated crossings do not share nodes in OSM.
+
+The pipeline splits every included way at each node that two included ways (or both
+ends of a closed way) share. At a shared node all segment ends connect, except:
+
+- At a `railway=railway_crossing` node and at a `force_split` node from the overrides,
+  a way only continues straight through. A way that passes through the node keeps its
+  two sides connected; ways that end there are paired with the arm that continues them
+  most straight (within 30°), so a line split into two ways at a crossing stays
+  connected while the crossing line stays separate.
+- `force_join` overrides make two node IDs one node.
 
 Each segment has these attributes:
 
@@ -39,16 +55,28 @@ Each segment has these attributes:
   `"agt"` (rubber-tyred guideways, including rubber-tyred subways such as Sapporo's).
 - `"unknown"`, which connects only to `"unknown"`.
 
-`gauge=1067;1435` sets both bits. A segment without `gauge` takes its gauge from its
-connected neighbours when that is unambiguous; otherwise it gets `"unknown"`, and the
-build report lists it.
+`gauge=1067;1435` sets both bits; values such as `1067 mm` and `standard` (1435) are
+read too. `railway=monorail` is always `"monorail"`; `rubber_tyres=yes`,
+`tyres=rubber` or `wheels=rubber` makes a way `"agt"`; an override can set any gauge
+key. `meta.gauges` lists the numeric gauges in ascending order, then `"monorail"`,
+`"agt"` and `"unknown"`; at most 32 keys fit the bitmask.
+
+A segment without `gauge` takes its gauge from its connected neighbours when that is
+unambiguous; otherwise it gets `"unknown"`, and the build report lists it. A connected
+run of segments without `gauge` takes the gauge set of its neighbours when they all
+have the same set, otherwise the one gauge common to all of them; with no neighbours
+or nothing in common it is `"unknown"`.
 
 ### Flags
 
 - `1` freight_only: `usage=freight` or `usage=industrial` on a line without passenger
-  service, or operator JR貨物 (JR Freight) or a 臨海鉄道 (port railway).
+  service, or operator JR貨物 (JR Freight) or a 臨海鉄道 (port railway). The pipeline
+  reads "without passenger service" as "not a member of a passenger route relation"
+  (`route=train`, `subway`, `light_rail`, `tram` or `monorail`), and matches the
+  operator on `日本貨物鉄道`, `JR貨物` or `臨海鉄道` in `operator`.
 - `2` siding: `service=siding`, `yard`, `spur` or `crossover`, or `usage=industrial` on
-  a private siding.
+  a private siding. A `usage=industrial` way is a private siding (専用線), so it gets
+  both siding and freight_only.
 - `4` tow_only: set from `data/overrides.yaml` only, for connections that only towed
   movements use (for example the Toei Oedo Line's Shiodome connector).
 
@@ -59,6 +87,18 @@ identical attribute tuple (gauges, kind, status, flags). Under every rule a bloc
 either wholly enabled or wholly disabled, and it is internally connected.
 
 A link is an unordered pair of distinct blocks that touch at a real join node.
+Links are stored once, as (lower index, higher index), sorted.
+
+Block indices follow the order of the lowest OSM way ID in each block, so a rebuild of
+the same input gives the same indices.
+
+### Names
+
+Each block gets the name that covers most of its length, taken from the first of these
+that its ways have: names of `route=railway` relations (the line, 路線), names of
+service relations (`route=train`, `subway`, `tram`, `light_rail`, `monorail`), the
+way's `name` tag. Tile features carry the name of their own way in the same order of
+preference.
 
 ## Rules
 
@@ -92,7 +132,9 @@ name of its longest named line.
 
 ### Seikan example
 
-Both the pipeline and the web app test this case. The fixture has 1435 mm Shinkansen
+Both the pipeline and the web app test this case
+([`tests/fixtures/mini.osm`](../tests/fixtures/mini.osm), ways 101 to 132). The fixture
+has 1435 mm Shinkansen
 blocks, 1067 mm conventional blocks on Honshu and Hokkaido, and one dual-gauge block
 (`1067;1435`); the freight-only use of the 1067 mm side is modelled as a separate
 1067 mm freight_only block.
@@ -105,7 +147,10 @@ blocks, 1067 mm conventional blocks on Honshu and Hokkaido, and one dual-gauge b
 
 ## Published files
 
-`<build_id>` identifies one pipeline run. All paths are under the deployed `dist/`.
+`<build_id>` identifies one pipeline build: the OSM timestamp and the first 8 hex
+digits of a SHA-256 over `graph.bin`, `graph.meta.json` without its `build_id` and the
+segment GeoJSON, for example `20261208T120000Z-cb7dd6e9`. Rebuilding the same input
+with the same code gives the same ID. All paths are under the deployed `dist/`.
 
 ### `latest.json`
 
@@ -153,9 +198,20 @@ Little-endian. Arrays follow each other without gaps, in this order:
 
 Block indices run from 0 to nblocks − 1.
 
+The pipeline's reader is `decode_graph` in
+[`pipeline/src/senro_pipeline/graphbin.py`](../pipeline/src/senro_pipeline/graphbin.py).
+[`tests/fixtures/expected-graph/`](../tests/fixtures/expected-graph/) holds the
+`graph.meta.json` and `graph.bin` built from `tests/fixtures/mini.osm` with
+`tests/fixtures/overrides.yaml`; the pipeline's tests fail when a build of the fixture
+no longer produces these exact bytes (regenerate them with
+`mise run //pipeline:fixture`), and the web app's reader is checked against them.
+
 ### `tiles/<build_id>/{z}/{x}/{y}.pbf`
 
 Mapbox Vector Tiles from tippecanoe, uncompressed, up to zoom 12. The vector layer
 `track` has one feature per segment piece with the integer property `block` (the
-block index, used as the MapLibre `promoteId`) and the properties `kind`, `status`,
-`flags` and `name`. The web app colours features by network through feature state.
+block index, used as the MapLibre `promoteId`) and the properties `kind` (the kind
+name, such as `rail`), `status`, `flags` and `name` (absent when the way has none).
+The web app colours features by network through feature state. The directory also
+holds tippecanoe's `metadata.json`. tippecanoe runs with `--drop-densest-as-needed`,
+so very dense low-zoom tiles may leave out some features.

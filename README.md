@@ -10,9 +10,10 @@ corrected by a reviewed overrides file in which every entry cites its source.
 
 ## Status
 
-Under construction. The repository holds the development tooling and the approved
-design (owner approval 2026-12-09 13:44 UTC (22:44 JST)); the data pipeline and the web
-app have not landed yet, and nothing is deployed.
+Under construction. The repository holds the development tooling, the approved design
+(owner approval 2026-12-09 13:44 UTC (22:44 JST)) and the data pipeline (`pipeline/`),
+tested on synthetic fixtures only; the web app has not landed yet, and nothing is
+deployed.
 
 ## Documentation
 
