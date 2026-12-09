@@ -23,7 +23,10 @@ FREIGHT_OPERATORS = ("日本貨物鉄道", "JR貨物", "ＪＲ貨物", "臨海�
 RUBBER_TYRE_TAGS = (("rubber_tyres", "yes"), ("tyres", "rubber"), ("wheels", "rubber"))
 STATION_RAILWAY = frozenset({"station", "halt"})
 TURNTABLE_RAILWAY = frozenset({"turntable", "traverser"})
-REAL_USAGES = frozenset({"main", "branch", "industrial", "freight", "military"})
+# `usage` values of a working line on their own (docs/connectivity.md#isolated-track).
+MAIN_USAGES = frozenset({"main", "branch"})
+# `usage` values of a private or freight railway, a line of its own when it joins nothing.
+OWN_USAGES = frozenset({"industrial", "freight", "military"})
 STATION_MODES = ("train", "subway", "light_rail", "tram", "monorail")
 
 _GAUGE_ITEM = re.compile(r"^\s*(\d+)\s*(mm)?\s*$")
@@ -236,8 +239,3 @@ def is_crossing(tags: Mapping[str, str]) -> bool:
 def is_turntable(tags: Mapping[str, str]) -> bool:
     """A turntable or traverser (遷車台): every track that ends on it reaches the others."""
     return tags.get("railway") in TURNTABLE_RAILWAY
-
-
-def is_real_usage(tags: Mapping[str, str]) -> bool:
-    """Track whose `usage` says it belongs to a working railway (docs/connectivity.md#isolated-track)."""
-    return tags.get("usage") in REAL_USAGES

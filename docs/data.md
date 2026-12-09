@@ -189,7 +189,9 @@ since 2020 and 2024.
   turntables and within 2 m of other track
   ([connectivity](connectivity.md#automatic-joins)); the pieces of isolated track,
   hidden by default, with their name, length and longest way
-  ([connectivity](connectivity.md#isolated-track)); rail ends within 5 m of an edge of
+  ([connectivity](connectivity.md#isolated-track)); every network under 1 km under the
+  default rules (up to 200, longest first) with its gauges and where they came from,
+  kinds, flags, a point and its longest ways; rail ends within 5 m of an edge of
   another track that they still do not share a node with (ways that already share a node
   are skipped; closest first); shared nodes where two ways pass through each other
   without `railway=railway_crossing`; ways that end at a diamond crossing without a
