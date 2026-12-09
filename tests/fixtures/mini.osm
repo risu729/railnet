@@ -77,12 +77,16 @@
   <node id="86" version="1" timestamp="2026-12-01T00:00:00Z" lat="40.66" lon="139.96"/>
   <node id="61" version="1" timestamp="2026-12-01T00:00:00Z" lat="40.60" lon="139.90"/>
   <node id="62" version="1" timestamp="2026-12-01T00:00:00Z" lat="40.60" lon="139.92"/>
-  <node id="63" version="1" timestamp="2026-12-01T00:00:00Z" lat="40.60" lon="139.92002"/>
+  <node id="63" version="1" timestamp="2026-12-01T00:00:00Z" lat="40.60" lon="139.92004"/>
   <node id="64" version="1" timestamp="2026-12-01T00:00:00Z" lat="40.60" lon="139.94"/>
   <node id="65" version="1" timestamp="2026-12-01T00:00:00Z" lat="40.55" lon="139.90"/>
   <node id="66" version="1" timestamp="2026-12-01T00:00:00Z" lat="40.55" lon="139.92"/>
   <node id="67" version="1" timestamp="2026-12-01T00:00:00Z" lat="40.55" lon="139.92003"/>
   <node id="68" version="1" timestamp="2026-12-01T00:00:00Z" lat="40.55" lon="139.94"/>
+  <node id="69" version="1" timestamp="2026-12-01T00:00:00Z" lat="40.54" lon="139.93"/>
+  <node id="70" version="1" timestamp="2026-12-01T00:00:00Z" lat="40.5499865" lon="139.93"/>
+  <node id="77" version="1" timestamp="2026-12-01T00:00:00Z" lat="40.52" lon="139.90"/>
+  <node id="78" version="1" timestamp="2026-12-01T00:00:00Z" lat="40.52" lon="139.901"/>
   <node id="71" version="1" timestamp="2026-12-01T00:00:00Z" lat="40.50" lon="139.90"/>
   <node id="72" version="1" timestamp="2026-12-01T00:00:00Z" lat="40.50" lon="139.92"/>
   <node id="73" version="1" timestamp="2026-12-01T00:00:00Z" lat="40.49" lon="139.90"/>
@@ -210,6 +214,7 @@
     <tag k="railway" v="rail"/>
     <tag k="gauge" v="1067"/>
     <tag k="name" v="高浜線"/>
+    <tag k="usage" v="main"/>
   </way>
   <way id="302" version="1" timestamp="2026-12-01T00:00:00Z">
     <nd ref="32"/>
@@ -230,6 +235,7 @@
     <nd ref="42"/>
     <tag k="railway" v="monorail"/>
     <tag k="name" v="モノレール線"/>
+    <tag k="usage" v="main"/>
   </way>
   <way id="402" version="1" timestamp="2026-12-01T00:00:00Z">
     <nd ref="43"/>
@@ -237,6 +243,7 @@
     <tag k="railway" v="subway"/>
     <tag k="rubber_tyres" v="yes"/>
     <tag k="name" v="南北線"/>
+    <tag k="usage" v="main"/>
   </way>
   <!-- No gauge and no neighbours: unknown. -->
   <way id="403" version="1" timestamp="2026-12-01T00:00:00Z">
@@ -244,6 +251,7 @@
     <nd ref="46"/>
     <tag k="railway" v="rail"/>
     <tag k="name" v="不明線"/>
+    <tag k="usage" v="main"/>
   </way>
   <!-- A linear-motor subway (the overrides name 大江戸線), its depot track (inferred
        linear), an unnamed crossover that has the name only through its route relation,
@@ -258,6 +266,7 @@
     <tag k="electrified" v="contact_line"/>
     <tag k="voltage" v="1500"/>
     <tag k="frequency" v="0"/>
+    <tag k="usage" v="main"/>
   </way>
   <way id="502" version="1" timestamp="2026-12-01T00:00:00Z">
     <nd ref="52"/>
@@ -307,6 +316,7 @@
     <tag k="electrified" v="contact_line"/>
     <tag k="voltage" v="1500"/>
     <tag k="frequency" v="0"/>
+    <tag k="usage" v="main"/>
   </way>
   <way id="802" version="1" timestamp="2026-12-01T00:00:00Z">
     <nd ref="82"/>
@@ -342,14 +352,17 @@
     <tag k="gauge" v="1067"/>
     <tag k="service" v="spur"/>
     <tag k="electrified" v="yes"/>
+    <tag k="usage" v="main"/>
   </way>
-  <!-- Ends 1.7 m apart without a shared node; the overrides force_join nodes 62 and 63. -->
+  <!-- Ends 3.4 m apart without a shared node, too far to join automatically; the
+       overrides force_join nodes 62 and 63. -->
   <way id="601" version="1" timestamp="2026-12-01T00:00:00Z">
     <nd ref="61"/>
     <nd ref="62"/>
     <tag k="railway" v="rail"/>
     <tag k="gauge" v="1067"/>
     <tag k="name" v="U線"/>
+    <tag k="usage" v="main"/>
   </way>
   <way id="602" version="1" timestamp="2026-12-01T00:00:00Z">
     <nd ref="63"/>
@@ -365,6 +378,7 @@
     <tag k="railway" v="rail"/>
     <tag k="gauge" v="1067"/>
     <tag k="name" v="W線"/>
+    <tag k="usage" v="main"/>
   </way>
   <way id="604" version="1" timestamp="2026-12-01T00:00:00Z">
     <nd ref="67"/>
@@ -372,6 +386,23 @@
     <tag k="railway" v="rail"/>
     <tag k="gauge" v="1067"/>
     <tag k="name" v="X線"/>
+    <tag k="usage" v="main"/>
+  </way>
+  <!-- A siding that stops 1.5 m short of the middle of X線: joined automatically. -->
+  <way id="605" version="1" timestamp="2026-12-01T00:00:00Z">
+    <nd ref="69"/>
+    <nd ref="70"/>
+    <tag k="railway" v="rail"/>
+    <tag k="gauge" v="1067"/>
+    <tag k="service" v="siding"/>
+  </way>
+  <!-- Display track: no route relation and no usage, so it is isolated. -->
+  <way id="606" version="1" timestamp="2026-12-01T00:00:00Z">
+    <nd ref="77"/>
+    <nd ref="78"/>
+    <tag k="railway" v="rail"/>
+    <tag k="gauge" v="1067"/>
+    <tag k="name" v="展示線"/>
   </way>
   <!-- Excluded: abandoned track, a road and track under construction. -->
   <way id="701" version="1" timestamp="2026-12-01T00:00:00Z">

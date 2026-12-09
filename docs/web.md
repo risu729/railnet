@@ -150,7 +150,7 @@ tile is highlighted but not zoomed to.
 
 ## Interface
 
-The panel (a bottom sheet below 720 px width) has the rules (軌間の扱い, the four
+The panel (a bottom sheet below 720 px width) has the rules (軌間の扱い, the five
 switches, and under 同じ車両が自分で走れる範囲 the 電化 choice and the
 リニアモーターの線を分ける switch, each with a one-line explanation: the 電化 one says
 that an electric car keeps to one supply and that track whose electrification is unknown
@@ -161,13 +161,14 @@ hash, since it changes no network), the selected network (only its title is an
 further down is shown on its own below the list instead of growing it), and the build
 information: OSM timestamp in Japan time, build ID, block and link counts and the
 computation time. Rule choices are kept in `localStorage` (`railnet:rules:v1`) and in
-the URL hash (`#rules=per-0111-any-0`: gauge mode; suspended, freight, sidings and tram
-as 0 or 1; power mode; splitLinear as 0 or 1), so a view can be shared. A hash of the
-form used before 2026-12-10 (`per-01111`, with the removed tow-only switch fourth) still
-opens: a 0 there becomes splitLinear, which keeps 大江戸線 apart from 浅草線 as before,
-and the power mode is `any`; the hash wins over the stored choice, and a `hashchange`
-(for example the browser's back button, or a shared link opened in the same tab) applies
-the rules it holds.
+the URL hash (`#rules=per-01110-any-0`: gauge mode; suspended, freight, sidings, tram
+and isolated (展示・孤立した線路) as 0 or 1; power mode; splitLinear as 0 or 1), so a
+view can be shared. A hash with four switches, from before the isolated switch, keeps it
+at its default. A hash of the form used before 2026-12-10 (`per-01111`, with the removed
+tow-only switch fourth) still opens: a 0 there becomes splitLinear, which keeps 大江戸線
+apart from 浅草線 as before, and the power mode is `any`; the hash wins over the stored
+choice, and a `hashchange` (for example the browser's back button, or a shared link
+opened in the same tab) applies the rules it holds.
 
 ## Hosting
 
@@ -216,7 +217,7 @@ For local work with real data, the dev and preview servers serve `latest.json`,
 - `test/expected-graph.test.ts` reads the pipeline's fixture graph from
   `tests/fixtures/expected-graph/` and checks every rule combination for consistent
   networks; with a `partitions.json` there
-  (`{"per-0111-any-0": [[block, ...], ...], ...}`, the networks of each listed
+  (`{"per-01110-any-0": [[block, ...], ...], ...}`, the networks of each listed
   combination) it also compares the networks. The pipeline writes the fixture graph but
   no `partitions.json` yet, so the comparison is skipped with a message
   ([ADR 0002](adr/0002-client-side-connectivity-rules.md#verification)).

@@ -4,6 +4,7 @@
 
 import {
   FLAG_FREIGHT_ONLY,
+  FLAG_ISOLATED,
   FLAG_LINEAR_MOTOR,
   FLAG_SIDING,
   NO_NAME,
@@ -36,7 +37,9 @@ export interface NetworkResult {
 /** Whether the rules enable a block: it passes every `include*` switch. */
 export function blockFilter(graph: Graph, rules: Rules): (block: number) => boolean {
   const excludedFlags =
-    (rules.includeFreight ? 0 : FLAG_FREIGHT_ONLY) | (rules.includeSidings ? 0 : FLAG_SIDING);
+    (rules.includeFreight ? 0 : FLAG_FREIGHT_ONLY) |
+    (rules.includeSidings ? 0 : FLAG_SIDING) |
+    (rules.includeIsolated ? 0 : FLAG_ISOLATED);
   const tram = rules.includeTram ? -1 : graph.meta.kinds.indexOf("tram");
   const { status, flags, kind } = graph;
   return (b) =>

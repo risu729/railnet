@@ -48,3 +48,9 @@ Smaller owner decisions:
   the boundaries the current rules cut ([connectivity](connectivity.md#boundaries)); the
   panel shows train protection for a clicked track from the tiles' `protection`
   property.
+- 2026-12-09 19:17 UTC (04:17 JST on 12-10): to remove the small fragments on the map,
+  the owner approved joining the tracks that end on a turntable or traverser and the
+  dangling way ends within 2 m of other track on the same level
+  ([connectivity](connectivity.md#automatic-joins)), and hiding by default the track
+  that reaches no route relation and no main, branch, industrial, freight or military
+  track.

@@ -1,6 +1,7 @@
 import { describe, expect, test } from "bun:test";
 import { encodeGraph, type GraphInput } from "../src/graph/encode.ts";
 import {
+  FLAG_ISOLATED,
   FLAG_LINEAR_MOTOR,
   FLAG_SIDING,
   STATUS_SUSPENDED,
@@ -115,6 +116,7 @@ describe("links and switches", () => {
     ],
     ["siding", { flags: FLAG_SIDING }, { includeSidings: false }, { includeSidings: true }],
     ["tram", { kind: "tram" }, { includeTram: false }, { includeTram: true }],
+    ["isolated", { flags: FLAG_ISOLATED }, { includeIsolated: false }, { includeIsolated: true }],
   ];
   for (const [label, attributes, off, on] of cases) {
     test(`a disabled ${label} block is excluded and splits the network`, () => {

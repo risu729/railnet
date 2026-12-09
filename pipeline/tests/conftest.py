@@ -72,4 +72,9 @@ def build_osm(
 
 
 def rail(gauge: str | None = "1067", **tags: str) -> dict[str, str]:
+    """A rail way; `usage=main` unless given, so that it is never isolated track.
+    Pass `usage=""` for a way without `usage`."""
+    tags = {"usage": "main", **tags}
+    if not tags["usage"]:
+        del tags["usage"]
     return {"railway": "rail", **({"gauge": gauge} if gauge else {}), **tags}

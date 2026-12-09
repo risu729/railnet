@@ -11,7 +11,8 @@ export const NO_NAME = 0xff_ff_ff_ff;
 export const FLAG_FREIGHT_ONLY = 1;
 export const FLAG_SIDING = 2;
 export const FLAG_LINEAR_MOTOR = 4;
-const KNOWN_FLAGS = FLAG_FREIGHT_ONLY | FLAG_SIDING | FLAG_LINEAR_MOTOR;
+export const FLAG_ISOLATED = 8;
+const KNOWN_FLAGS = FLAG_FREIGHT_ONLY | FLAG_SIDING | FLAG_LINEAR_MOTOR | FLAG_ISOLATED;
 
 /** The current of an electrification key in `meta.powers`: dc, ac, none or unknown. */
 export const powerCurrent = (key: string): string => key.split(":", 1)[0]!;
