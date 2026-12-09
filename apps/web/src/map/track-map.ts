@@ -82,7 +82,16 @@ export class TrackMap {
   /** Per link, the `cut` state as last set (0 = unset or false). */
   private readonly appliedCuts: Uint8Array;
   private boundaryText: BoundaryText | undefined;
-  private readonly popup = new Popup({ maxWidth: "280px", focusAfterOpen: false });
+  /**
+   * One popup, closed by the map's own click handler: with closeOnClick, a click on a
+   * second marker would reopen the popup and then close it again in the popup's own
+   * handler, which runs after ours.
+   */
+  private readonly popup = new Popup({
+    maxWidth: "280px",
+    focusAfterOpen: false,
+    closeOnClick: false,
+  });
 
   constructor(options: TrackMapOptions) {
     const { container, basemap, source, graph } = options;
@@ -128,6 +137,7 @@ export class TrackMap {
           .addTo(this.map);
         return;
       }
+      this.popup.remove();
       const [feature] = this.map.queryRenderedFeatures(event.point, { layers: [LAYER.hit] });
       options.onClickBlock(blockOf(feature));
     });

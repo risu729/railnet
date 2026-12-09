@@ -217,5 +217,12 @@ def test_boundaries(mini):
     # Blocks that differ only in kind, status or flags other than the drive are not a
     # boundary: 501 and its depot track 504 are both linear-motor 1500 V DC.
     assert boundaries_between(mini, 501, 504) == []
-    links = set(mini.graph.links)
-    assert all(0 <= p.link < len(links) for p in mini.boundaries)
+    # Exactly the links whose blocks differ in gauge, electrification or drive have a
+    # point: a link the rules can cut is never without one.
+    graph = mini.graph
+
+    def vehicle(block: int) -> tuple[int, int, int]:
+        return graph.block_gauges[block], graph.block_power[block], graph.block_flags[block] & FLAG_LINEAR_MOTOR
+
+    differ = {i for i, (a, b) in enumerate(graph.links) if vehicle(a) != vehicle(b)}
+    assert {p.link for p in mini.boundaries} == differ

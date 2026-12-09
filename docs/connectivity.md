@@ -218,10 +218,11 @@ blocks, 1067 mm conventional blocks on Honshu and Hokkaido, and one dual-gauge b
 
 ## Published files
 
-`<build_id>` identifies one pipeline build: the OSM timestamp and the first 8 hex
-digits of a SHA-256 over `graph.bin`, `graph.meta.json` without its `build_id` and the
-segment GeoJSON, for example `20261208T120000Z-cb7dd6e9`. Rebuilding the same input
-with the same code gives the same ID. All paths are under the deployed `dist/`.
+`<build_id>` identifies one pipeline build: the OSM timestamp and the first 8 hex digits
+of a SHA-256 over `graph.bin`, `graph.meta.json` without its `build_id`, the segment
+GeoJSON and the boundary GeoJSON, for example `20261208T120000Z-cb7dd6e9`. Rebuilding
+the same input with the same code gives the same ID. All paths are under the deployed
+`dist/`.
 
 ### `latest.json`
 

@@ -31,17 +31,18 @@
    flag value, that every length is finite and not negative, and that every link joins
    two distinct existing blocks. Any mismatch is an error shown in the panel, not a
    partly drawn map.
-3. The tracks come from the vector tiles `tiles/<build_id>/{z}/{x}/{y}.pbf` (layer
-   `track`, source `maxzoom` 12 so that MapLibre overzooms beyond it,
-   `promoteId: "block"`).
+3. The tracks come from the vector tiles `tiles/<build_id>/{z}/{x}/{y}.pbf` (layers
+   `track` and `boundary`, source `maxzoom` 12 so that MapLibre overzooms beyond it,
+   `promoteId: { track: "block", boundary: "link" }`).
 4. While the page is open, it fetches `latest.json` again every 15 minutes and when
    the tab becomes visible (at most once a minute). When the build ID has changed, the
    panel offers to reload the page; nothing changes until the viewer reloads.
 
 When `latest.json` is missing (404, or the HTML page a dev server returns instead), the
 app loads the development sample from `sample/` instead: `graph.meta.json`,
-`graph.bin` and `tracks.geojson`, drawn as a GeoJSON source with
-`promoteId: "block"` and the same properties as the tiles. The panel says that the
+`graph.bin`, `tracks.geojson` and `boundaries.geojson`, drawn as two GeoJSON sources
+(`promoteId: "block"` and `promoteId: "link"`) with the same properties as the tiles'
+two layers. The panel says that the
 sample is shown. The sample is synthetic
 (the Seikan example plus a few lines around Aomori and Hakodate with approximate
 coordinates), is written by `scripts/make-sample.ts` and is not committed.
