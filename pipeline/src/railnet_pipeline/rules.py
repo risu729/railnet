@@ -11,15 +11,19 @@ from typing import Literal
 from .geo import UnionFind
 from .model import (
     FLAG_FREIGHT_ONLY,
+    FLAG_LINEAR_MOTOR,
     FLAG_SIDING,
-    FLAG_TOW_ONLY,
     KINDS,
     NO_NAME,
     STATUS_SUSPENDED,
     Graph,
+    power_current,
 )
 
 GaugeMode = Literal["per", "dual", "any"]
+PowerMode = Literal["any", "current", "system"]
+GAUGE_MODES = ("per", "dual", "any")
+POWER_MODES = ("any", "current", "system")
 TRAM = KINDS.index("tram")
 
 
@@ -29,8 +33,9 @@ class Rules:
     includeSuspended: bool = False
     includeFreight: bool = True
     includeSidings: bool = True
-    includeTowOnly: bool = True
     includeTram: bool = True
+    powerMode: PowerMode = "any"
+    splitLinear: bool = False
 
     @classmethod
     def from_mapping(cls, values: dict | None) -> Rules:
@@ -39,10 +44,12 @@ class Rules:
         unknown = set(values) - known
         if unknown:
             raise ValueError(f"unknown rules {sorted(unknown)}")
-        if values.get("gaugeMode", "per") not in ("per", "dual", "any"):
+        if values.get("gaugeMode", "per") not in GAUGE_MODES:
             raise ValueError(f"gaugeMode must be per, dual or any, got {values['gaugeMode']!r}")
+        if values.get("powerMode", "any") not in POWER_MODES:
+            raise ValueError(f"powerMode must be any, current or system, got {values['powerMode']!r}")
         for name, value in values.items():
-            if name != "gaugeMode" and not isinstance(value, bool):
+            if name not in ("gaugeMode", "powerMode") and not isinstance(value, bool):
                 raise ValueError(f"{name} must be true or false")
         return cls(**values)
 
@@ -74,7 +81,6 @@ def enabled(graph: Graph, block: int, rules: Rules) -> bool:
         (graph.block_status[block] == STATUS_SUSPENDED and not rules.includeSuspended)
         or (flags & FLAG_FREIGHT_ONLY and not rules.includeFreight)
         or (flags & FLAG_SIDING and not rules.includeSidings)
-        or (flags & FLAG_TOW_ONLY and not rules.includeTowOnly)
         or (graph.block_kind[block] == TRAM and not rules.includeTram)
     )
 
@@ -83,10 +89,29 @@ def _bits(mask: int) -> list[int]:
     return [i for i in range(32) if mask >> i & 1]
 
 
+def _power_masks(graph: Graph, mode: PowerMode) -> list[int]:
+    """Per block, the bitmask that two linked blocks must share to join: the
+    electrification keys in "system" mode, their currents in "current" mode."""
+    if mode == "system":
+        return list(graph.block_power)
+    currents = sorted({power_current(p) for p in graph.powers})
+    bit_of = [1 << currents.index(power_current(p)) for p in graph.powers]
+    return [sum(bit for i, bit in enumerate(bit_of) if mask >> i & 1) for mask in graph.block_power]
+
+
+def passable(graph: Graph, a: int, b: int, rules: Rules, power: list[int] | None) -> bool:
+    """Whether a link lets the same car run on: the electrification and the drive
+    match as far as the rules require (docs/connectivity.md#rules)."""
+    if power is not None and not power[a] & power[b]:
+        return False
+    return not (rules.splitLinear and (graph.block_flags[a] ^ graph.block_flags[b]) & FLAG_LINEAR_MOTOR)
+
+
 def compute_networks(graph: Graph, rules: Rules | None = None) -> Result:
     rules = rules or Rules()
     n = graph.nblocks
     on = [enabled(graph, b, rules) for b in range(n)]
+    power = None if rules.powerMode == "any" else _power_masks(graph, rules.powerMode)
     per = rules.gaugeMode == "per"
     # Union-find nodes: (block, gauge bit) in "per" mode, blocks otherwise.
     node_of: dict[tuple[int, int], int] = {}
@@ -100,7 +125,7 @@ def compute_networks(graph: Graph, rules: Rules | None = None) -> Result:
         else:
             node_of[(b, -1)] = uf.add()
     for a, b in graph.links:
-        if not (on[a] and on[b]):
+        if not (on[a] and on[b]) or not passable(graph, a, b, rules, power):
             continue
         common = graph.block_gauges[a] & graph.block_gauges[b]
         if per:

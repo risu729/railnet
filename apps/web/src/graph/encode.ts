@@ -14,6 +14,8 @@ import {
 export interface BlockInput {
   /** Gauge keys from `gauges`, for example ["1067", "1435"]. */
   gauges: readonly string[];
+  /** Electrification keys from `powers`; defaults to the first key. */
+  powers?: readonly string[];
   name?: string | undefined;
   lengthM: number;
   kind: string;
@@ -25,6 +27,8 @@ export interface GraphInput {
   buildId?: string;
   osmTimestamp?: string;
   gauges: readonly string[];
+  /** Electrification keys; defaults to ["unknown"]. */
+  powers?: readonly string[];
   kinds: readonly string[];
   blocks: readonly BlockInput[];
   links: readonly (readonly [number, number])[];
@@ -49,6 +53,7 @@ export function encodeGraph(input: GraphInput): EncodedGraph {
     build_id: input.buildId ?? "test",
     osm_timestamp: input.osmTimestamp ?? "2026-12-09T00:00:00Z",
     gauges: [...input.gauges],
+    powers: [...(input.powers ?? ["unknown"])],
     kinds: [...input.kinds],
     names,
     nblocks: input.blocks.length,
@@ -71,23 +76,30 @@ function encodeArrays(
   view.setUint32(12, nlinks, true);
 
   const gaugesAt = HEADER_BYTES;
-  const nameAt = gaugesAt + nblocks * 4;
+  const powerAt = gaugesAt + nblocks * 4;
+  const nameAt = powerAt + nblocks * 4;
   const lengthAt = nameAt + nblocks * 4;
   const kindAt = lengthAt + nblocks * 4;
   const statusAt = kindAt + nblocks;
   const flagsAt = statusAt + nblocks;
   const linksAt = align4(flagsAt + nblocks);
 
-  input.blocks.forEach((block, b) => {
+  const maskOf = (keys: readonly string[], all: readonly string[], what: string): number => {
     let mask = 0;
-    for (const gauge of block.gauges) {
-      const bit = meta.gauges.indexOf(gauge);
-      if (bit < 0) throw new Error(`gauge ${gauge} is not in gauges`);
+    for (const key of keys) {
+      const bit = all.indexOf(key);
+      if (bit < 0) throw new Error(`${what} ${key} is not in ${what}s`);
       mask |= 1 << bit;
     }
+    return mask >>> 0;
+  };
+  input.blocks.forEach((block, b) => {
+    const mask = maskOf(block.gauges, meta.gauges, "gauge");
+    const power = maskOf(block.powers ?? [meta.powers[0]!], meta.powers, "power");
     const kind = meta.kinds.indexOf(block.kind);
     if (kind < 0) throw new Error(`kind ${block.kind} is not in kinds`);
-    view.setUint32(gaugesAt + b * 4, mask >>> 0, true);
+    view.setUint32(gaugesAt + b * 4, mask, true);
+    view.setUint32(powerAt + b * 4, power, true);
     view.setUint32(
       nameAt + b * 4,
       block.name === undefined ? NO_NAME : (nameIndex.get(block.name) ?? NO_NAME),

@@ -110,3 +110,15 @@ def test_long_networks_that_leave_only_a_fragment_still_fail():
     ):
         assert diff_networks(base, after, DiffLimits())["failed"]
         assert diff_networks(after, base, DiffLimits())["failed"]  # and a fragment that grows
+
+
+def test_report_lists_electrification_and_linear_track(mini):
+    report = build_report(mini, "b", [], None)
+    power = report["electrification"]
+    assert report["counts"]["powers"] == mini.graph.powers
+    assert set(power["length_km_by_source"]) == {"tag", "inferred", "unknown"}
+    assert 805 in [w["way"] for w in power["unknown_ways"]]
+    assert [o["way"] for o in power["odd_values"]] == [805]
+    assert set(power["linear_motor_km_by_name"]) == {"大江戸線", "(unnamed)"}
+    markdown = report_markdown(report)
+    assert "## Electrification" in markdown and "`electrified=yes` (unreadable" in markdown

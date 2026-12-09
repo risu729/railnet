@@ -3,7 +3,7 @@
 bbox: [138.4, 34.8, 140.9, 37.2]
 station_radius_m: 300
 checks:
-  # 汐留連絡線: 大江戸線 cars are towed to 浅草線's 馬込車両検修場 (override way 858821674).
+  # 汐留連絡線: 大江戸線 cars use linear motors and are towed to 浅草線's 馬込車両検修場.
   - name: 大江戸線 joins 浅草線 through the 汐留連絡線
     source: https://www.kotsu.metro.tokyo.jp/initiatives/safety/measures_safety/subway/maintenance/
     note: >-
@@ -11,8 +11,15 @@ checks:
     same:
       - 都営地下鉄大江戸線
       - 都営地下鉄浅草線
-  - name: Without tow-only connections, 大江戸線 is separate from 浅草線
-    rules: {includeTowOnly: false}
+  - name: Split at linear-motor track, 大江戸線 is separate from 浅草線
+    rules: {splitLinear: true}
     different:
       - 都営地下鉄大江戸線
       - 都営地下鉄浅草線
+  # 黒磯: the 東北本線 changes from 1500 V DC to 20 kV 50 Hz AC north of 黒磯 (OSM ways
+  # read from the API on 2026-12-09).
+  - name: Split by current, 東北本線 at 宇都宮 (DC) is separate from 白河 (AC)
+    rules: {powerMode: current}
+    different:
+      - {station: 宇都宮, gauge: "1067"}
+      - {station: 白河}

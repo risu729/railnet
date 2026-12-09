@@ -50,9 +50,10 @@ Each segment has these attributes:
 | Attribute | Values |
 | --- | --- |
 | gauges | Set of gauge keys, stored as a bitmask over `meta.gauges` |
+| powers | Set of electrification keys, stored as a bitmask over `meta.powers` |
 | kind | `rail`, `narrow_gauge`, `subway`, `light_rail`, `tram`, `monorail` |
 | status | `0` active, `1` suspended |
-| flags | Bitmask: `1` freight_only, `2` siding, `4` tow_only |
+| flags | Bitmask: `1` freight_only, `2` siding, `4` linear_motor |
 
 ### Gauge keys
 
@@ -91,14 +92,46 @@ rail never takes a pseudo-gauge from a monorail or a rubber-tyred line.
 - `2` siding: `service=siding`, `yard`, `spur` or `crossover`, or `usage=industrial` on
   a private siding. A `usage=industrial` way is a private siding (専用線), so it gets
   both siding and freight_only.
-- `4` tow_only: set from `data/overrides.yaml` only, for connections that only towed
-  movements use (for example the Toei Oedo Line's Shiodome connector).
+- `4` linear_motor: track for cars driven by linear motors
+  ([below](#electrification-and-drive)).
+
+### Electrification and drive
+
+The design and its alternatives are in
+[ADR 0004](adr/0004-vehicle-compatibility.md).
+
+Electrification keys are read from `electrified`, `voltage` and `frequency`:
+
+- `dc:<volts>:<supply>` for `frequency=0`, for example `dc:1500:contact_line` or
+  `dc:600:rail`; `ac:<volts>:<hertz>:<supply>` otherwise, for example
+  `ac:20000:50:contact_line`. The supply is the `electrified` value: `contact_line`,
+  `rail`, `4th_rail` or `ground-level_power_supply`.
+- A `voltage` without `frequency` is direct current up to 3000 V; above that the
+  electrification is unreadable.
+- `;`-separated items of the three tags pair up one by one (a tag with one item
+  applies to all), giving one key each; lists of different lengths are unreadable.
+- `electrified=no` is `none`. A way without `electrified`, or with tags that cannot be
+  read (`electrified=yes`, no `voltage`, a value that is not a number), takes its keys
+  from its connected neighbours the way a missing gauge does; neighbours with `unknown`
+  are ignored. What stays undecided is `unknown`, and the build report lists the ways
+  and the unreadable tags.
+- `meta.powers` lists the keys with direct current first by voltage, then alternating
+  current by voltage and frequency, then `none` and `unknown`. At most 32 fit the
+  bitmask: beyond that the keys with the least track length become `unknown`.
+
+A way is linear-motor track (flag linear_motor) when it has `propulsion=linear_motor`,
+when its `name`, or the name of a route relation it is in, is listed in a `name` entry
+of `data/overrides.yaml`, or when a way
+override sets `linear_motor: true`. A way that is none of these and is a member of a
+passenger route relation is not. The rest (depots, sidings, connectors in no passenger
+route) form connected runs that are linear-motor track when every known neighbour is,
+and are not otherwise.
 
 ## Blocks and links
 
 A block is a maximal set of segments that are connected at real joins and have an
-identical attribute tuple (gauges, kind, status, flags). Under every rule a block is
-either wholly enabled or wholly disabled, and it is internally connected.
+identical attribute tuple (gauges, powers, kind, status, flags). Under every rule a
+block is either wholly enabled or wholly disabled, and it is internally connected.
 
 A link is an unordered pair of distinct blocks that touch at a real join node.
 Links are stored once, as (lower index, higher index), sorted.
@@ -124,14 +157,22 @@ The viewer controls these rules; the defaults are in parentheses.
 | `includeSuspended` | `false` |
 | `includeFreight` | `true` |
 | `includeSidings` | `true` |
-| `includeTowOnly` | `true` |
 | `includeTram` | `true` |
+| `powerMode` | `any` (default), `current` or `system` |
+| `splitLinear` | `false` |
 
 A block is enabled when it passes every `include*` switch: status suspended needs
 `includeSuspended`, flag freight_only needs `includeFreight`, flag siding needs
-`includeSidings`, flag tow_only needs `includeTowOnly`, and kind `tram` needs
-`includeTram`. Links between enabled blocks are then joined in a Web Worker with
-union-find:
+`includeSidings`, and kind `tram` needs `includeTram`.
+
+A link between two enabled blocks is passable when the same car can run on:
+
+- `powerMode`: `any` ignores electrification; `current` needs a common current
+  (`dc`, `ac`, `none` or `unknown`, the first part of a key); `system` needs a common
+  key. A block with two keys joins blocks with either, so it can bridge two systems.
+- `splitLinear`: both blocks have flag linear_motor, or neither has.
+
+Passable links are then joined in a Web Worker with union-find:
 
 - `per`: the nodes are (block, gauge key) pairs. A link joins (A, g) with (B, g) for
   each g in gauges(A) ∩ gauges(B). A dual-gauge block yields two nodes that are not
@@ -140,9 +181,9 @@ union-find:
   empty, so dual-gauge blocks bridge networks.
 - `any`: the nodes are blocks, and every link joins.
 
-The result gives each block a primary network ID, and a secondary one for dual-gauge
-blocks in `per` mode. Each network has its total length and a representative name, the
-name of its longest named line.
+The same filters apply in every gauge mode. The result gives each block a primary
+network ID, and a secondary one for dual-gauge blocks in `per` mode. Each network has
+its total length and a representative name, the name of its longest named line.
 
 ### Seikan example
 
@@ -182,6 +223,7 @@ The web app reads it first to find the current build.
   "build_id": "...",
   "osm_timestamp": "2026-12-09T00:00:00Z",
   "gauges": ["1067", "..."],
+  "powers": ["dc:1500:contact_line", "..."],
   "kinds": ["rail", "..."],
   "names": ["東北本線", "..."],
   "nblocks": 0,
@@ -198,10 +240,11 @@ Little-endian. Arrays follow each other without gaps, in this order:
 | Field | Type | Count | Meaning |
 | --- | --- | --- | --- |
 | magic | 4 bytes | 1 | ASCII `SNRG` |
-| version | u32 | 1 | `1` |
+| version | u32 | 1 | `2` |
 | nblocks | u32 | 1 | Number of blocks |
 | nlinks | u32 | 1 | Number of links |
 | gauges | u32 | nblocks | Bit i set = `meta.gauges[i]` |
+| powers | u32 | nblocks | Bit i set = `meta.powers[i]` |
 | name | u32 | nblocks | Index into `meta.names`; `0xFFFFFFFF` = no name |
 | length_m | f32 | nblocks | Block length in metres |
 | kind | u8 | nblocks | Index into `meta.kinds` |

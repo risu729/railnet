@@ -1,4 +1,4 @@
-"""The build report (docs/data.md#validation): gauge coverage, near misses, network
+"""The build report (docs/data.md#validation): gauge and electrification coverage, near misses, network
 changes against the previous build, and expected connectivity."""
 
 from collections import defaultdict
@@ -7,7 +7,7 @@ from typing import Any
 
 from .expected import CheckResult
 from .graph import BuildResult
-from .model import FLAG_FREIGHT_ONLY, FLAG_SIDING, KINDS, NO_NAME
+from .model import FLAG_FREIGHT_ONLY, FLAG_LINEAR_MOTOR, FLAG_SIDING, KINDS, NO_NAME
 from .rules import Rules, compute_networks
 
 LIST_LIMIT = 200
@@ -151,7 +151,19 @@ def build_report(
     by_kind: dict[str, dict[str, float]] = {kind: {"active": 0.0, "suspended": 0.0} for kind in KINDS}
     gauge_length: dict[str, float] = defaultdict(float)
     unknown: dict[int, float] = defaultdict(float)
+    power_length: dict[str, float] = defaultdict(float)
+    power_unknown: dict[int, float] = defaultdict(float)
+    power_km: dict[str, float] = defaultdict(float)
+    linear_km: dict[str | None, float] = defaultdict(float)
     for segment in build.segments:
+        km = segment.length / 1000
+        power_length[segment.power_source] += km
+        if segment.power_source == "unknown":
+            power_unknown[segment.way] += km
+        for key in segment.attrs.powers:
+            power_km[key] += km / len(segment.attrs.powers)
+        if segment.attrs.flags & FLAG_LINEAR_MOTOR:
+            linear_km[segment.name] += km
         status = "suspended" if segment.attrs.status else "active"
         by_kind[segment.attrs.kind][status] += segment.length / 1000
         gauge_length[segment.gauge_source] += segment.length / 1000
@@ -187,6 +199,7 @@ def build_report(
             "blocks": graph.nblocks,
             "links": len(graph.links),
             "gauges": graph.gauges,
+            "powers": graph.powers,
             "names": len(graph.names),
             "missing_node_locations": build.missing_locations,
         },
@@ -204,6 +217,23 @@ def build_report(
                 for o in build.odd_gauges[:LIST_LIMIT]
             ],
             "odd_values_count": len(build.odd_gauges),
+        },
+        "electrification": {
+            "length_km_by_source": {k: round(v, 3) for k, v in sorted(power_length.items())},
+            "length_km_by_key": {k: round(power_km[k], 3) for k in graph.powers},
+            "unknown_ways": [
+                {"way": way, "km": round(km, 3)} for way, km in sorted(power_unknown.items(), key=lambda i: -i[1])
+            ][:LIST_LIMIT],
+            # Electrification tags that could not be read, and keys beyond the 32 that
+            # fit the bitmask; the first are inferred, the second become "unknown".
+            "odd_values": [
+                {"way": o.way, "value": o.value, "reason": o.reason, "km": round(o.km, 3)}
+                for o in build.odd_powers[:LIST_LIMIT]
+            ],
+            "odd_values_count": len(build.odd_powers),
+            "linear_motor_km_by_name": {
+                (name or UNNAMED): round(km, 3) for name, km in sorted(linear_km.items(), key=lambda i: -i[1])
+            },
         },
         "near_misses": {
             "count": len(build.near_misses),
@@ -324,6 +354,28 @@ def report_markdown(report: dict[str, Any]) -> str:
         f"- {_osm('way', o['way'])}: `{_cell(o['value'])}` ({o['reason']}, {o['km']} km)"
         for o in gauge["odd_values"][:50]
     ]
+    power = report["electrification"]
+    lines += [
+        "",
+        "## Electrification",
+        "",
+        (
+            f"From tags {power['length_km_by_source'].get('tag', 0)} km, "
+            f"inferred {power['length_km_by_source'].get('inferred', 0)} km, "
+            f"unknown {power['length_km_by_source'].get('unknown', 0)} km."
+        ),
+        "",
+    ]
+    lines += [f"- `{key}`: {km} km" for key, km in power["length_km_by_key"].items()]
+    lines += ["", "Ways with unknown electrification, longest first:", ""]
+    lines += [f"- {_osm('way', w['way'])}: {w['km']} km unknown" for w in power["unknown_ways"][:50]]
+    lines += ["", f"Electrification tags that could not be read: {power['odd_values_count']}", ""]
+    lines += [
+        f"- {_osm('way', o['way'])}: `{_cell(o['value'])}` ({o['reason']}, {o['km']} km)"
+        for o in power["odd_values"][:50]
+    ]
+    lines += ["", "Linear-motor track by name:", ""]
+    lines += [f"- {_cell(name)}: {km} km" for name, km in power["linear_motor_km_by_name"].items()] or ["None."]
     near = report["near_misses"]
     lines += ["", "## Rail ends within 5 m of another track that they do not join", "", f"Count: {near['count']}", ""]
     lines += [

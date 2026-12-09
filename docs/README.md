@@ -21,6 +21,8 @@ Architecture decision records live in [`adr/`](adr/):
   the viewer and computed in the browser.
 - [ADR 0003](adr/0003-static-tiles-on-workers-assets.md): static vector tiles served as
   Cloudflare Workers static assets.
+- [ADR 0004](adr/0004-vehicle-compatibility.md): electrification and linear-motor track
+  instead of tow-only connections.
 
 Smaller owner decisions:
 
@@ -38,3 +40,9 @@ Smaller owner decisions:
   1 km in the comparison with the previous build: a fragment under 1 km that appears
   or goes away next to a long network that is still there no longer fails the build
   ([data](data.md#validation)).
+- 2026-12-09 18:55 UTC (03:55 JST on 12-10): the owner approved replacing the tow-only
+  switch with the reasons a car cannot run on: electrification in three levels
+  (`powerMode`, default `any`) and linear-motor track (`splitLinear`, default off), map
+  markers where a car cannot go on, and train protection shown only where OSM has it,
+  never as a rule ([ADR 0004](adr/0004-vehicle-compatibility.md)). The markers and the
+  train protection display are not built yet.
