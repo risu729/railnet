@@ -26,6 +26,7 @@ from .geo import (
 )
 from .model import (
     FLAG_FREIGHT_ONLY,
+    FLAG_ISOLATED,
     FLAG_LINEAR_MOTOR,
     GAUGE_AGT,
     GAUGE_MONORAIL,
@@ -49,6 +50,7 @@ from .tags import (
     flags_from_tags,
     gauges_from_tags,
     is_linear_motor,
+    is_real_usage,
     kind_for_override,
     powers_from_tags,
     unreadable_gauge,
@@ -125,6 +127,16 @@ class AutoJoin:
 
 
 @dataclass
+class IsolatedPiece:
+    """A connected piece of track flagged isolated (docs/connectivity.md#isolated-track)."""
+
+    name: str | None
+    km: float
+    way: int  # the longest way, to find the piece on a map
+    point: tuple[float, float]
+
+
+@dataclass
 class OddGauge:
     way: int
     value: str  # the raw `gauge` tag, or the gauge key that did not fit the bitmask
@@ -148,6 +160,7 @@ class BuildResult:
     osm_timestamp: str
     near_misses: list[NearMiss] = field(default_factory=list)
     auto_joins: list[AutoJoin] = field(default_factory=list)
+    isolated: list[IsolatedPiece] = field(default_factory=list)
     untagged_shared_nodes: list[int] = field(default_factory=list)
     # (crossing node, way) for each way ending at a crossing without a straight partner
     unpaired_crossing_ends: list[tuple[int, int]] = field(default_factory=list)
@@ -673,6 +686,34 @@ def _realias(ways: list[_Way], joins: list[tuple[int, int]]) -> _NodeAliases:
     return alias
 
 
+def _flag_isolated(ways: list[_Way], segments: list[Segment], groups: list[list[int]]) -> list[IsolatedPiece]:
+    """Flag the connected pieces of track that no route relation and no track with a
+    working `usage` reaches, whatever their gauge, status or flags."""
+    real_ways = {way.raw.id for way in ways if way.name_tiers[0] or way.name_tiers[1] or is_real_usage(way.raw.tags)}
+    pieces = UnionFind(len(segments))
+    for group in groups:
+        for other in group[1:]:
+            pieces.union(group[0], other)
+    members: dict[int, list[int]] = defaultdict(list)
+    for index in range(len(segments)):
+        members[pieces.find(index)].append(index)
+    isolated: list[IsolatedPiece] = []
+    for piece in members.values():
+        if any(segments[s].way in real_ways for s in piece):
+            continue
+        way_m: dict[int, float] = defaultdict(float)
+        for s in piece:
+            segment = segments[s]
+            segment.attrs = replace(segment.attrs, flags=segment.attrs.flags | FLAG_ISOLATED)
+            way_m[segment.way] += segment.length
+        longest = min(way_m, key=lambda w: (-way_m[w], w))
+        first = next(segments[s] for s in piece if segments[s].way == longest)
+        isolated.append(
+            IsolatedPiece(_block_name(piece, segments), sum(way_m.values()) / 1000, longest, first.coords[0])
+        )
+    return sorted(isolated, key=lambda p: (-p.km, p.way))
+
+
 def _split_problems(
     overrides: Overrides, alias: _NodeAliases, ways: list[_Way], occurrences: dict[int, list[tuple[int, int]]]
 ) -> list[str]:
@@ -800,6 +841,7 @@ def build_graph(raw: RawData, overrides: Overrides) -> BuildResult:
         segment.power_source = power_source
     folded = _fold_gauges(segments)
     folded_powers = _fold_powers(segments)
+    isolated = _flag_isolated(ways, segments, groups)
 
     gauge_keys = sorted({g for s in segments for g in s.attrs.gauges}, key=gauge_sort_key)
     gauge_bit = {g: 1 << i for i, g in enumerate(gauge_keys)}
@@ -884,6 +926,7 @@ def build_graph(raw: RawData, overrides: Overrides) -> BuildResult:
         osm_timestamp=raw.osm_timestamp,
         near_misses=_near_misses(ways, occurrences),
         auto_joins=sorted(auto_joins, key=lambda j: (j.reason, j.distance, j.node, j.way)),
+        isolated=isolated,
         untagged_shared_nodes=untagged_shared,
         unpaired_crossing_ends=sorted(set(unpaired)),
         odd_gauges=odd,

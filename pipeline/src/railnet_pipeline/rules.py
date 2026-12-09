@@ -11,6 +11,7 @@ from typing import Literal
 from .geo import UnionFind
 from .model import (
     FLAG_FREIGHT_ONLY,
+    FLAG_ISOLATED,
     FLAG_LINEAR_MOTOR,
     FLAG_SIDING,
     KINDS,
@@ -34,6 +35,7 @@ class Rules:
     includeFreight: bool = True
     includeSidings: bool = True
     includeTram: bool = True
+    includeIsolated: bool = False
     powerMode: PowerMode = "any"
     splitLinear: bool = False
 
@@ -82,6 +84,7 @@ def enabled(graph: Graph, block: int, rules: Rules) -> bool:
         or (flags & FLAG_FREIGHT_ONLY and not rules.includeFreight)
         or (flags & FLAG_SIDING and not rules.includeSidings)
         or (graph.block_kind[block] == TRAM and not rules.includeTram)
+        or (flags & FLAG_ISOLATED and not rules.includeIsolated)
     )
 
 

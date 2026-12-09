@@ -77,7 +77,7 @@ Each segment has these attributes:
 | powers | Set of electrification keys, stored as a bitmask over `meta.powers` |
 | kind | `rail`, `narrow_gauge`, `subway`, `light_rail`, `tram`, `monorail` |
 | status | `0` active, `1` suspended |
-| flags | Bitmask: `1` freight_only, `2` siding, `4` linear_motor |
+| flags | Bitmask: `1` freight_only, `2` siding, `4` linear_motor, `8` isolated |
 
 ### Gauge keys
 
@@ -118,6 +118,7 @@ rail never takes a pseudo-gauge from a monorail or a rubber-tyred line.
   both siding and freight_only.
 - `4` linear_motor: track for cars driven by linear motors
   ([below](#electrification-and-drive)).
+- `8` isolated: track that no working railway reaches ([below](#isolated-track)).
 
 ### Electrification and drive
 
@@ -151,6 +152,20 @@ passenger route relation is not. The rest (depots, sidings, connectors in no pas
 route) form connected runs that are linear-motor track when every known neighbour is,
 and are not otherwise.
 
+### Isolated track
+
+Flag `8` isolated. OSM draws museum and display track, amusement rides and the rails
+left of closed lines as ordinary `railway=rail`, with nothing on the track that tells
+them apart. The pipeline therefore looks at whole pieces: it joins every included
+segment at every join, whatever its gauge, electrification, status or flags, and flags
+every segment of a piece as isolated when no way in the piece is a member of a route
+relation (`route=railway`, `train`, `subway`, `light_rail`, `tram` or `monorail`, with
+a name) and none has `usage=main`, `branch`, `industrial`, `freight` or `military`. A
+piece of a working railway reaches at least one such way; a private siding that joins
+nothing else keeps its `usage=industrial`. The build report lists the isolated pieces
+with their length, so a real line that loses its route relation and `usage` shows up
+there.
+
 ## Blocks and links
 
 A block is a maximal set of segments that are connected at real joins and have an
@@ -182,12 +197,14 @@ The viewer controls these rules; the defaults are in parentheses.
 | `includeFreight` | `true` |
 | `includeSidings` | `true` |
 | `includeTram` | `true` |
+| `includeIsolated` | `false` |
 | `powerMode` | `any` (default), `current` or `system` |
 | `splitLinear` | `false` |
 
 A block is enabled when it passes every `include*` switch: status suspended needs
 `includeSuspended`, flag freight_only needs `includeFreight`, flag siding needs
-`includeSidings`, and kind `tram` needs `includeTram`.
+`includeSidings`, kind `tram` needs `includeTram`, and flag isolated needs
+`includeIsolated`.
 
 A link between two enabled blocks is passable when the same car can run on:
 
