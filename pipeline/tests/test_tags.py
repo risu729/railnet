@@ -139,4 +139,6 @@ def test_train_protection():
     assert train_protection({"railway:atc": "DS"}) == ("atc:DS",)
     assert train_protection({"railway:ats": "yes", "railway:atc": "no", "railway:atacs": "yes"}) == ("ats", "atacs")
     assert train_protection({"railway:atc": "DS;yes", "railway:ats": ";"}) == ("atc:DS", "atc")
+    assert train_protection({"railway:atc": "NO", "railway:ats": "Yes;yes"}) == ("ats",)
+    assert train_protection({"railway:atc": "DS;DS"}) == ("atc:DS",)
     assert train_protection({}) == ()

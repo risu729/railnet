@@ -87,8 +87,8 @@ How a build works:
    station point for the expected-connectivity checks only
    ([validation](data.md#validation)).
 3. The writers produce the graph files, an RFC 8142 GeoJSON text sequence of the tile
-   features for tippecanoe (one per block and way name), the network snapshot
-   `networks.json`, the build report and the expected-connectivity results
+   features for tippecanoe (one per block, way name and train protection), the network
+   snapshot `networks.json`, the build report and the expected-connectivity results
    ([validation](data.md#validation)).
 
 ## Checks

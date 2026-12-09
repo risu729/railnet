@@ -128,7 +128,9 @@ is set; that includes the `querySourceFeatures` call that finds where to zoom.
   dual-gauge block), highlights it and dims the rest, and the panel shows the clicked
   track: name, kind, gauge, electrification (such as 直流 1500 V・架線), train
   protection where the clicked feature has the tile property `protection` (such as
-  ATC（DS）; it is not in the graph, so it is shown for the clicked way only), state and
+  ATC（DS）; it is not in the graph, so it is shown for the clicked way only; below zoom
+  12 tippecanoe can merge a line into a neighbour, which then shows the neighbour's
+  value, as it does for the block), state and
   flags (such as リニアモーター), and length. Choosing a network in the list selects and
   zooms to it without showing a clicked track; one of its blocks holds the selection, so
   it follows the network when the rules change.

@@ -244,3 +244,4 @@ def test_train_protection_feature(mini):
         f["properties"].get("protection") for f in segment_features(mini) if f["properties"]["block"] == block
     }
     assert "atc:DS" in protections
+    assert not any("ats" in (p or "") for p in protections)

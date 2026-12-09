@@ -171,12 +171,12 @@ def train_protection(tags: Mapping[str, str]) -> tuple[str, ...]:
     """Train protection from `railway:atc`, `railway:ats` and `railway:atacs`, for display
     only: `atc` for `yes`, `atc:DS` for a named system, nothing for `no`. A `;` list
     gives one item per value."""
-    items: list[str] = []
+    items: dict[str, None] = {}  # ordered, without repeats
     for key in PROTECTION_KEYS:
         for value in _items(tags.get(f"railway:{key}")):
-            if value in ("", "no"):
+            if value.lower() in ("", "no"):
                 continue
-            items.append(key if value == "yes" else f"{key}:{value}")
+            items[key if value.lower() == "yes" else f"{key}:{value}"] = None
     return tuple(items)
 
 
