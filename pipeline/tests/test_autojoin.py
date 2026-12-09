@@ -100,3 +100,57 @@ def test_report_lists_automatic_joins(tmp_path):
     assert report["auto_joins"]["near"] == 1 and report["auto_joins"]["turntable"] == 0
     assert [(j["way"], j["other_way"]) for j in report["auto_joins"]["items"]] == [(12, 11)]
     assert "## Way ends joined automatically" in report_markdown(report)
+
+
+def test_an_end_short_of_a_diamond_crossing_does_not_join_the_crossing_line(tmp_path):
+    """Way 21 stops 1.2 m short of crossing node 10 on way 31; way 22 continues it."""
+    nodes = {
+        1: (139.99, LAT),
+        2: (140.01, LAT),
+        10: (140.0, LAT, {"railway": "railway_crossing"}),
+        5: (139.99, LAT - 0.0075),
+        6: (140.0 - 0.0000111, LAT - 0.0000085),
+        7: (140.01, LAT + 0.0075),
+    }
+    ways = {31: ([1, 10, 2], rail()), 21: ([5, 6], rail(gauge="1435")), 22: ([10, 7], rail(gauge="1435"))}
+    build = build_osm(tmp_path / "a.osm.pbf", nodes, ways)
+    assert build.auto_joins == []
+    assert not linked(build, 21, 31)
+
+
+def test_an_end_by_a_force_split_node_is_left_alone(tmp_path):
+    nodes = {**stub(0.000013), 5: (140.0, LAT)}
+    ways = {11: ([1, 5], rail()), 13: ([5, 2], rail()), 12: ([3, 4], rail())}
+    overrides = [{"node": 5, "force_split": True, "source": "https://example.com/"}]
+    build = build_osm(tmp_path / "a.osm.pbf", nodes, ways, overrides)
+    assert build.auto_joins == []
+    assert not linked(build, 12, 11) and not linked(build, 12, 13)
+
+
+def test_a_line_passing_a_turntable_is_not_joined_to_it(tmp_path):
+    """Way 201 is split at node 51, 0.5 m outside the rim: neither end dangles."""
+    centre = (140.0, LAT)
+    r = 0.0001
+    nodes = {
+        1: (centre[0] - r, centre[1]),
+        2: (centre[0], centre[1] + r),
+        3: (centre[0] + r, centre[1]),
+        4: (centre[0], centre[1] - r),
+        11: (centre[0] - 0.001, centre[1]),
+        12: (centre[0] - r * 0.95, centre[1]),
+        21: (centre[0], centre[1] + 0.001),
+        22: (centre[0], centre[1] + r),
+        50: (centre[0] + 0.001, centre[1] - r - 0.0001),
+        51: (centre[0], centre[1] - r - 0.0000045),
+        52: (centre[0] - 0.001, centre[1] - r - 0.0001),
+    }
+    ways = {
+        5: ([1, 2, 3, 4, 1], {"railway": "turntable"}),
+        101: ([11, 12], rail()),
+        102: ([21, 22], rail()),
+        201: ([50, 51], rail(gauge="1435")),
+        202: ([51, 52], rail(gauge="1435")),
+    }
+    build = build_osm(tmp_path / "a.osm.pbf", nodes, ways)
+    assert linked(build, 101, 102)
+    assert not linked(build, 101, 201) and not linked(build, 101, 202)

@@ -6,7 +6,7 @@ from dataclasses import dataclass
 from typing import Any
 
 from .expected import CheckResult
-from .graph import BuildResult
+from .graph import SNAP_M, BuildResult
 from .model import FLAG_FREIGHT_ONLY, FLAG_SIDING, KINDS, NO_NAME
 from .rules import Rules, compute_networks
 
@@ -346,7 +346,10 @@ def report_markdown(report: dict[str, Any]) -> str:
     ]
     joins = report["auto_joins"]
     lines += ["", "## Way ends joined automatically", ""]
-    lines += [f"On a turntable or traverser: {joins['turntable']}; within 2 m of other track: {joins['near']}", ""]
+    lines += [
+        f"On a turntable or traverser: {joins['turntable']}; within {SNAP_M:g} m of other track: {joins['near']}",
+        "",
+    ]
     lines += [
         f"- {_osm('node', j['node'])} ({_osm('way', j['way'])}) to {_osm('way', j['other_way'])}: "
         f"{j['reason']}, {j['distance_m']} m"

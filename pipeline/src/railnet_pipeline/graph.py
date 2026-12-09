@@ -391,19 +391,48 @@ def _gauges_fit(a: frozenset[str] | None, b: frozenset[str] | None) -> bool:
     return known is None or not known & NON_STEEL
 
 
-def _way_ends(ways: list[_Way]) -> Iterable[tuple[int, int, tuple[float, float]]]:
-    """(way index, position, point) of the two ends of every way."""
+def _dangling_ends(
+    ways: list[_Way], occurrences: dict[int, list[tuple[int, int]]], blocked: set[int]
+) -> Iterable[tuple[int, int, tuple[float, float]]]:
+    """(way index, position, point) of every way end that no other included way shares
+    and that is not a crossing or force_split node."""
     for index, way in enumerate(ways):
         for position in sorted({0, len(way.nodes) - 1}):
-            yield index, position, way.raw.coords[position]
+            node = way.nodes[position]
+            if len(occurrences[node]) == 1 and node not in blocked:
+                yield index, position, way.raw.coords[position]
+
+
+def _near_blocked(ways: list[_Way], blocked: set[int]) -> dict[tuple[int, int], list[tuple[float, float]]]:
+    """Points of the crossing and force_split nodes, by grid cell."""
+    cells: dict[tuple[int, int], list[tuple[float, float]]] = defaultdict(list)
+    for way in ways:
+        for node, point in zip(way.nodes, way.raw.coords, strict=True):
+            if node in blocked:
+                cells[_cell(point)].append(point)
+    return cells
+
+
+def _close_to(cells: dict[tuple[int, int], list[tuple[float, float]]], point: tuple[float, float]) -> bool:
+    x, y = _cell(point)
+    return any(
+        distance_m(point, other) <= NEAR_MISS_M
+        for dx in (-1, 0, 1)
+        for dy in (-1, 0, 1)
+        for other in cells.get((x + dx, y + dy), ())
+    )
 
 
 def _turntable_joins(
-    ways: list[_Way], turntables: list[list[tuple[float, float]]], log: list[AutoJoin]
+    ways: list[_Way],
+    turntables: list[list[tuple[float, float]]],
+    occurrences: dict[int, list[tuple[int, int]]],
+    blocked: set[int],
+    log: list[AutoJoin],
 ) -> list[tuple[int, int]]:
-    """Join the ends of the ways that end on each turntable or traverser."""
+    """Join the dangling way ends that lie on each turntable or traverser."""
     cells: dict[tuple[int, int], list[tuple[int, int, tuple[float, float]]]] = defaultdict(list)
-    for end in _way_ends(ways):
+    for end in _dangling_ends(ways, occurrences, blocked):
         cells[_cell(end[2])].append(end)
     margin_lat = TURNTABLE_M / 111_000
     margin_lon = margin_lat * 2
@@ -412,45 +441,45 @@ def _turntable_joins(
         closed = len(outline) >= 4 and outline[0] == outline[-1]
         x0, y0 = _cell((min(p[0] for p in outline) - margin_lon, min(p[1] for p in outline) - margin_lat))
         x1, y1 = _cell((max(p[0] for p in outline) + margin_lon, max(p[1] for p in outline) + margin_lat))
-        found: dict[int, tuple[int, float]] = {}  # way index -> (node, distance to the outline)
+        found: list[tuple[int, int, float]] = []  # (way index, position, distance to the outline)
         for x in range(x0, x1 + 1):
             for y in range(y0, y1 + 1):
                 for index, position, point in cells.get((x, y), ()):
                     inside = closed and point_in_ring(point, outline)
                     distance = 0.0 if inside else point_line_distance_m(point, outline)
-                    if distance > TURNTABLE_M:
-                        continue
-                    node = ways[index].nodes[position]
-                    if index not in found or (distance, node) < (found[index][1], found[index][0]):
-                        found[index] = (node, distance)
+                    if distance <= TURNTABLE_M:
+                        found.append((index, position, distance))
         if len(found) < 2:
             continue
-        order = sorted(found, key=lambda i: ways[i].raw.id)
-        anchor = order[0]
-        for index in order[1:]:
-            node, distance = found[index]
-            joins.append((found[anchor][0], node))
-            log.append(AutoJoin(node, ways[index].raw.id, ways[anchor].raw.id, distance, "turntable"))
+        found.sort(key=lambda e: (ways[e[0]].raw.id, e[1]))
+        anchor_index, anchor_position, _ = found[0]
+        anchor = ways[anchor_index].nodes[anchor_position]
+        for index, position, distance in found[1:]:
+            joins.append((anchor, ways[index].nodes[position]))
+            raw_node = ways[index].raw.nodes[position]
+            log.append(AutoJoin(raw_node, ways[index].raw.id, ways[anchor_index].raw.id, distance, "turntable"))
     return joins
 
 
 def _snap_joins(
-    ways: list[_Way], occurrences: dict[int, list[tuple[int, int]]], log: list[AutoJoin]
+    ways: list[_Way], occurrences: dict[int, list[tuple[int, int]]], blocked: set[int], log: list[AutoJoin]
 ) -> list[tuple[int, int]]:
     """Join each dangling way end to the closest track within SNAP_M on the same level.
 
     When the closest point lies on an edge away from that edge's nodes, a new node is
-    put into the other way there (a negative ID, never an OSM node).
+    put into the other way there (a negative ID, never an OSM node). An end within
+    NEAR_MISS_M of a crossing or force_split node is left alone: there, only the
+    crossing and override rules decide what connects.
     """
-    ends: list[tuple[int, int, tuple[float, float]]] = []  # (node, way index, point)
+    ends: list[tuple[int, int, tuple[float, float]]] = []  # (way index, position, point)
     cells: dict[tuple[int, int], list[int]] = defaultdict(list)
-    for index, position, point in _way_ends(ways):
-        node = ways[index].nodes[position]
-        if len(occurrences[node]) == 1:
+    near_blocked = _near_blocked(ways, blocked)
+    for index, position, point in _dangling_ends(ways, occurrences, blocked):
+        if not _close_to(near_blocked, point):
             cells[_cell(point)].append(len(ends))
-            ends.append((node, index, point))
+            ends.append((index, position, point))
     touching = {
-        index: {w for node in ways[index].nodes for w, _ in occurrences[node]} for index in {e[1] for e in ends}
+        index: {w for node in ways[index].nodes for w, _ in occurrences[node]} for index in {e[0] for e in ends}
     }
     levels = [_level(way.raw.tags) for way in ways]
     margin_lat = SNAP_M / 111_000
@@ -464,7 +493,7 @@ def _snap_joins(
             for x in range(x0, x1 + 1):
                 for y in range(y0, y1 + 1):
                     for end in cells.get((x, y), ()):
-                        _, index, point = ends[end]
+                        index, _, point = ends[end]
                         if other in touching[index] or levels[other] != levels[index]:
                             continue
                         if not _gauges_fit(ways[index].gauges, way.gauges):
@@ -480,7 +509,8 @@ def _snap_joins(
     inserts: dict[int, list[tuple[int, float, int, tuple[float, float]]]] = defaultdict(list)
     next_id = -1
     for end in sorted(best):
-        node, index, point = ends[end]
+        index, position, _ = ends[end]
+        node = ways[index].nodes[position]
         distance, other, edge, t, closest = best[end]
         way = ways[other]
         a, b = way.raw.coords[edge], way.raw.coords[edge + 1]
@@ -493,7 +523,7 @@ def _snap_joins(
             next_id -= 1
             inserts[other].append((edge, t, target, closest))
         joins.append((node, target))
-        log.append(AutoJoin(node, ways[index].raw.id, way.raw.id, distance, "near"))
+        log.append(AutoJoin(ways[index].raw.nodes[position], ways[index].raw.id, way.raw.id, distance, "near"))
     for other, items in inserts.items():
         way = ways[other]
         nodes, coords = list(way.raw.nodes), list(way.raw.coords)
@@ -551,9 +581,11 @@ def build_graph(raw: RawData, overrides: Overrides) -> BuildResult:
     # their ends no longer dangle, then dangling ends close to other track.
     auto_joins: list[AutoJoin] = []
     joins = list(overrides.joins)
-    joins += _turntable_joins(ways, raw.turntables, auto_joins)
-    _realias(ways, joins)
-    joins += _snap_joins(ways, _occurrences(ways), auto_joins)
+    blocked = {alias(n) for n in raw.crossings} | {alias(n) for n in overrides.splits}
+    joins += _turntable_joins(ways, raw.turntables, _occurrences(ways), blocked, auto_joins)
+    alias = _realias(ways, joins)
+    blocked = {alias(n) for n in raw.crossings} | {alias(n) for n in overrides.splits}
+    joins += _snap_joins(ways, _occurrences(ways), blocked, auto_joins)
     alias = _realias(ways, joins)
     crossings = {alias(n) for n in raw.crossings}
     splits = {alias(n): listed for n, listed in overrides.splits.items()}
