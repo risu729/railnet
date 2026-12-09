@@ -56,6 +56,15 @@ def test_private_service_track_alone_that_joins_nothing_is_isolated(tmp_path, se
     assert flagged(build, 21) and flagged(build, 22)
 
 
+def test_private_service_track_with_a_switch_is_not_isolated(tmp_path):
+    # A works whose track OSM tags as sidings throughout: ways 21, 22 and 23 meet at node 4.
+    nodes = {3: (140.1, LAT), 4: (140.101, LAT), 5: (140.102, LAT), 6: (140.102, LAT + 0.001)}
+    spur = {"usage": "industrial", "service": "spur"}
+    ways = {21: ([3, 4], rail(**spur)), 22: ([4, 5], rail(**spur)), 23: ([4, 6], rail(**spur))}
+    build = build_osm(tmp_path / "a.osm.pbf", nodes, ways)
+    assert not any(flagged(build, w) for w in (21, 22, 23))
+
+
 def test_named_private_service_track_that_joins_nothing_is_not_isolated(tmp_path):
     build = _pieces(tmp_path, usage="industrial", service="spur", name="アンテナ移動用線路")
     assert not flagged(build, 21) and not flagged(build, 22)

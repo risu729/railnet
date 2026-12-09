@@ -169,11 +169,12 @@ their electrification or flags. An active piece is part of a working line when
 2. it has a way with `usage=main` or `branch` that is not a yard, siding or other
    `service` track, and carries no route relation for which rule 1 fails; or
 3. it joins no other track at all, has a way with `usage=industrial`, `freight` or
-   `military` that is not `service` track or has a name, and carries no route relation
-   for which rule 1 fails: a private railway of its own, such as a steelworks' network,
-   is a network. Sidings, yards and spurs alone are not: they are a site's track cut off
-   from what it serves, such as the tracks of a depot that meet only at an unmapped
-   traverser.
+   `military`, carries no route relation for which rule 1 fails, and has a switch (a
+   join of three or more of its own segments) or such a way that is not `service`
+   track or has a name: a private railway of its own, such as a steelworks' network,
+   is a network, even when OSM tags all its track as sidings. A siding, yard or spur
+   track without a switch is not: it is a site's track cut off from what it serves, such
+   as a track of a depot whose tracks meet only at an unmapped traverser.
 
 A suspended piece is part of a working line when it joins one, sharing a gauge, so the
 休止区間 switch still shows the suspended section of a line. Every other piece is

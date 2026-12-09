@@ -75,6 +75,6 @@ Smaller owner decisions:
   あおなみ線, which meet only at an unmapped traverser and are tagged as private
   sidings, be left out, and that the remaining unnamed networks be named where public
   information says what they are. A private railway that joins no other track now needs
-  a way that is not `service` track, or a name, to be a network
+  a switch, or a way that is not `service` track or has a name, to be a network
   ([connectivity](connectivity.md#isolated-track)); a way override can give unnamed
   track a `label` ([overrides](data.md#overrides)).

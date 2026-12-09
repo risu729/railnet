@@ -707,23 +707,20 @@ def _flag_isolated(
     carries, it shares a gauge with the longest active piece of that relation and
     reaches it over active track of any gauge; or when it has a way with `usage=main` or
     `branch` that is not `service` track and is not, by the first test, a stray piece of
-    a route relation it carries; or when it joins no other track at all and has a way
-    with `usage=industrial`, `freight` or `military` that is not `service` track or is
-    named (a private railway of its own). A suspended piece is part of a working line when it
+    a route relation it carries; or when it joins no other track at all, has a way
+    with `usage=industrial`, `freight` or `military`, and has such a way that is not
+    `service` track or is named, or has a switch (a private railway of its own). A suspended piece is part of a working line when it
     joins one, sharing a gauge. Every other piece is isolated.
     """
     main_ways = {
         way.raw.id for way in ways if way.raw.tags.get("usage") in MAIN_USAGES and "service" not in way.raw.tags
     }
-    # Private and freight railways that join no other track are networks of their own,
-    # when they have running track: a way that is not `service` track, or a named one.
-    # Sidings, yards and spurs alone are a site's track cut off from what it serves,
-    # such as a depot whose tracks meet only at an unmapped traverser.
-    own_ways = {
-        way.raw.id
-        for way in ways
-        if way.raw.tags.get("usage") in OWN_USAGES and ("service" not in way.raw.tags or way.raw.tags.get("name"))
-    }
+    # Private and freight railways that join no other track are networks of their own
+    # when they have running track (a way that is not `service` track, or a named one)
+    # or a switch. Sidings, yards and spurs without a switch are a site's track cut off
+    # from what it serves, such as a depot whose tracks meet only at an unmapped traverser.
+    own_ways = {way.raw.id for way in ways if way.raw.tags.get("usage") in OWN_USAGES}
+    running_ways = {way.raw.id for way in ways if "service" not in way.raw.tags or way.raw.tags.get("name")}
     pieces = UnionFind(len(segments))
     reach = UnionFind(len(segments))  # active track, whatever its gauge
     for group in groups:
@@ -765,6 +762,12 @@ def _flag_isolated(
 
     neighbours: dict[int, set[int]] = defaultdict(set)
     touching: set[int] = set()  # pieces that join another piece, whatever its gauge or status
+    switched: set[int] = set()  # pieces with a join of three or more of their own segments
+    for group in groups:
+        ends: dict[int, int] = defaultdict(int)
+        for s in group:
+            ends[pieces.find(s)] += 1
+        switched.update(piece for piece, count in ends.items() if count >= 3)
     for group in groups:
         for a, b in combinations(group, 2):
             pa, pb = pieces.find(a), pieces.find(b)
@@ -783,7 +786,12 @@ def _flag_isolated(
         if (
             any(lines)
             or (not lines and ways_here & main_ways)
-            or (not lines and piece not in touching and ways_here & own_ways)
+            or (
+                not lines
+                and piece not in touching
+                and ways_here & own_ways
+                and (ways_here & own_ways & running_ways or piece in switched)
+            )
         ):
             working.add(piece)
     queue = deque(sorted(working))
