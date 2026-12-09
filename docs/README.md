@@ -68,3 +68,6 @@ Smaller owner decisions:
   ([connectivity](connectivity.md#isolated-track)). At 2026-12-09 20:53 UTC (05:53 JST
   on 12-10) the owner chose to keep a private railway that joins no other track (such
   as a steelworks' network) as a network, as before.
+- 2026-12-09 21:27 UTC (06:27 JST on 12-10): the owner asked to split 甘木鉄道 from JR
+  at 基山, where OSM joins them but the 甘木鉄道 track ends at a buffer stop and the
+  rails beyond are buried in gravel ([overrides](data.md#overrides)).
