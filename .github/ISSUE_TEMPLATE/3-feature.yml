@@ -1,0 +1,20 @@
+name: 要望
+description: 新しい機能や、使い方の改善
+labels: [enhancement]
+body:
+  - type: textarea
+    id: want
+    attributes:
+      label: やりたいこと
+      description: 何をしたいのか、今は何に困っているのか
+    validations:
+      required: true
+  - type: textarea
+    id: idea
+    attributes:
+      label: 案
+      description: こうなっているとよい、という形があれば
+  - type: textarea
+    id: notes
+    attributes:
+      label: 補足
