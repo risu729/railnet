@@ -1,0 +1,14 @@
+# Cloudflare Workers static assets: response headers by path (docs/web.md).
+
+/tiles/*
+  Content-Type: application/x-protobuf
+  Cache-Control: public, max-age=31536000, immutable
+
+/graph/*
+  Cache-Control: public, max-age=31536000, immutable
+
+/assets/*
+  Cache-Control: public, max-age=31536000, immutable
+
+/latest.json
+  Cache-Control: public, max-age=60, must-revalidate

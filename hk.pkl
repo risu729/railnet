@@ -34,3 +34,15 @@ steps = (
     fix = "ruff format {{ files }}"
   }
 }
+
+// The projects' tests and builds belong only to check. No glob means the step also
+// runs when no file changed.
+hooks {
+  ["check"] {
+    steps {
+      ["projects"] = new Step {
+        check = "mise run --continue-on-error checks"
+      }
+    }
+  }
+}

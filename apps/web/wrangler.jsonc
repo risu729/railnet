@@ -1,0 +1,12 @@
+// Cloudflare Worker serving the web app and the pipeline's data as static assets
+// (ADR 0003, docs/web.md). Not deployed yet: deployment needs an API token and
+// repository secrets (docs/delivery.md).
+{
+  "name": "senro",
+  "compatibility_date": "2026-12-09",
+  "assets": {
+    // `mise run //apps/web:assets` assembles this directory. not_found_handling stays
+    // at its default ("none"): a missing tile must answer 404, never index.html.
+    "directory": "./dist",
+  },
+}

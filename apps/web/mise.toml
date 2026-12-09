@@ -1,5 +1,50 @@
 #:schema https://mise.jdx.dev/schema/mise.json
 # ref: https://mise.jdx.dev/tasks/
 
-# The web app (Vite, React and TypeScript, docs/connectivity.md) has not landed yet; its
-# tasks go here.
+[tasks."install"]
+description = "Install the web app's locked dependencies."
+run = "bun install --frozen-lockfile"
+
+[tasks."sample"]
+description = "Write the synthetic development sample to public/sample/."
+depends = ["//apps/web:install"]
+run = "bun scripts/make-sample.ts"
+
+[tasks."typecheck"]
+description = "Type-check the web app, its tests and scripts."
+depends = ["//apps/web:install"]
+run = "./node_modules/.bin/tsc --noEmit"
+
+[tasks."test"]
+description = "Run the web app's unit tests."
+depends = ["//apps/web:install"]
+run = "bun test"
+
+[tasks."build"]
+description = "Build the web app into dist/."
+depends = ["//apps/web:sample"]
+run = "./node_modules/.bin/vite build"
+
+[tasks."dev"]
+description = "Start the Vite development server."
+depends = ["//apps/web:sample"]
+run = "./node_modules/.bin/vite"
+
+[tasks."preview"]
+description = "Serve the production build locally."
+depends = ["//apps/web:build"]
+run = "./node_modules/.bin/vite preview"
+
+[tasks."assets"]
+description = "Assemble the Worker's static assets: the web build plus the pipeline's dist/."
+depends = ["//apps/web:build"]
+run = "bun scripts/assemble-assets.ts"
+
+[tasks."bench"]
+description = "Time the network computation on a random graph of Japan's size (not run in CI)."
+depends = ["//apps/web:install"]
+run = "bun scripts/bench.ts"
+
+[tasks."ci"]
+description = "Every check CI runs for apps/web."
+depends = ["//apps/web:typecheck", "//apps/web:test", "//apps/web:build"]

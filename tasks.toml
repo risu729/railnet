@@ -11,3 +11,7 @@ run = "hk fix --all --no-fail-fast"
 ["hooks:install"]
 description = "Install the shared pre-commit checks."
 run = "hk install --mise"
+
+[checks]
+description = "Run every project's tests and builds; called by hk's check hook."
+depends = ["//apps/...:ci"]
