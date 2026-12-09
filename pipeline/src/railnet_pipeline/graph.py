@@ -698,7 +698,11 @@ def _realias(ways: list[_Way], joins: list[tuple[int, int]]) -> _NodeAliases:
 
 
 def _flag_isolated(
-    ways: list[_Way], segments: list[Segment], groups: list[list[int]], route_relations: Mapping[int, set[int]]
+    ways: list[_Way],
+    segments: list[Segment],
+    groups: list[list[int]],
+    route_relations: Mapping[int, set[int]],
+    switch_groups: list[list[int]] | None = None,
 ) -> list[IsolatedPiece]:
     """Flag the track that is not part of a working line (docs/connectivity.md#isolated-track).
 
@@ -763,7 +767,7 @@ def _flag_isolated(
     neighbours: dict[int, set[int]] = defaultdict(set)
     touching: set[int] = set()  # pieces that join another piece, whatever its gauge or status
     switched: set[int] = set()  # pieces with a join of three or more of their own segments
-    for group in groups:
+    for group in groups if switch_groups is None else switch_groups:
         ends: dict[int, int] = defaultdict(int)
         for s in group:
             ends[pieces.find(s)] += 1
@@ -852,7 +856,8 @@ def build_graph(raw: RawData, overrides: Overrides) -> BuildResult:
     auto_joins: list[AutoJoin] = []
     joins = list(overrides.joins)
     blocked = {alias(n) for n in raw.crossings} | {alias(n) for n in overrides.splits}
-    joins += _turntable_joins(ways, raw.turntables, _occurrences(ways), blocked, auto_joins)
+    turntable_joins = _turntable_joins(ways, raw.turntables, _occurrences(ways), blocked, auto_joins)
+    joins += turntable_joins
     alias = _realias(ways, joins)
     blocked = {alias(n) for n in raw.crossings} | {alias(n) for n in overrides.splits}
     joins += _snap_joins(ways, _occurrences(ways), blocked, auto_joins)
@@ -948,7 +953,10 @@ def build_graph(raw: RawData, overrides: Overrides) -> BuildResult:
         segment.power_source = power_source
     folded = _fold_gauges(segments)
     folded_powers = _fold_powers(segments)
-    isolated = _flag_isolated(ways, segments, groups, raw.route_relations)
+    # Track that meets only on a turntable or traverser has no switch there.
+    turntable_nodes = {alias(node) for pair in turntable_joins for node in pair}
+    switch_groups = [g for g, node in zip(groups, group_nodes, strict=True) if node not in turntable_nodes]
+    isolated = _flag_isolated(ways, segments, groups, raw.route_relations, switch_groups)
 
     gauge_keys = sorted({g for s in segments for g in s.attrs.gauges}, key=gauge_sort_key)
     gauge_bit = {g: 1 << i for i, g in enumerate(gauge_keys)}
