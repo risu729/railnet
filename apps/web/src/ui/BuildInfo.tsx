@@ -16,10 +16,10 @@ export function BuildInfo({ build, elapsedMs, basemapAvailable }: Props) {
   return (
     <div className="about">
       <section className="group" aria-labelledby="about-heading">
-        <h3 id="about-heading" className="group-title">
+        <h2 id="about-heading" className="group-title">
           <Info aria-hidden="true" />
           この地図について
-        </h3>
+        </h2>
         <p className="prose">
           物理的に繋がっている線路を1つの「網」として色分けします。何を繋がりとみなすかは「分け方」で選べ、網はブラウザの中で計算します。線路の形は
           OpenStreetMap から取っています。
@@ -34,10 +34,10 @@ export function BuildInfo({ build, elapsedMs, basemapAvailable }: Props) {
         )}
       </section>
       <section className="group" aria-labelledby="build-heading">
-        <h3 id="build-heading" className="group-title">
+        <h2 id="build-heading" className="group-title">
           <Database aria-hidden="true" />
           データ
-        </h3>
+        </h2>
         <dl className="details">
           <dt>OSM の時点</dt>
           <dd>{formatTimestamp(latest.osm_timestamp)}</dd>

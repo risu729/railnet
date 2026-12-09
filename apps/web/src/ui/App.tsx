@@ -248,12 +248,12 @@ export function App() {
           </h1>
           <button
             type="button"
-            className="sheet-toggle icon-button"
+            className="sheet-toggle"
             aria-expanded={sheetOpen}
             aria-controls="panel-body"
-            aria-label={sheetOpen ? "パネルを閉じる" : "パネルを開く"}
             onClick={() => setSheetOpen((open) => !open)}
           >
+            {sheetOpen ? "閉じる" : "ルールと一覧"}
             <ChevronUp aria-hidden="true" />
           </button>
         </header>

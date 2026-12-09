@@ -47,30 +47,37 @@ interface Props {
 /** The rules that decide where networks are cut; display choices live in DisplayPanel. */
 export function RulePanel({ rules, onChange }: Props) {
   const id = useId();
-  const [copied, setCopied] = useState(false);
+  const [copied, setCopied] = useState<"done" | "failed" | null>(null);
   const isDefault = JSON.stringify(rules) === JSON.stringify(DEFAULT_RULES);
 
   useEffect(() => {
-    if (!copied) return;
-    const timer = setTimeout(() => setCopied(false), 2000);
+    if (copied === null) return;
+    const timer = setTimeout(() => setCopied(null), 2500);
     return () => clearTimeout(timer);
   }, [copied]);
 
   const copyLink = () => {
     // The hash already holds the rules (stored-rules.ts).
-    navigator.clipboard?.writeText(location.href).then(
-      () => setCopied(true),
-      () => setCopied(false),
+    if (!navigator.clipboard) {
+      setCopied("failed");
+      return;
+    }
+    navigator.clipboard.writeText(location.href).then(
+      () => setCopied("done"),
+      () => setCopied("failed"),
     );
   };
 
   return (
     <div className="rules">
+      <p className="lead">
+        物理的に繋がっている線路を1つの「網」として色分けします。何を繋がりとみなすかを選べます。
+      </p>
       <section className="group" aria-labelledby={`${id}-gauge`}>
-        <h3 id={`${id}-gauge`} className="group-title">
+        <h2 id={`${id}-gauge`} className="group-title">
           <Ruler aria-hidden="true" />
           軌間
-        </h3>
+        </h2>
         <Choice
           name={`${id}-gauge-mode`}
           label="軌間の扱い"
@@ -81,10 +88,10 @@ export function RulePanel({ rules, onChange }: Props) {
       </section>
 
       <section className="group" aria-labelledby={`${id}-vehicle`}>
-        <h3 id={`${id}-vehicle`} className="group-title">
+        <h2 id={`${id}-vehicle`} className="group-title">
           <Zap aria-hidden="true" />
           同じ車両が自分で走れる範囲
-        </h3>
+        </h2>
         <Choice
           name={`${id}-power-mode`}
           label="電化"
@@ -103,10 +110,10 @@ export function RulePanel({ rules, onChange }: Props) {
       </section>
 
       <section className="group" aria-labelledby={`${id}-include`}>
-        <h3 id={`${id}-include`} className="group-title">
+        <h2 id={`${id}-include`} className="group-title">
           <Check aria-hidden="true" />
           網に含める線路
-        </h3>
+        </h2>
         {INCLUDE_RULES.map((key) => (
           <Switch
             key={key}
@@ -129,8 +136,14 @@ export function RulePanel({ rules, onChange }: Props) {
           初期設定に戻す
         </button>
         <button type="button" className="button" onClick={copyLink}>
-          {copied ? <Check aria-hidden="true" /> : <Link aria-hidden="true" />}
-          <span aria-live="polite">{copied ? "コピーしました" : "このルールのリンクをコピー"}</span>
+          {copied === "done" ? <Check aria-hidden="true" /> : <Link aria-hidden="true" />}
+          <span aria-live="polite">
+            {copied === "done"
+              ? "コピーしました"
+              : copied === "failed"
+                ? "コピーできませんでした。アドレスバーの URL を使ってください"
+                : "このルールのリンクをコピー"}
+          </span>
         </button>
       </div>
     </div>

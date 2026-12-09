@@ -27,6 +27,8 @@ export function Tabs<K extends string>({ label, tabs, active, onChange }: Props<
   const buttons = useRef<(HTMLButtonElement | null)[]>([]);
 
   const onKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
+    // Leave Alt+Arrow (history) and other shortcuts to the browser.
+    if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
     const index = tabs.findIndex((tab) => tab.key === active);
     const next =
       event.key === "ArrowRight"

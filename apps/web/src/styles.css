@@ -143,14 +143,31 @@ button {
   display: none;
 }
 
+.panel-header :focus-visible {
+  outline-color: #fff;
+}
+
 .panel-header .icon-button:hover {
   background: rgb(255 255 255 / 14%);
 }
 
 /* Loading, computing, errors and a new build, between the band and the body. */
 
-.status:empty {
-  display: none;
+/* The live region stays in the tree; it takes no space while empty. */
+.status {
+  position: relative;
+}
+
+/* Busy lines float over the top of the body, so the controls do not move while the
+   networks are computed. */
+.status-line.busy {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: 2;
+  background: var(--surface);
+  box-shadow: 0 2px 6px rgb(0 0 0 / 8%);
 }
 
 .status-line {
@@ -256,6 +273,12 @@ button {
   padding: 4px 16px 16px;
 }
 
+.lead {
+  margin: 12px 0 0;
+  font-size: 0.85rem;
+  color: var(--muted);
+}
+
 .empty {
   margin: 16px 0;
   font-size: 0.85rem;
@@ -299,7 +322,6 @@ button {
   align-items: start;
   gap: 10px;
   padding: 7px 0;
-  cursor: pointer;
 }
 
 .row-icon {
@@ -313,6 +335,7 @@ button {
 
 .row-label {
   font-size: 0.9rem;
+  cursor: pointer;
 }
 
 .switch {
@@ -741,13 +764,32 @@ dl {
     right: 0;
     bottom: 0;
     width: auto;
-    max-height: 65vh;
     border-radius: 14px 14px 0 0;
   }
 
+  .panel.open {
+    height: 65vh;
+  }
+
   .sheet-toggle {
-    display: grid;
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    min-height: 36px;
+    padding: 4px 10px 4px 14px;
+    border: 1px solid rgb(255 255 255 / 40%);
+    border-radius: 999px;
+    background: none;
     color: #fff;
+    font-size: 0.85rem;
+    white-space: nowrap;
+    cursor: pointer;
+  }
+
+  /* On a phone the busy line stays in the sheet, which may be closed. */
+  .status-line.busy {
+    position: static;
+    box-shadow: none;
   }
 
   .sheet-toggle svg.lucide {

@@ -13,27 +13,31 @@ interface SwitchProps {
 
 /** A checkbox drawn as a switch, with an icon, a label and an optional hint. */
 export function Switch({ icon: Icon, label, hint, checked, onChange }: SwitchProps) {
-  const hintId = useId();
+  const id = useId();
+  // The hint is outside the label, so that it is the switch's description, not its name.
   return (
-    <label className="switch-row">
+    <div className="switch-row">
       <Icon className="row-icon" aria-hidden="true" />
       <span className="row-text">
-        <span className="row-label">{label}</span>
+        <label htmlFor={id} className="row-label">
+          {label}
+        </label>
         {hint !== undefined && (
-          <span id={hintId} className="hint">
+          <span id={`${id}-hint`} className="hint">
             {hint}
           </span>
         )}
       </span>
       <input
+        id={id}
         type="checkbox"
         role="switch"
         className="switch"
         checked={checked}
-        aria-describedby={hint === undefined ? undefined : hintId}
+        aria-describedby={hint === undefined ? undefined : `${id}-hint`}
         onChange={(event) => onChange(event.target.checked)}
       />
-    </label>
+    </div>
   );
 }
 

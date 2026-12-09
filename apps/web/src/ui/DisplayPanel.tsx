@@ -26,7 +26,8 @@ function LineSample({
   dashed?: boolean;
   thin?: boolean;
 }) {
-  const width = thin ? 2 : 3.5;
+  // Sidings are drawn at 0.4 of the normal width from zoom 8 (layers.ts).
+  const width = thin ? 1.4 : 3.5;
   return (
     <svg className="line-sample" viewBox="0 0 36 12" aria-hidden="true">
       <line
@@ -36,7 +37,7 @@ function LineSample({
         y2="6"
         stroke={color}
         strokeWidth={width}
-        strokeLinecap="round"
+        strokeLinecap={dashed ? "butt" : "round"}
         strokeDasharray={dashed ? `${width * 2} ${width * 1.5}` : undefined}
       />
       {color2 !== undefined && (
@@ -59,9 +60,9 @@ export function DisplayPanel({ showBoundaries, onShowBoundaries }: Props) {
   return (
     <div className="display">
       <section className="group" aria-labelledby="display-layers">
-        <h3 id="display-layers" className="group-title">
+        <h2 id="display-layers" className="group-title">
           地図に出すもの
-        </h3>
+        </h2>
         <Switch
           icon={Triangle}
           label={BOUNDARIES_LABEL}
@@ -71,9 +72,9 @@ export function DisplayPanel({ showBoundaries, onShowBoundaries }: Props) {
         />
       </section>
       <section className="group" aria-labelledby="display-legend">
-        <h3 id="display-legend" className="group-title">
+        <h2 id="display-legend" className="group-title">
           凡例
-        </h3>
+        </h2>
         <ul className="legend">
           <li>
             <span className="legend-lines">

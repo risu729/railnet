@@ -40,9 +40,9 @@ export function NetworkList({ meta, result, selected, onSelect }: Props) {
   );
   return (
     <section className="networks" aria-labelledby="networks-heading">
-      <h3 id="networks-heading" className="group-title">
+      <h2 id="networks-heading" className="group-title">
         長い順に {result.count.toLocaleString("ja-JP")} 個
-      </h3>
+      </h2>
       <ol className="network-list">{Array.from({ length: visible }, (_, net) => item(net))}</ol>
       {/* A selected network further down is shown on its own, without growing the list. */}
       {selected !== null && selected >= visible && selected < result.count && (
