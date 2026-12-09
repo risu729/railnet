@@ -139,6 +139,13 @@
   source: https://www.isumirail.co.jp/
   note: >-
     いすみ鉄道's top page, read on 2026-12-09: "国吉駅～上総中川駅間の脱線事故の影響により、全線で運転を見合わせています。", with reopening expected around autumn 2027.
+# 甘木鉄道 at 基山: OSM runs 甘木鉄道 way 24929010 into JR 鹿児島本線 way 400044980 at node
+# 4026759934, but its track ends at a buffer stop and the rails beyond are buried in gravel.
+- node: 4026759934
+  force_split: true
+  source: https://www.haisenryakuzu.net/documents/jr/kyushu/kagoshima_1/
+  note: >-
+    The JR 基山 diagram draws no 甘木鉄道 track; ja.wikipedia's 基山駅 article says "JRとは線路が繋がっていない（車止めから先の線路は撤去されていないが砂利が盛られて行き止まりになっている）". The owner chose to split it on 2026-12-09 21:27 UTC (06:27 JST on 12-10).
 # Depot tracks that OSM leaves a few metres short of the ladder track that leads to them.
 - nodes: [8004972585, 1541425228]
   force_join: true
