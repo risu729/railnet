@@ -64,6 +64,7 @@ Smaller owner decisions:
   1 km, which are mostly wrong, be checked and left out "not all by distance". All 119
   were checked: rails of lines left elsewhere, stubs with another gauge than their line,
   track reached only through a suspended section, and track that reaches no line. The
-  isolated flag now covers all four by rule, without a length limit, and a piece that
-  reaches only `usage=industrial`, `freight` or `military` track is isolated too
-  ([connectivity](connectivity.md#isolated-track)).
+  isolated flag now covers all four by rule, without a length limit
+  ([connectivity](connectivity.md#isolated-track)). At 2026-12-09 20:53 UTC (05:53 JST
+  on 12-10) the owner chose to keep a private railway that joins no other track (such
+  as a steelworks' network) as a network, as before.

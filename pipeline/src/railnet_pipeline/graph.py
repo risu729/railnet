@@ -48,6 +48,7 @@ from .model import (
 from .overrides import Overrides
 from .tags import (
     MAIN_USAGES,
+    OWN_USAGES,
     classify_way,
     flags_from_tags,
     gauges_from_tags,
@@ -699,12 +700,15 @@ def _flag_isolated(
     carries, it shares a gauge with the longest active piece of that relation and
     reaches it over active track of any gauge; or when it has a way with `usage=main` or
     `branch` that is not `service` track and is not, by the first test, a stray piece of
-    a route relation it carries. A suspended piece is part of a working line when it
+    a route relation it carries; or when it joins no other track at all and has a way
+    with `usage=industrial`, `freight` or `military` (a private railway of its own). A suspended piece is part of a working line when it
     joins one, sharing a gauge. Every other piece is isolated.
     """
     main_ways = {
         way.raw.id for way in ways if way.raw.tags.get("usage") in MAIN_USAGES and "service" not in way.raw.tags
     }
+    # Private and freight railways that join no other track are networks of their own.
+    own_ways = {way.raw.id for way in ways if way.raw.tags.get("usage") in OWN_USAGES}
     pieces = UnionFind(len(segments))
     reach = UnionFind(len(segments))  # active track, whatever its gauge
     for group in groups:
@@ -744,20 +748,29 @@ def _flag_isolated(
         other = anchor[relation][1]
         return bool(first[piece].attrs.gauges & first[other].attrs.gauges) and reach.find(piece) == reach.find(other)
 
+    neighbours: dict[int, set[int]] = defaultdict(set)
+    touching: set[int] = set()  # pieces that join another piece, whatever its gauge or status
+    for group in groups:
+        for a, b in combinations(group, 2):
+            pa, pb = pieces.find(a), pieces.find(b)
+            if pa == pb:
+                continue
+            touching.update((pa, pb))
+            if segments[a].attrs.gauges & segments[b].attrs.gauges:
+                neighbours[pa].add(pb)
+                neighbours[pb].add(pa)
     working: set[int] = set()
     for piece, piece_members in members.items():
         if piece in suspended:
             continue
         lines = [on_line(piece, relation) for relation in relations[piece]]
-        if any(lines) or (not lines and any(segments[s].way in main_ways for s in piece_members)):
+        ways_here = {segments[s].way for s in piece_members}
+        if (
+            any(lines)
+            or (not lines and ways_here & main_ways)
+            or (not lines and piece not in touching and ways_here & own_ways)
+        ):
             working.add(piece)
-    neighbours: dict[int, set[int]] = defaultdict(set)
-    for group in groups:
-        for a, b in combinations(group, 2):
-            pa, pb = pieces.find(a), pieces.find(b)
-            if pa != pb and segments[a].attrs.gauges & segments[b].attrs.gauges:
-                neighbours[pa].add(pb)
-                neighbours[pb].add(pa)
     queue = deque(sorted(working))
     while queue:
         piece = queue.popleft()

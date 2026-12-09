@@ -43,9 +43,19 @@ def test_a_yard_with_a_main_usage_is_not_a_line_of_its_own(tmp_path):
     assert flagged(build, 21) and flagged(build, 22)
 
 
-@pytest.mark.parametrize("usage", ["industrial", "freight", "military", "tourism"])
-def test_track_that_reaches_only_other_usages_is_isolated(tmp_path, usage):
+@pytest.mark.parametrize("usage", ["industrial", "freight", "military"])
+def test_a_private_railway_that_joins_nothing_is_not_isolated(tmp_path, usage):
     build = _pieces(tmp_path, usage=usage)
+    assert not flagged(build, 21) and not flagged(build, 22)
+
+
+def test_a_private_siding_of_another_gauge_on_a_line_is_isolated(tmp_path):
+    build = _line(tmp_path, rail(gauge="1435", usage="industrial", service="spur"), relations=route(90, "A線", 1, 2, 4))
+    assert flagged(build, 3) and not flagged(build, 2)
+
+
+def test_track_that_reaches_only_a_tourist_usage_is_isolated(tmp_path):
+    build = _pieces(tmp_path, usage="tourism")
     assert flagged(build, 21) and flagged(build, 22)
 
 

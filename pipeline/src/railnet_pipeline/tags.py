@@ -25,6 +25,8 @@ STATION_RAILWAY = frozenset({"station", "halt"})
 TURNTABLE_RAILWAY = frozenset({"turntable", "traverser"})
 # `usage` values of a working line on their own (docs/connectivity.md#isolated-track).
 MAIN_USAGES = frozenset({"main", "branch"})
+# `usage` values of a private or freight railway, a line of its own when it joins nothing.
+OWN_USAGES = frozenset({"industrial", "freight", "military"})
 STATION_MODES = ("train", "subway", "light_rail", "tram", "monorail")
 
 _GAUGE_ITEM = re.compile(r"^\s*(\d+)\s*(mm)?\s*$")

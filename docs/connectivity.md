@@ -167,16 +167,19 @@ their electrification or flags. An active piece is part of a working line when
    OSM ID, not their name), it shares a gauge with the longest active piece of that
    relation and reaches it over active track of any gauge; or
 2. it has a way with `usage=main` or `branch` that is not a yard, siding or other
-   `service` track, and carries no route relation for which rule 1 fails.
+   `service` track, and carries no route relation for which rule 1 fails; or
+3. it joins no other track at all, has a way with `usage=industrial`, `freight` or
+   `military`, and carries no route relation for which rule 1 fails: a private railway
+   of its own, such as a steelworks' network, is a network.
 
 A suspended piece is part of a working line when it joins one, sharing a gauge, so the
 休止区間 switch still shows the suspended section of a line. Every other piece is
 flagged isolated. That covers the rails of a line left elsewhere (short pieces mapped as
 active in the middle of the suspended 肥薩線), a stub tagged with another gauge than its
-line, an unnamed siding with two gauges at a dual-gauge station, active track reached
-only through a suspended section, and track that reaches no line at all, such as a
-factory's own siding with `usage=industrial`, the rails of a traverser in a depot and an
-amusement ride.
+line or a private siding with another gauge than the line it leaves, an unnamed siding
+with two gauges at a dual-gauge station, active track reached only through a suspended
+section, and track that reaches no line and is not a private railway, such as the rails
+of a traverser in a depot, a depot track inside a building and an amusement ride.
 
 Known limits: a way tagged with another gauge in the middle of a line is isolated on
 its own, which leaves a gap; a line that is suspended throughout but keeps a short
