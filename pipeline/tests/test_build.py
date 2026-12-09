@@ -146,8 +146,8 @@ def test_previous_build_diff(built, tmp_path):
     same = run_build(MINI, BuildPaths(tmp_path / "a", tmp_path / "wa"), OVERRIDES, [EXPECTED], previous=previous)
     assert same["previous"]["changes"] == [] and same["ok"]
     assert same["previous"]["previous_build_id"] == report["build_id"]
-    # Without the overrides the force-joined U線/V線 network splits, and the tow-only
-    # connector no longer exists as a separate flag.
+    # Without the overrides the force-joined U線/V線 network splits, and 大江戸線 is no
+    # longer linear-motor track.
     changed = run_build(MINI, BuildPaths(tmp_path / "b", tmp_path / "wb"), None, [], previous=previous)
     assert changed["previous"]["failed"] is False  # all fixture networks are below 20 km
     strict = DiffLimits(0.1, 0.5)
@@ -190,6 +190,11 @@ def test_odd_gauges_and_unused_overrides_in_a_full_build(tmp_path):
     overrides.write_text("- way: 99\n  gauge: '1067'\n  source: https://example.com/x\n", encoding="utf-8")
     failing = run_build(source, BuildPaths(tmp_path / "dist2", tmp_path / "work2"), overrides, [])
     assert not failing["ok"] and failing["override_problems"] == ["way 99: not in the extract"]
+    overrides.write_text(
+        "- name: 無い線\n  linear_motor: true\n  source: https://example.com/x\n", encoding="utf-8"
+    )
+    failing = run_build(source, BuildPaths(tmp_path / "dist3", tmp_path / "work3"), overrides, [])
+    assert failing["override_problems"] == ["name 無い線: no included way has this name"]
 
 
 def test_cli(tmp_path, capsys):

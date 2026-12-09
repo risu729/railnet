@@ -8,9 +8,10 @@ RAIL = KINDS.index("rail")
 
 def make_graph(blocks, links, names=("A", "B")):
     """blocks: (gauge mask, name index or None, length, flags)."""
-    graph = Graph(gauges=["1067", "1435"], kinds=list(KINDS), names=list(names))
+    graph = Graph(gauges=["1067", "1435"], powers=["unknown"], kinds=list(KINDS), names=list(names))
     for mask, name, length, flags in blocks:
         graph.block_gauges.append(mask)
+        graph.block_power.append(1)
         graph.block_name.append(NO_NAME if name is None else name)
         graph.block_length.append(length)
         graph.block_kind.append(RAIL)

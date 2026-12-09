@@ -7,10 +7,13 @@
 # - way: 123456789          # or a list of way IDs
 #   gauge: "1067;1435"      # gauge keys: millimetres, or monorail, agt, unknown
 #   status: suspended       # active or suspended
-#   tow_only: true
+#   linear_motor: true      # or false; see the name entries below
 #   freight_only: true      # or false to clear the flag that OSM tags give
 #   source: https://...
 #   note: optional free text
+# - name: 都営地下鉄大江戸線   # a way `name` tag, or a list of them
+#   linear_motor: true      # the only field a name entry takes
+#   source: https://...
 # - nodes: [111, 222]       # two node IDs that are one physical join
 #   force_join: true
 #   source: https://...
@@ -22,8 +25,23 @@
 # An entry that matches no included way or node, or changes nothing, fails the build,
 # as do two entries that set different values.
 #
-- way: 858821674
-  tow_only: true
-  source: https://www.kotsu.metro.tokyo.jp/initiatives/safety/measures_safety/subway/maintenance/
+- name: 都営地下鉄大江戸線
+  linear_motor: true
+  source: https://www.mlit.go.jp/common/000219689.pdf
   note: >-
-    汐留連絡線 between 大江戸線 汐留 and 浅草線 (in use since 2006-04-01, https://www.kotsu.metro.tokyo.jp/about/ayumi/subway.html). 大江戸線 cars use linear motors and cannot run on 浅草線, so an E5000 electric locomotive tows them to 馬込車両検修場. OSM tags this way as 都営地下鉄大江戸線 but it is in no route relation, and it is the only track in the API map of 139.757,35.660,139.767,35.668 (read on 2026-12-09) that joins 大江戸線 to 浅草線 (way 843583537 at node 8005875031). The way is 730 m long: its first 300 m lie in the 汐留 station area, where it meets the 大江戸線 main line (way 858821675) and short crossovers (ways 858821670, 858821671), so that part is flagged too; the main line ways are not.
+    The MLIT page on linear metros lists the seven linear-motor subway lines in Japan (大阪, 東京, 神戸, 福岡,
+    横浜 and 仙台). 大江戸線 cars cannot run on 浅草線, so an E5000 electric locomotive tows them over the
+    汐留連絡線 to 馬込車両検修場 (https://www.kotsu.metro.tokyo.jp/initiatives/safety/measures_safety/subway/maintenance/).
+    OSM names the connector (way 858821674) 都営地下鉄大江戸線 too, so it counts as linear-motor track and
+    the boundary is where it meets 浅草線 (way 843583537 at node 8005875031).
+- name:
+    - Osaka Metro長堀鶴見緑地線
+    - Osaka Metro今里筋線
+    - 神戸市営地下鉄海岸線
+    - 福岡市地下鉄七隈線
+    - 横浜市営地下鉄グリーンライン
+    - 仙台市地下鉄東西線
+  linear_motor: true
+  source: https://www.mlit.go.jp/common/000219689.pdf
+  note: >-
+    The other six lines of the MLIT list. Way names read from the OpenStreetMap API on 2026-12-09.

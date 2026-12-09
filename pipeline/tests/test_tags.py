@@ -6,9 +6,12 @@ from railnet_pipeline.tags import (
     classify_way,
     flags_from_tags,
     gauges_from_tags,
+    is_linear_motor,
     is_station,
     parse_gauge,
+    powers_from_tags,
     unreadable_gauge,
+    unreadable_power,
 )
 
 
@@ -88,3 +91,42 @@ def test_unreadable_gauge():
     # A monorail's or a rubber-tyred line's gauge tag is not used.
     assert unreadable_gauge({"gauge": "straddle"}, "monorail") is None
     assert unreadable_gauge({"gauge": "x", "rubber_tyres": "yes"}, "subway") is None
+
+
+@pytest.mark.parametrize(
+    ("tags", "expected"),
+    [
+        ({"electrified": "contact_line", "voltage": "1500", "frequency": "0"}, {"dc:1500:contact_line"}),
+        ({"electrified": "contact_line", "voltage": "1500"}, {"dc:1500:contact_line"}),
+        ({"electrified": "rail", "voltage": "600", "frequency": "0"}, {"dc:600:rail"}),
+        ({"electrified": "contact_line", "voltage": "20000", "frequency": "50"}, {"ac:20000:50:contact_line"}),
+        ({"electrified": "no"}, {"none"}),
+        ({"electrified": "no", "voltage": "1500"}, {"none"}),
+        (
+            {"electrified": "contact_line", "voltage": "1500;20000", "frequency": "0;50"},
+            {"dc:1500:contact_line", "ac:20000:50:contact_line"},
+        ),
+        ({"electrified": "contact_line;rail", "voltage": "1500;600"}, {"dc:1500:contact_line", "dc:600:rail"}),
+        # Missing or unreadable: inferred from the neighbours.
+        ({}, None),
+        ({"electrified": "yes", "voltage": "1500"}, None),
+        ({"electrified": "contact_line"}, None),
+        ({"electrified": "contact_line", "voltage": "20000"}, None),
+        ({"electrified": "contact_line", "voltage": "1.5kV"}, None),
+        ({"electrified": "contact_line", "voltage": "1500", "frequency": "x"}, None),
+        ({"electrified": "contact_line;rail;rail", "voltage": "1500;600"}, None),
+    ],
+)
+def test_powers_from_tags(tags, expected):
+    assert powers_from_tags(tags) == (None if expected is None else frozenset(expected))
+
+
+def test_unreadable_power():
+    assert unreadable_power({"electrified": "yes", "voltage": "1500"}) == "electrified=yes voltage=1500"
+    assert unreadable_power({"electrified": "no"}) is None
+    assert unreadable_power({}) is None
+
+
+def test_linear_motor_tag():
+    assert is_linear_motor({"propulsion": "linear_motor"})
+    assert not is_linear_motor({"propulsion": "motor"})

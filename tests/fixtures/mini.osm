@@ -1,7 +1,8 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!-- Synthetic railway data for railnet's pipeline tests; not real OpenStreetMap data.
      Seikan-like section (y = 41.00), diamond crossing (40.90), monorail, AGT and a way
-     without any gauge (40.76-40.80), tow-only connector (40.70), force_join (40.60),
+     without any gauge (40.76-40.80), linear-motor subway and its connector (40.70-40.71),
+     electrification (40.65), force_join (40.60),
      an unjoined near miss (40.55) and excluded ways (40.48-40.50). -->
 <osm version="0.6" generator="hand-written">
   <node id="1" version="1" timestamp="2026-12-01T00:00:00Z" lat="41.00" lon="139.90">
@@ -66,6 +67,13 @@
   <node id="52" version="1" timestamp="2026-12-01T00:00:00Z" lat="40.70" lon="139.92"/>
   <node id="53" version="1" timestamp="2026-12-01T00:00:00Z" lat="40.70" lon="139.94"/>
   <node id="54" version="1" timestamp="2026-12-01T00:00:00Z" lat="40.70" lon="139.96"/>
+  <node id="55" version="1" timestamp="2026-12-01T00:00:00Z" lat="40.71" lon="139.90"/>
+  <node id="81" version="1" timestamp="2026-12-01T00:00:00Z" lat="40.65" lon="139.90"/>
+  <node id="82" version="1" timestamp="2026-12-01T00:00:00Z" lat="40.65" lon="139.92"/>
+  <node id="83" version="1" timestamp="2026-12-01T00:00:00Z" lat="40.65" lon="139.94"/>
+  <node id="84" version="1" timestamp="2026-12-01T00:00:00Z" lat="40.65" lon="139.96"/>
+  <node id="85" version="1" timestamp="2026-12-01T00:00:00Z" lat="40.66" lon="139.92"/>
+  <node id="86" version="1" timestamp="2026-12-01T00:00:00Z" lat="40.66" lon="139.96"/>
   <node id="61" version="1" timestamp="2026-12-01T00:00:00Z" lat="40.60" lon="139.90"/>
   <node id="62" version="1" timestamp="2026-12-01T00:00:00Z" lat="40.60" lon="139.92"/>
   <node id="63" version="1" timestamp="2026-12-01T00:00:00Z" lat="40.60" lon="139.92002"/>
@@ -234,13 +242,18 @@
     <tag k="railway" v="rail"/>
     <tag k="name" v="不明線"/>
   </way>
-  <!-- Two subway lines joined only by a connector that the overrides mark tow_only. -->
+  <!-- A linear-motor subway (the overrides name 大江戸線), its depot track (inferred
+       linear) and a connector to a subway on a passenger route (浅草線). The connector
+       has no electrification tags: inferred from both neighbours. -->
   <way id="501" version="1" timestamp="2026-12-01T00:00:00Z">
     <nd ref="51"/>
     <nd ref="52"/>
     <tag k="railway" v="subway"/>
     <tag k="gauge" v="1435"/>
     <tag k="name" v="大江戸線"/>
+    <tag k="electrified" v="contact_line"/>
+    <tag k="voltage" v="1500"/>
+    <tag k="frequency" v="0"/>
   </way>
   <way id="502" version="1" timestamp="2026-12-01T00:00:00Z">
     <nd ref="52"/>
@@ -255,6 +268,66 @@
     <tag k="railway" v="subway"/>
     <tag k="gauge" v="1435"/>
     <tag k="name" v="浅草線"/>
+    <tag k="electrified" v="contact_line"/>
+    <tag k="voltage" v="1500"/>
+    <tag k="frequency" v="0"/>
+  </way>
+  <way id="504" version="1" timestamp="2026-12-01T00:00:00Z">
+    <nd ref="51"/>
+    <nd ref="55"/>
+    <tag k="railway" v="subway"/>
+    <tag k="gauge" v="1435"/>
+    <tag k="service" v="yard"/>
+    <tag k="electrified" v="contact_line"/>
+    <tag k="voltage" v="1500"/>
+    <tag k="frequency" v="0"/>
+  </way>
+  <!-- Electrification: 1500 V DC overhead, 20 kV 50 Hz AC, no electrification, a
+       600 V DC third rail branch, and an AC spur whose `electrified=yes` is inferred. -->
+  <way id="801" version="1" timestamp="2026-12-01T00:00:00Z">
+    <nd ref="81"/>
+    <nd ref="82"/>
+    <tag k="railway" v="rail"/>
+    <tag k="gauge" v="1067"/>
+    <tag k="name" v="直流線"/>
+    <tag k="electrified" v="contact_line"/>
+    <tag k="voltage" v="1500"/>
+    <tag k="frequency" v="0"/>
+  </way>
+  <way id="802" version="1" timestamp="2026-12-01T00:00:00Z">
+    <nd ref="82"/>
+    <nd ref="83"/>
+    <tag k="railway" v="rail"/>
+    <tag k="gauge" v="1067"/>
+    <tag k="name" v="交流線"/>
+    <tag k="electrified" v="contact_line"/>
+    <tag k="voltage" v="20000"/>
+    <tag k="frequency" v="50"/>
+  </way>
+  <way id="803" version="1" timestamp="2026-12-01T00:00:00Z">
+    <nd ref="83"/>
+    <nd ref="84"/>
+    <tag k="railway" v="rail"/>
+    <tag k="gauge" v="1067"/>
+    <tag k="name" v="非電化線"/>
+    <tag k="electrified" v="no"/>
+  </way>
+  <way id="804" version="1" timestamp="2026-12-01T00:00:00Z">
+    <nd ref="82"/>
+    <nd ref="85"/>
+    <tag k="railway" v="rail"/>
+    <tag k="gauge" v="1067"/>
+    <tag k="name" v="第三軌条線"/>
+    <tag k="electrified" v="rail"/>
+    <tag k="voltage" v="600"/>
+  </way>
+  <way id="805" version="1" timestamp="2026-12-01T00:00:00Z">
+    <nd ref="83"/>
+    <nd ref="86"/>
+    <tag k="railway" v="rail"/>
+    <tag k="gauge" v="1067"/>
+    <tag k="service" v="spur"/>
+    <tag k="electrified" v="yes"/>
   </way>
   <!-- Ends 1.7 m apart without a shared node; the overrides force_join nodes 62 and 63. -->
   <way id="601" version="1" timestamp="2026-12-01T00:00:00Z">
@@ -340,5 +413,11 @@
     <tag k="type" v="route"/>
     <tag k="route" v="tram"/>
     <tag k="name" v="城南線"/>
+  </relation>
+  <relation id="1006" version="1" timestamp="2026-12-01T00:00:00Z">
+    <member type="way" ref="503" role=""/>
+    <tag k="type" v="route"/>
+    <tag k="route" v="subway"/>
+    <tag k="name" v="浅草線"/>
   </relation>
 </osm>
