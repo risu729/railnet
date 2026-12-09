@@ -141,7 +141,8 @@ checks:
       - {station: 新藤原}
   - name: JR Freight branches and port railways connected to JR in Tohoku
     note: >-
-      The build of 2026-12-08 (https://github.com/risu729/railnet/issues/10) found no station node for 酒田港, 石巻港, 仙台北港 or 仙台埠頭. 仙台北港 is mapped as the landuse=railway area https://www.openstreetmap.org/way/1498023093. On 2026-12-09 Nominatim found no railway feature named 石巻港 or 仙台埠頭, and 酒田港 was not checked, so these three give their point with `at`: the station point of the GSI place-name search for 酒田港 and 石巻港, and ja.wikipedia for 仙台埠頭, for which no primary source with coordinates was found.
+      The build of 2026-12-08 (https://github.com/risu729/railnet/issues/10) found no station node for 酒田港, 石巻港, 仙台北港 or 仙台埠頭. 仙台北港 is mapped as the landuse=railway area https://www.openstreetmap.org/way/1498023093. On 2026-12-09 Nominatim found no railway feature named 石巻港 or 仙台埠頭, and 酒田港 was not checked, so these three give their point with `at`: the station point of the GSI place-name search for 酒田港 and 石巻港, and ja.wikipedia for 仙台埠頭, for which no primary source with coordinates was found. The build of 2026-12-09 (https://github.com/risu729/railnet/actions/runs/48355064914) resolved those four but found no enabled track under the default rules near 秋田港. The owner decided on 2026-12-09 17:02 UTC (02:02 JST on 12-10) that station names are not important, so this check is unverified: it stays in the report and never fails the build.
+    unverified: true
     same:
       - 東北本線
       - {station: 秋田港}

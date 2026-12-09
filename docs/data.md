@@ -111,14 +111,14 @@ case is unverified until then.
   (`same`), in different networks (`different`) or reach no enabled track (`absent`)
   under the default rules or the rules a check names. The connections the table lists
   but nobody has verified (津軽鉄道, 弘南鉄道, 福島交通, 岩手開発鉄道, 秋田内陸縦貫鉄道
-  at 鷹巣, and others noted in the file) are `unverified: true`: they appear in the
-  report but never fail the build. A `same` check also needs at least 95% of each line
-  reference's enabled length in the common network, so a break inside a line fails it
-  even when the line's ends share a network; pieces of the line shorter than 1 km in
-  total per other network are ignored, and the longer ones are reported. Station
-  references need only one of their nearby tracks in the network, since other lines
-  often pass within the station radius. An `absent` check fails when a reference is not
-  found at all (a misspelt name would otherwise pass), unless it sets
+  at 鷹巣, the JR Freight port stations in Tohoku, and others noted in the file) are
+  `unverified: true`: they appear in the report but never fail the build. A `same` check
+  also needs at least 95% of each line reference's enabled length in the common network,
+  so a break inside a line fails it even when the line's ends share a network; pieces of
+  the line shorter than 1 km in total per other network are ignored, and the longer ones
+  are reported. Station references need only one of their nearby tracks in the network,
+  since other lines often pass within the station radius. An `absent` check fails when a
+  reference is not found at all (a misspelt name would otherwise pass), unless it sets
   `allow_missing: true`, as the checks of abolished sections do.
 - A station reference is located at points, and its tracks are the tracks within
   `station_radius_m` of them. The points are the first of these that the
