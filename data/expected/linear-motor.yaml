@@ -11,7 +11,7 @@ checks:
   - name: 長堀鶴見緑地線 stays whole when linear-motor track is split
     unverified: true
     note: >-
-      Both tracks of the line are linear-motor track in the build of 2026-12-09 (run https://github.com/risu729/railnet/actions/runs/48381367638), but in OSM the two tracks are not joined to each other, so the line is two networks under any rules.
+      Both tracks of the line are linear-motor track in the build of 2026-12-09 (run https://github.com/risu729/railnet/actions/runs/48381367638), but in OSM the two tracks are not joined to each other, so the line is two networks under any rules (also in the main build https://github.com/risu729/railnet/actions/runs/48378141308).
     rules: {splitLinear: true}
     same: [Osaka Metro長堀鶴見緑地線]
   - name: 今里筋線 stays whole when linear-motor track is split
@@ -24,14 +24,13 @@ checks:
     rules: {splitLinear: true}
     same: [福岡市地下鉄七隈線]
   - name: グリーンライン stays whole when linear-motor track is split
-    unverified: true
     note: >-
-      Both tracks of the line are linear-motor track in the build of 2026-12-09 (run https://github.com/risu729/railnet/actions/runs/48381367638), but in OSM the two tracks are not joined to each other, so the line is two networks under any rules.
+      Its depot track has the line name only through a route relation; it broke off until name entries matched route relation names too (run https://github.com/risu729/railnet/actions/runs/48381367638).
     rules: {splitLinear: true}
     same: [横浜市営地下鉄グリーンライン]
   - name: 東西線 (仙台) stays whole when linear-motor track is split
     unverified: true
     note: >-
-      Both tracks of the line are linear-motor track in the build of 2026-12-09 (run https://github.com/risu729/railnet/actions/runs/48381367638), but in OSM the two tracks are not joined to each other, so the line is two networks under any rules.
+      Both tracks of the line are linear-motor track in the build of 2026-12-09 (run https://github.com/risu729/railnet/actions/runs/48381367638), but in OSM the two tracks are not joined to each other, so the line is two networks under any rules (also in the main build https://github.com/risu729/railnet/actions/runs/48378141308).
     rules: {splitLinear: true}
     same: [仙台市地下鉄東西線]

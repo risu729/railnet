@@ -201,9 +201,10 @@ def _prepare_ways(
             unreadable_powers[way_id] = odd_power
         tagged_linear = is_linear_motor(way.tags)
         linear: bool | None = True if tagged_linear else (False if passenger else None)
-        way_name = way.tags.get("name")
-        if way_name in overrides.linear_names:
-            linear_names[way_name] = linear_names.get(way_name, False) or not tagged_linear
+        # A name entry matches the way's `name` or the name of a route relation it is in:
+        # depot and crossover ways often carry the line only through the relation.
+        for name in {way.tags.get("name"), *(name for _, name in routes)} & overrides.linear_names.keys():
+            linear_names[name] = linear_names.get(name, False) or not tagged_linear
             linear = True
         if override is not None and override.linear_motor is not None:
             if tagged_linear == override.linear_motor:
@@ -221,9 +222,9 @@ def _prepare_ways(
         )
     for name in sorted(overrides.linear_names):
         if name not in linear_names:
-            problems.append(f"name {name}: no included way has this name")
+            problems.append(f"name {name}: no included way or its route relation has this name")
         elif not linear_names[name]:
-            problems.append(f"name {name}: every way with this name already has propulsion=linear_motor")
+            problems.append(f"name {name}: every way it matches already has propulsion=linear_motor")
     return ways, unreadable, unreadable_powers
 
 

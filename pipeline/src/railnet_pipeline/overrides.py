@@ -31,7 +31,8 @@ class WayOverride:
 @dataclass
 class Overrides:
     ways: dict[int, WayOverride] = field(default_factory=dict)
-    # `name` entries: ways whose `name` tag is one of these are linear-motor track.
+    # `name` entries: ways whose `name` tag, or the name of a route relation they are
+    # in, is one of these are linear-motor track.
     linear_names: dict[str, list[str]] = field(default_factory=dict)
     joins: list[tuple[int, int]] = field(default_factory=list)
     # force_split node -> the ways that pass through it and are cut there too

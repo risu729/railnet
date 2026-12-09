@@ -59,9 +59,10 @@ like). An entry can set:
 
 - `gauge`;
 - `status`: `active` or `suspended`;
-- `linear_motor`: on a way entry, `true` or `false` sets or clears flag linear_motor;
-  a `name` entry takes `linear_motor: true` only and marks every way with that `name`
-  tag ([connectivity](connectivity.md#electrification-and-drive));
+- `linear_motor`: on a way entry, `true` or `false` sets or clears flag linear_motor; a
+  `name` entry takes `linear_motor: true` only and marks every way with that `name` tag
+  or in a route relation with that name
+  ([connectivity](connectivity.md#electrification-and-drive));
 - `freight_only`: `true` sets flag freight_only, `false` clears it;
 - `force_join`: two node IDs that are one physical join;
 - `force_split`: a shared node that is not a physical join. Nothing connects at it; a
@@ -73,7 +74,7 @@ an `http` or `https` URL; the build stops on an invalid entry, and on two entrie
 set one field of a way to different values or a node that is both force-joined and
 force-split. The build report lists every entry that matches nothing or changes nothing,
 and such an entry fails the build: a way that is not in the extract or is not included
-track, a `name` that no included way has or whose ways all have
+track, a `name` that no included way or its route relation has, or whose ways all have
 `propulsion=linear_motor` already (an override adds such a way only with `status`), a
 value OSM already has, a `force_join` node that no included way uses, a `force_split`
 node that no included way uses or that only one way reaches without `split_ways`, and a

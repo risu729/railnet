@@ -120,7 +120,8 @@ Electrification keys are read from `electrified`, `voltage` and `frequency`:
   bitmask: beyond that the keys with the least track length become `unknown`.
 
 A way is linear-motor track (flag linear_motor) when it has `propulsion=linear_motor`,
-when its `name` is listed in a `name` entry of `data/overrides.yaml`, or when a way
+when its `name`, or the name of a route relation it is in, is listed in a `name` entry
+of `data/overrides.yaml`, or when a way
 override sets `linear_motor: true`. A way that is none of these and is a member of a
 passenger route relation is not. The rest (depots, sidings, connectors in no passenger
 route) form connected runs that are linear-motor track when every known neighbour is,

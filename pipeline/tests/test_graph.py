@@ -118,16 +118,19 @@ def test_linear_motor(mini):
     graph = mini.graph
     linear, depot = block_of_way(mini, 501), block_of_way(mini, 504)
     connector, conventional = block_of_way(mini, 502), block_of_way(mini, 503)
-    # 501 by the name override, its depot track 504 inferred; the connector touches
-    # both kinds of track, so it stays conventional.
+    crossover = block_of_way(mini, 505)
+    # 501 by the name override, its depot track 504 inferred, the crossover 505 by the
+    # name of its route relation; the connector touches both kinds of track, so it
+    # stays conventional.
     assert graph.block_flags[linear] & FLAG_LINEAR_MOTOR
+    assert graph.block_flags[crossover] == FLAG_SIDING | FLAG_LINEAR_MOTOR
     assert graph.block_flags[depot] == FLAG_SIDING | FLAG_LINEAR_MOTOR
     assert not graph.block_flags[connector] & FLAG_LINEAR_MOTOR
     assert not graph.block_flags[conventional] & FLAG_LINEAR_MOTOR
     default = compute_networks(graph)
     assert default.primary[linear] == default.primary[conventional]
     split = compute_networks(graph, Rules(splitLinear=True))
-    assert split.primary[linear] == split.primary[depot]
+    assert split.primary[linear] == split.primary[depot] == split.primary[crossover]
     assert split.primary[connector] == split.primary[conventional] != split.primary[linear]
 
 

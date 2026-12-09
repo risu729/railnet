@@ -11,7 +11,7 @@
 #   freight_only: true      # or false to clear the flag that OSM tags give
 #   source: https://...
 #   note: optional free text
-# - name: 都営地下鉄大江戸線   # a way `name` tag, or a list of them
+# - name: 都営地下鉄大江戸線   # a way or route relation `name`, or a list of them
 #   linear_motor: true      # the only field a name entry takes
 #   source: https://...
 # - nodes: [111, 222]       # two node IDs that are one physical join

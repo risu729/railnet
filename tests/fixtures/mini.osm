@@ -68,6 +68,7 @@
   <node id="53" version="1" timestamp="2026-12-01T00:00:00Z" lat="40.70" lon="139.94"/>
   <node id="54" version="1" timestamp="2026-12-01T00:00:00Z" lat="40.70" lon="139.96"/>
   <node id="55" version="1" timestamp="2026-12-01T00:00:00Z" lat="40.71" lon="139.90"/>
+  <node id="56" version="1" timestamp="2026-12-01T00:00:00Z" lat="40.69" lon="139.91"/>
   <node id="81" version="1" timestamp="2026-12-01T00:00:00Z" lat="40.65" lon="139.90"/>
   <node id="82" version="1" timestamp="2026-12-01T00:00:00Z" lat="40.65" lon="139.92"/>
   <node id="83" version="1" timestamp="2026-12-01T00:00:00Z" lat="40.65" lon="139.94"/>
@@ -243,8 +244,9 @@
     <tag k="name" v="不明線"/>
   </way>
   <!-- A linear-motor subway (the overrides name 大江戸線), its depot track (inferred
-       linear) and a connector to a subway on a passenger route (浅草線). The connector
-       has no electrification tags: inferred from both neighbours. -->
+       linear), an unnamed crossover that has the name only through its route relation,
+       and a connector to a subway on a passenger route (浅草線). The connector has no
+       electrification tags: inferred from both neighbours. -->
   <way id="501" version="1" timestamp="2026-12-01T00:00:00Z">
     <nd ref="51"/>
     <nd ref="52"/>
@@ -278,6 +280,16 @@
     <tag k="railway" v="subway"/>
     <tag k="gauge" v="1435"/>
     <tag k="service" v="yard"/>
+    <tag k="electrified" v="contact_line"/>
+    <tag k="voltage" v="1500"/>
+    <tag k="frequency" v="0"/>
+  </way>
+  <way id="505" version="1" timestamp="2026-12-01T00:00:00Z">
+    <nd ref="51"/>
+    <nd ref="56"/>
+    <tag k="railway" v="subway"/>
+    <tag k="gauge" v="1435"/>
+    <tag k="service" v="crossover"/>
     <tag k="electrified" v="contact_line"/>
     <tag k="voltage" v="1500"/>
     <tag k="frequency" v="0"/>
@@ -419,5 +431,12 @@
     <tag k="type" v="route"/>
     <tag k="route" v="subway"/>
     <tag k="name" v="浅草線"/>
+  </relation>
+  <relation id="1007" version="1" timestamp="2026-12-01T00:00:00Z">
+    <member type="way" ref="501" role=""/>
+    <member type="way" ref="505" role=""/>
+    <tag k="type" v="route"/>
+    <tag k="route" v="subway"/>
+    <tag k="name" v="大江戸線"/>
   </relation>
 </osm>
