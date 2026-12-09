@@ -2,31 +2,52 @@
 # https://www.mlit.go.jp/common/000219689.pdf) stay whole when linear-motor track is
 # split from other track: a line whose ways are not all marked breaks into pieces here.
 # The format is described in pipeline/src/railnet_pipeline/expected.py.
-bbox: [122.0, 20.0, 154.0, 46.0]
+bbox:
+  - 122.0
+  - 20.0
+  - 154.0
+  - 46.0
 station_radius_m: 300
 checks:
   - name: 大江戸線 stays whole when linear-motor track is split
-    rules: {splitLinear: true}
-    same: [都営地下鉄大江戸線]
+    rules:
+      splitLinear: true
+    same:
+      - 都営地下鉄大江戸線
   - name: 長堀鶴見緑地線 stays whole when linear-motor track is split
     note: The two tracks are joined at the terminals by force_join entries in data/overrides.yaml.
-    rules: {splitLinear: true}
-    same: [Osaka Metro長堀鶴見緑地線]
+    rules:
+      splitLinear: true
+    same:
+      - Osaka Metro長堀鶴見緑地線
   - name: 今里筋線 stays whole when linear-motor track is split
-    rules: {splitLinear: true}
-    same: [Osaka Metro今里筋線]
+    rules:
+      splitLinear: true
+    same:
+      - Osaka Metro今里筋線
   - name: 海岸線 stays whole when linear-motor track is split
-    rules: {splitLinear: true}
-    same: [神戸市営地下鉄海岸線]
+    rules:
+      splitLinear: true
+    same:
+      - 神戸市営地下鉄海岸線
   - name: 七隈線 stays whole when linear-motor track is split
-    rules: {splitLinear: true}
-    same: [福岡市地下鉄七隈線]
+    rules:
+      splitLinear: true
+    same:
+      - 福岡市地下鉄七隈線
   - name: グリーンライン stays whole when linear-motor track is split
     note: >-
-      Two ways of the line near 川和町 are named 横浜市営地下鉄４号線 and have the line only through its route relations, so the line broke in two until the name entry listed the route relation names (runs https://github.com/risu729/railnet/actions/runs/48381367638 and https://github.com/risu729/railnet/actions/runs/48385080763).
-    rules: {splitLinear: true}
-    same: [横浜市営地下鉄グリーンライン]
+      Two ways of the line near 川和町 are named 横浜市営地下鉄４号線 and have the line only through its route
+      relations, so the line broke in two until the name entry listed the route relation names (runs
+      https://github.com/risu729/railnet/actions/runs/48381367638 and
+      https://github.com/risu729/railnet/actions/runs/48385080763).
+    rules:
+      splitLinear: true
+    same:
+      - 横浜市営地下鉄グリーンライン
   - name: 東西線 (仙台) stays whole when linear-motor track is split
     note: The two tracks are joined at the terminals by force_join entries in data/overrides.yaml.
-    rules: {splitLinear: true}
-    same: [仙台市地下鉄東西線]
+    rules:
+      splitLinear: true
+    same:
+      - 仙台市地下鉄東西線

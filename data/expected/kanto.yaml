@@ -1,27 +1,35 @@
 # Expected connectivity in Kanto (docs/data.md#validation). Same format as
 # hokkaido-tohoku.yaml; the format is described in pipeline/src/railnet_pipeline/expected.py.
-bbox: [138.4, 34.8, 140.9, 37.2]
+bbox:
+  - 138.4
+  - 34.8
+  - 140.9
+  - 37.2
 station_radius_m: 300
 checks:
   # 汐留連絡線: 大江戸線 cars use linear motors and are towed to 浅草線's 馬込車両検修場.
   - name: 大江戸線 joins 浅草線 through the 汐留連絡線
     source: https://www.kotsu.metro.tokyo.jp/initiatives/safety/measures_safety/subway/maintenance/
     note: >-
-      The owner asked on 2026-12-09 18:29 UTC (03:29 JST on 12-10) where 大江戸線 joins the network of 浅草線.
+      The owner asked on 2026-12-09 18:29 UTC (03:29 JST on 12-10) where 大江戸線 joins the network of
+      浅草線.
     same:
       - 都営地下鉄大江戸線
       - 都営地下鉄浅草線
   - name: Split at linear-motor track, 大江戸線 is separate from 浅草線
-    rules: {splitLinear: true}
+    rules:
+      splitLinear: true
     different:
       - 都営地下鉄大江戸線
       - 都営地下鉄浅草線
   # 黒磯: the 東北本線 changes from 1500 V DC to 20 kV 50 Hz AC north of 黒磯 (OSM ways
   # read from the API on 2026-12-09).
   - name: Split by current, 東北本線 at 宇都宮 (DC) is separate from 白河 (AC)
-    rules: {powerMode: current}
+    rules:
+      powerMode: current
     different:
-      - {station: 宇都宮, gauge: "1067"}
+      - station: 宇都宮
+        gauge: "1067"
       - station: 白河
 
   # Private and third-sector railways and JR, checked against outside sources on
@@ -41,7 +49,8 @@ checks:
   - name: 流鉄流山線 joins JR 常磐線 at 馬橋
     source: https://tetsudo-ch.com/13005331.html
     note: >-
-      流鉄 bought ex-JR 211系 cars in 2025 and connects with JR at 馬橋; the 馬橋 diagram draws the link at the 日暮里 end (https://www.haisenryakuzu.net/documents/pr/ryutetsu/).
+      流鉄 bought ex-JR 211系 cars in 2025 and connects with JR at 馬橋; the 馬橋 diagram draws the link at
+      the 日暮里 end (https://www.haisenryakuzu.net/documents/pr/ryutetsu/).
     same:
       - 流鉄流山線
       - 常磐線
@@ -57,7 +66,8 @@ checks:
       - 常磐線
   - name: つくばエクスプレス is separate from every other railway
     unverified: true
-    source: https://ja.wikipedia.org/wiki/%E9%A6%96%E9%83%BD%E5%9C%8F%E6%96%B0%E9%83%BD%E5%B8%82%E9%89%84%E9%81%93%E3%81%A4%E3%81%8F%E3%81%B0%E3%82%A8%E3%82%AF%E3%82%B9%E3%83%97%E3%83%AC%E3%82%B9
+    source: >-
+      https://ja.wikipedia.org/wiki/%E9%A6%96%E9%83%BD%E5%9C%8F%E6%96%B0%E9%83%BD%E5%B8%82%E9%89%84%E9%81%93%E3%81%A4%E3%81%8F%E3%81%B0%E3%82%A8%E3%82%AF%E3%82%B9%E3%83%97%E3%83%AC%E3%82%B9
     note: ja.wikipedia only (its cars arrive by road).
     different:
       - つくばエクスプレス
@@ -86,18 +96,26 @@ checks:
   - name: The 1067 mm side of 京急逗子線 joins JR 横須賀線 at 逗子 through the 総合車両製作所 line
     source: https://www.haisenryakuzu.net/documents/pr/keikyu/zushi/
     note: >-
-      The 1067 mm 専用線 leaves the dual-gauge track at the north end of 神武寺 and joins the JR tracks next to 逗子 platform 3.
+      The 1067 mm 専用線 leaves the dual-gauge track at the north end of 神武寺 and joins the JR tracks
+      next to 逗子 platform 3.
     same:
-      - {station: 神武寺, gauge: "1067"}
+      - station: 神武寺
+        gauge: "1067"
       - 横須賀線
   - name: いすみ鉄道 joins JR 外房線 at 大原 and 小湊鐵道 at 上総中野 when suspended track is included
     source: https://www.haisenryakuzu.net/documents/pr/isumi/
     note: >-
-      いすみ鉄道 has run no trains since 2024-10 and an override marks it suspended (https://www.isumirail.co.jp/).
-    rules: {includeSuspended: true}
+      いすみ鉄道 has run no trains since 2024-10 and an override marks it suspended
+      (https://www.isumirail.co.jp/).
+    rules:
+      includeSuspended: true
     same:
-      - {line: [いすみ線, いすみ鉄道いすみ線]}
-      - {line: [小湊鉄道線, 小湊鐵道]}
+      - line:
+          - いすみ線
+          - いすみ鉄道いすみ線
+      - line:
+          - 小湊鉄道線
+          - 小湊鐵道
       - 外房線
   - name: 東京メトロ 銀座線 and 丸ノ内線 join at 赤坂見附
     unverified: true
@@ -108,7 +126,8 @@ checks:
       - 東京メトロ丸ノ内線
   - name: 東京メトロ 銀座線 is separate from 都営浅草線
     unverified: true
-    source: https://ja.wikipedia.org/wiki/%E6%9D%B1%E4%BA%AC%E3%83%A1%E3%83%88%E3%83%AD%E4%B8%B8%E3%83%8E%E5%86%85%E7%B7%9A
+    source: >-
+      https://ja.wikipedia.org/wiki/%E6%9D%B1%E4%BA%AC%E3%83%A1%E3%83%88%E3%83%AD%E4%B8%B8%E3%83%8E%E5%86%85%E7%B7%9A
     note: ja.wikipedia only; new 丸ノ内線 cars came by road from 横浜本牧.
     different:
       - 東京メトロ銀座線
@@ -124,13 +143,18 @@ checks:
     source: https://ja.wikipedia.org/wiki/%E6%9D%B1%E5%8C%97%E6%96%B0%E5%B9%B9%E7%B7%9A
     note: ja.wikipedia only.
     different:
-      - {line: 東北新幹線, gauge: "1435"}
-      - {line: 東海道新幹線, gauge: "1435"}
+      - line: 東北新幹線
+        gauge: "1435"
+      - line: 東海道新幹線
+        gauge: "1435"
   - name: With いすみ鉄道 suspended, 小湊鐵道 is separate from JR
     unverified: true
     source: https://www.haisenryakuzu.net/documents/pr/kominato/
     note: >-
-      Neither the 小湊鐵道 nor the JR 内房線 diagram of 五井 draws a link (https://www.haisenryakuzu.net/documents/jr/east/uchibo/); new cars have come to 小湊鐵道 by road.
+      Neither the 小湊鐵道 nor the JR 内房線 diagram of 五井 draws a link
+      (https://www.haisenryakuzu.net/documents/jr/east/uchibo/); new cars have come to 小湊鐵道 by road.
     different:
-      - {line: [小湊鉄道線, 小湊鐵道]}
+      - line:
+          - 小湊鉄道線
+          - 小湊鐵道
       - 内房線

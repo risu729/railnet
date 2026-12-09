@@ -7,7 +7,11 @@
 # 2026-12-09 and 2026-12-10). A link used only for deliveries counts as a join.
 # `unverified: true` marks the ones whose evidence is weak; they are reported but never
 # fail the build.
-bbox: [134.2, 33.4, 136.6, 35.8]
+bbox:
+  - 134.2
+  - 33.4
+  - 136.6
+  - 35.8
 station_radius_m: 300
 checks:
   - name: 近江鉄道 joins JR at 彦根
@@ -61,7 +65,8 @@ checks:
   - name: 神戸電鉄 and 北条鉄道 are separate from JR and from each other
     source: https://www.haisenryakuzu.net/documents/pr/hojo/
     note: >-
-      Buffer stops at 三田 and 粟生 (https://www.haisenryakuzu.net/documents/pr/kobe/ao/); the 北条鉄道 track at 粟生 starts at its own buffer stop.
+      Buffer stops at 三田 and 粟生 (https://www.haisenryakuzu.net/documents/pr/kobe/ao/); the 北条鉄道
+      track at 粟生 starts at its own buffer stop.
     different:
       - 神戸電鉄粟生線
       - 北条鉄道北条線

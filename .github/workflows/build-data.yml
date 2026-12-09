@@ -1,13 +1,14 @@
 name: Data build
 
-on:
+"on":
   schedule:
     # Mondays 19:23 UTC (Tuesdays 04:23 JST), after Geofabrik's daily extract.
     - cron: "23 19 * * 1"
   workflow_dispatch:
     inputs:
       accept_changes:
-        description: Accept large network changes against the previous build (still reported, never failing)
+        description: >-
+          Accept large network changes against the previous build (still reported, never failing)
         type: boolean
         default: false
 
@@ -54,7 +55,7 @@ jobs:
         id: extract
         # Geofabrik asks for updates with replication diffs instead of repeated
         # downloads (docs/data.md); update-extract downloads only when it has to.
-        run: |
+        run: |-
           result=$(uv run --locked --project pipeline railnet-pipeline update-extract "${EXTRACT}")
           echo "Extract: ${result}"
           echo "result=${result}" >>"${GITHUB_OUTPUT}"
@@ -72,18 +73,20 @@ jobs:
           GH_REPO: ${{ github.repository }}
         # A missing baseline only skips the comparison: the first run, or an expired or
         # missing artifact.
-        run: |
+        run: |-
           run_id=$(gh run list --workflow build-data.yml --branch main --status success --limit 1 \
             --json databaseId --jq '.[0].databaseId // empty') || run_id=""
           if [[ -z "${run_id}" ]]; then
-            echo "::warning::No baseline: no successful run on main was found; the report skips the network comparison."
+            echo "::warning::No baseline: no successful run on main was found; the report skips" \
+              "the network comparison."
           elif ! gh run download "${run_id}" --name networks --dir work/previous; then
-            echo "::warning::No baseline: run ${run_id} has no networks artifact (missing or expired); the report skips the network comparison."
+            echo "::warning::No baseline: run ${run_id} has no networks artifact (missing or" \
+              "expired); the report skips the network comparison."
           fi
       - name: Build the graph and validate it
         env:
           ACCEPT_CHANGES: ${{ inputs.accept_changes }}
-        run: |
+        run: |-
           args=()
           if [[ -f work/previous/networks.json ]]; then
             args+=(--previous work/previous/networks.json)
@@ -97,7 +100,7 @@ jobs:
         if: ${{ always() }}
         # On the run page and in the log, so that it can be read without downloading
         # the artifact. GitHub caps a step summary at 1 MiB.
-        run: |
+        run: |-
           if [[ -f work/report.md ]]; then
             head -c 1000000 work/report.md >> "${GITHUB_STEP_SUMMARY}"
             # OSM names could start a line with `::`; stop workflow commands around them.
@@ -113,7 +116,7 @@ jobs:
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: report
-          path: |
+          path: |-
             work/report.md
             work/report.json
             work/build.json
@@ -152,8 +155,9 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
-          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
-        run: |
+          RUN_URL: >-
+            ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |-
           title="Data build failed"
           body=$(mktemp)
           {
@@ -166,7 +170,8 @@ jobs:
               echo "The build wrote no report; see the run log."
             fi
           } >"${body}"
-          issue=$(gh issue list --state open --search "\"${title}\" in:title" --json number --jq '.[0].number // empty')
+          issue=$(gh issue list --state open --search "\"${title}\" in:title" --json number \
+            --jq '.[0].number // empty')
           if [[ -n "${issue}" ]]; then
             gh issue comment "${issue}" --body-file "${body}"
           else

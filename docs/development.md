@@ -17,8 +17,7 @@ Use Linux or WSL with mise. The tool lock targets `linux-x64`, matching hosted C
 
 `mise.toml` is the monorepo root: `pipeline` and `apps/web` are config roots with their
 own `mise.toml` for their tasks (run one as `mise run //pipeline:<task>`), and
-`mise.lock` at the root locks every tool. `.mise/locks/` locks the dependencies of the
-PyPI tool yamllint. The root pins:
+`mise.lock` at the root locks every tool. The root pins:
 
 - bun and Node for the web app, Python and uv for the pipeline;
 - tippecanoe from conda-forge (`conda:tippecanoe`), which neither the mise registry nor
@@ -103,7 +102,7 @@ How a build works:
 | `github-actions` | jactionlint (pedantic), pinact, ghalint (workflows and `action.yml`), zizmor (pedantic) |
 | `tombi` | TOML lint and formatting |
 | `rumdl` | Markdown lint and formatting |
-| `yaml` | yamllint and yamlfmt |
+| `yaml` | ryl (YAML lint and formatting) |
 | `typos` | Spelling |
 | `hygiene` | Line endings, final newlines, whitespace, merge markers, symlinks, shebangs |
 | `shellcheck` | Shell scripts |
