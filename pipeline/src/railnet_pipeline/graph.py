@@ -689,23 +689,24 @@ def _realias(ways: list[_Way], joins: list[tuple[int, int]]) -> _NodeAliases:
     return alias
 
 
-def _flag_isolated(ways: list[_Way], segments: list[Segment], groups: list[list[int]]) -> list[IsolatedPiece]:
+def _flag_isolated(
+    ways: list[_Way], segments: list[Segment], groups: list[list[int]], route_relations: Mapping[int, set[int]]
+) -> list[IsolatedPiece]:
     """Flag the track that is not part of a working line (docs/connectivity.md#isolated-track).
 
     Pieces join segments that the default rules join: the same gauges and the same
-    status. A piece is a working line when it holds the longest part, or the longest
-    active part, of a route relation it carries, or has a way with `usage=main` or
-    `branch` and no `service` and carries no route relation. A piece
-    next to a working one (sharing a gauge) is one too when both carry the same route
-    relation and the piece is active like it or suspended. Every other piece is
-    isolated: a part of a line left behind elsewhere, a stub with another gauge, track
-    reached only through a suspended section, and track that reaches nothing.
+    status. An active piece is part of a working line when, for a route relation it
+    carries, it shares a gauge with the longest active piece of that relation and
+    reaches it over active track of any gauge; or when it has a way with `usage=main` or
+    `branch` that is not `service` track and is not, by the first test, a stray piece of
+    a route relation it carries. A suspended piece is part of a working line when it
+    joins one, sharing a gauge. Every other piece is isolated.
     """
-    # A yard, siding or spur is not a line of its own, whatever its `usage`.
     main_ways = {
         way.raw.id for way in ways if way.raw.tags.get("usage") in MAIN_USAGES and "service" not in way.raw.tags
     }
     pieces = UnionFind(len(segments))
+    reach = UnionFind(len(segments))  # active track, whatever its gauge
     for group in groups:
         same: dict[tuple[frozenset[str], int], list[int]] = defaultdict(list)
         for s in group:
@@ -713,31 +714,43 @@ def _flag_isolated(ways: list[_Way], segments: list[Segment], groups: list[list[
         for members in same.values():
             for other in members[1:]:
                 pieces.union(members[0], other)
+        active = [s for s in group if segments[s].attrs.status != STATUS_SUSPENDED]
+        for other in active[1:]:
+            reach.union(active[0], other)
     members: dict[int, list[int]] = defaultdict(list)
     for index in range(len(segments)):
         members[pieces.find(index)].append(index)
-    routes: dict[int, dict[str, float]] = {}
+    first = {piece: segments[piece_members[0]] for piece, piece_members in members.items()}
+    suspended = {piece for piece, segment in first.items() if segment.attrs.status == STATUS_SUSPENDED}
+    relations: dict[int, dict[int, float]] = {}
     for piece, piece_members in members.items():
-        lengths: dict[str, float] = defaultdict(float)
+        lengths: dict[int, float] = defaultdict(float)
         for s in piece_members:
-            for name in {*segments[s].name_tiers[0], *segments[s].name_tiers[1]}:
-                lengths[name] += segments[s].length
-        routes[piece] = lengths
-    status = {piece: segments[piece_members[0]].attrs.status for piece, piece_members in members.items()}
-    # The longest piece of each route, and its longest active piece: a line whose
-    # middle is suspended keeps its working ends.
-    longest: dict[tuple[str, bool], tuple[float, int]] = {}
-    for piece, lengths in routes.items():
-        for name, length in lengths.items():
-            for key in [(name, False)] + ([(name, True)] if status[piece] != STATUS_SUSPENDED else []):
-                if key not in longest or (-length, piece) < (-longest[key][0], longest[key][1]):
-                    longest[key] = (length, piece)
-    working = {piece for _, piece in longest.values()}
-    working |= {
-        piece
-        for piece, piece_members in members.items()
-        if not routes[piece] and any(segments[s].way in main_ways for s in piece_members)
-    }
+            for relation in route_relations.get(segments[s].way, ()):
+                lengths[relation] += segments[s].length
+        relations[piece] = lengths
+    # The longest active piece of each route relation.
+    anchor: dict[int, tuple[float, int]] = {}
+    for piece, lengths in relations.items():
+        if piece in suspended:
+            continue
+        for relation, length in lengths.items():
+            if relation not in anchor or (-length, piece) < (-anchor[relation][0], anchor[relation][1]):
+                anchor[relation] = (length, piece)
+
+    def on_line(piece: int, relation: int) -> bool:
+        if relation not in anchor:
+            return False
+        other = anchor[relation][1]
+        return bool(first[piece].attrs.gauges & first[other].attrs.gauges) and reach.find(piece) == reach.find(other)
+
+    working: set[int] = set()
+    for piece, piece_members in members.items():
+        if piece in suspended:
+            continue
+        lines = [on_line(piece, relation) for relation in relations[piece]]
+        if any(lines) or (not lines and any(segments[s].way in main_ways for s in piece_members)):
+            working.add(piece)
     neighbours: dict[int, set[int]] = defaultdict(set)
     for group in groups:
         for a, b in combinations(group, 2):
@@ -749,9 +762,7 @@ def _flag_isolated(ways: list[_Way], segments: list[Segment], groups: list[list[
     while queue:
         piece = queue.popleft()
         for other in sorted(neighbours[piece]):
-            if other in working or not routes[piece].keys() & routes[other].keys():
-                continue
-            if status[other] == status[piece] or status[other] == STATUS_SUSPENDED:
+            if other in suspended and other not in working:
                 working.add(other)
                 queue.append(other)
     isolated: list[IsolatedPiece] = []
@@ -764,10 +775,10 @@ def _flag_isolated(ways: list[_Way], segments: list[Segment], groups: list[list[
             segment.attrs = replace(segment.attrs, flags=segment.attrs.flags | FLAG_ISOLATED)
             way_m[segment.way] += segment.length
         longest_way = min(way_m, key=lambda w: (-way_m[w], w))
-        first = next(segments[s] for s in piece_members if segments[s].way == longest_way)
+        start = next(segments[s] for s in piece_members if segments[s].way == longest_way)
         isolated.append(
             IsolatedPiece(
-                _block_name(piece_members, segments), sum(way_m.values()) / 1000, longest_way, first.coords[0]
+                _block_name(piece_members, segments), sum(way_m.values()) / 1000, longest_way, start.coords[0]
             )
         )
     return sorted(isolated, key=lambda p: (-p.km, p.way))
@@ -901,7 +912,7 @@ def build_graph(raw: RawData, overrides: Overrides) -> BuildResult:
         segment.power_source = power_source
     folded = _fold_gauges(segments)
     folded_powers = _fold_powers(segments)
-    isolated = _flag_isolated(ways, segments, groups)
+    isolated = _flag_isolated(ways, segments, groups, raw.route_relations)
 
     gauge_keys = sorted({g for s in segments for g in s.attrs.gauges}, key=gauge_sort_key)
     gauge_bit = {g: 1 << i for i, g in enumerate(gauge_keys)}

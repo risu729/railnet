@@ -59,6 +59,8 @@ class RawData:
     stations: list[Station] = field(default_factory=list)
     # way ID -> [(route type, relation name)]
     routes: dict[int, list[tuple[str, str]]] = field(default_factory=dict)
+    # way ID -> IDs of the named route relations it is a member of
+    route_relations: dict[int, set[int]] = field(default_factory=dict)
     # Outlines (or lines) of `railway=turntable|traverser` ways, as (lon, lat) points.
     turntables: list[list[tuple[float, float]]] = field(default_factory=list)
     osm_timestamp: str = ""
@@ -212,6 +214,7 @@ def read_railways(subset: Path, extra_ways: Collection[int] = ()) -> RawData:
             for member in obj.members:
                 if member.type == "w":
                     data.routes.setdefault(member.ref, []).append((obj.tags["route"], name))
+                    data.route_relations.setdefault(member.ref, set()).add(obj.id)
     for relation in area_relations.values():
         outers = [member_geometry[w] for w, role in relation.members if w in member_geometry and role != "inner"]
         inners = [member_geometry[w] for w, role in relation.members if w in member_geometry and role == "inner"]

@@ -122,3 +122,26 @@ def test_report_lists_isolated_pieces(tmp_path):
     assert report["isolated"]["count"] == 1
     assert report["isolated"]["items"][0]["name"] == "展示線"
     assert "## Isolated track (hidden by default)" in report_markdown(report)
+
+
+def test_two_lines_whose_relations_share_a_name_are_both_working(tmp_path):
+    nodes = {1: (140.0, LAT), 2: (140.05, LAT), 3: (141.0, LAT), 4: (141.01, LAT)}
+    ways = {1: ([1, 2], rail()), 2: ([3, 4], rail())}
+    relations = {**route(90, "本線", 1), **route(91, "本線", 2)}
+    build = build_osm(tmp_path / "d.osm.pbf", nodes, ways, relations=relations)
+    assert not flagged(build, 1) and not flagged(build, 2)
+
+
+def test_suspended_track_joined_to_a_line_is_not_isolated(tmp_path):
+    nodes = {1: (140.0, LAT), 2: (140.05, LAT), 3: (140.06, LAT)}
+    ways = {1: ([1, 2], rail()), 2: ([2, 3], {"railway": "disused", "gauge": "1067", "name": "休止線"})}
+    build = build_osm(tmp_path / "e.osm.pbf", nodes, ways, relations=route(90, "A線", 1))
+    assert not flagged(build, 2)
+
+
+def test_a_mistagged_way_inside_a_line_hides_only_itself(tmp_path):
+    nodes = {1: (140.0, LAT), 2: (140.05, LAT), 3: (140.051, LAT), 4: (140.07, LAT)}
+    ways = {1: ([1, 2], rail()), 2: ([2, 3], rail(gauge="1435")), 3: ([3, 4], rail())}
+    build = build_osm(tmp_path / "f.osm.pbf", nodes, ways, relations=route(90, "A線", 1, 2, 3))
+    assert not flagged(build, 1) and not flagged(build, 3)
+    assert flagged(build, 2)

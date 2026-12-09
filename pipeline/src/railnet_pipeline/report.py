@@ -195,14 +195,16 @@ def build_report(
     small_ways: dict[int, dict[int, float]] = defaultdict(lambda: defaultdict(float))
     small_point: dict[int, tuple[float, float]] = {}
     small_sources: dict[int, set[str]] = defaultdict(set)
+    small_gauges: dict[int, set[str]] = defaultdict(set)
     for segment in build.segments:
         if segment.block < 0:
             continue
-        for _, net in result.by_gauge[segment.block]:
+        for bit, net in result.by_gauge[segment.block]:
             if net in small:
                 small_ways[net][segment.way] += segment.length
                 small_point.setdefault(net, segment.coords[0])
                 small_sources[net].add(segment.gauge_source)
+                small_gauges[net].add(graph.gauges[bit])
     failed_checks = [r for r in checks if r.status == "fail"]
     diff_failed = bool(diff and diff["failed"] and not diff["accepted"])
     return {
@@ -333,16 +335,15 @@ def build_report(
                 {
                     "name": None if n.name == NO_NAME else graph.names[n.name],
                     "km": round(n.length / 1000, 3),
-                    "gauges": sorted({key for b in n.blocks for key in graph.gauge_keys(b)}),
+                    "gauges": sorted(small_gauges[n.id]),
                     "gauge_sources": sorted(small_sources[n.id]),
                     "kinds": sorted({graph.kinds[graph.block_kind[b]] for b in n.blocks}),
                     "flags": sorted({graph.block_flags[b] for b in n.blocks}),
                     "ways": [w for w, _ in sorted(small_ways[n.id].items(), key=lambda i: -i[1])][:SMALL_NETWORK_WAYS],
-                    "lon": round(small_point[n.id][0], 5),
-                    "lat": round(small_point[n.id][1], 5),
+                    "lon": round(small_point.get(n.id, (0.0, 0.0))[0], 5),
+                    "lat": round(small_point.get(n.id, (0.0, 0.0))[1], 5),
                 }
                 for n in sorted(small.values(), key=lambda n: -n.length)[:LIST_LIMIT]
-                if n.id in small_point
             ],
         },
         "previous": diff,
@@ -477,7 +478,8 @@ def report_markdown(report: dict[str, Any]) -> str:
     ]
     small = report["small_networks"]
     lines += ["", f"## Networks under {small['under_km']} km under the default rules", ""]
-    lines += [f"Count: {small['count']}", ""]
+    shown = f" (the longest {len(small['items'])} listed)" if len(small["items"]) < small["count"] else ""
+    lines += [f"Count: {small['count']}{shown}", ""]
     lines += [
         f"- {_network(n['name'])}: {n['km']} km, gauge {', '.join(n['gauges'])} "
         f"({', '.join(n['gauge_sources'])}), kind {', '.join(n['kinds'])}, flags {', '.join(map(str, n['flags']))}, "
