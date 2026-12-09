@@ -31,11 +31,18 @@ Grade-separated crossings do not share nodes in OSM.
 The pipeline splits every included way at each node that two included ways (or both
 ends of a closed way) share. At a shared node all segment ends connect, except:
 
-- At a `railway=railway_crossing` node and at a `force_split` node from the overrides,
-  a way only continues straight through. A way that passes through the node keeps its
-  two sides connected; ways that end there are paired with the arm that continues them
-  most straight (within 30°), so a line split into two ways at a crossing stays
-  connected while the crossing line stays separate.
+- At a `railway=railway_crossing` node, a way only continues straight through. A way
+  that passes through the node keeps its two sides connected; ways that end there are
+  paired with the arm that continues them most straight (within 30°), so a line split
+  into two ways at a crossing stays connected while the crossing line stays separate.
+  The direction of an arm is measured from the node to the point 15 m along it, so a
+  short kinked first edge does not decide it. A way that ends at a crossing without a
+  straight partner is listed in the build report.
+- At a `force_split` node from the overrides, nothing connects: ways that end there are
+  not joined to anything. A way that passes through the node stays continuous unless
+  the entry lists it in `split_ways`; a listed way is cut at the node even when no other
+  way reaches it. A node that is both a crossing and a `force_split` node follows
+  `force_split`.
 - `force_join` overrides make two node IDs one node.
 
 Each segment has these attributes:
@@ -56,16 +63,22 @@ Each segment has these attributes:
 - `"unknown"`, which connects only to `"unknown"`.
 
 `gauge=1067;1435` sets both bits; values such as `1067 mm` and `standard` (1435) are
-read too. `railway=monorail` is always `"monorail"`; `rubber_tyres=yes`,
+read too. A value the pipeline cannot read (such as `1,067` or `narrow`, or the
+unreadable part of `1067;foo`) is ignored, and the build report lists the way with the
+raw value. `railway=monorail` is always `"monorail"`; `rubber_tyres=yes`,
 `tyres=rubber` or `wheels=rubber` makes a way `"agt"`; an override can set any gauge
 key. `meta.gauges` lists the numeric gauges in ascending order, then `"monorail"`,
-`"agt"` and `"unknown"`; at most 32 keys fit the bitmask.
+`"agt"` and `"unknown"`. At most 32 keys fit the bitmask: when there are more, the
+numeric gauges with the least track length become `"unknown"` until they fit (one bit
+stays for `"unknown"`), and the build report lists them.
 
-A segment without `gauge` takes its gauge from its connected neighbours when that is
-unambiguous; otherwise it gets `"unknown"`, and the build report lists it. A connected
-run of segments without `gauge` takes the gauge set of its neighbours when they all
-have the same set, otherwise the one gauge common to all of them; with no neighbours
-or nothing in common it is `"unknown"`.
+A segment without a readable `gauge` takes its gauge from its connected neighbours when
+that is unambiguous; otherwise it gets `"unknown"`, and the build report lists it. A
+connected run of segments without `gauge` takes the gauge set of its neighbours when
+they all have the same set, otherwise the one gauge common to all of them; with no
+neighbours or nothing in common it is `"unknown"`. Only steel-rail neighbours count:
+a neighbour whose gauges include `"monorail"`, `"agt"` or `"unknown"` is ignored, so a
+rail never takes a pseudo-gauge from a monorail or a rubber-tyred line.
 
 ### Flags
 
@@ -73,7 +86,8 @@ or nothing in common it is `"unknown"`.
   service, or operator JR貨物 (JR Freight) or a 臨海鉄道 (port railway). The pipeline
   reads "without passenger service" as "not a member of a passenger route relation"
   (`route=train`, `subway`, `light_rail`, `tram` or `monorail`), and matches the
-  operator on `日本貨物鉄道`, `JR貨物` or `臨海鉄道` in `operator`.
+  operator on `日本貨物鉄道`, `JR貨物` or `臨海鉄道` in `operator`. An override's
+  `freight_only: true` or `false` sets or clears the flag.
 - `2` siding: `service=siding`, `yard`, `spur` or `crossover`, or `usage=industrial` on
   a private siding. A `usage=industrial` way is a private siding (専用線), so it gets
   both siding and freight_only.
@@ -209,9 +223,26 @@ no longer produces these exact bytes (regenerate them with
 ### `tiles/<build_id>/{z}/{x}/{y}.pbf`
 
 Mapbox Vector Tiles from tippecanoe, uncompressed, up to zoom 12. The vector layer
-`track` has one feature per segment piece with the integer property `block` (the
-block index, used as the MapLibre `promoteId`) and the properties `kind` (the kind
-name, such as `rail`), `status`, `flags` and `name` (absent when the way has none).
+`track` has one feature per block and way name: the block's segments with that name,
+joined end to end where exactly two of them meet (a `LineString`, or a
+`MultiLineString` when they do not form one line). Tiles split features at their
+edges. Each feature has these properties:
+
+| Property | Type | Meaning |
+| --- | --- | --- |
+| `block` | integer | Block index, used as the MapLibre `promoteId` |
+| `kind` | string | Kind name, such as `rail` |
+| `status` | integer | As in `graph.bin` |
+| `flags` | integer | As in `graph.bin` |
+| `multi_gauge` | integer | `1` when the block has more than one gauge key, else `0`; the dual-gauge overlay layer filters on it |
+| `name` | string | The way's name as described under [names](#names); absent when the way has none |
+
 The web app colours features by network through feature state. The directory also
-holds tippecanoe's `metadata.json`. tippecanoe runs with `--drop-densest-as-needed`,
-so very dense low-zoom tiles may leave out some features.
+holds tippecanoe's `metadata.json`.
+
+tippecanoe runs with `--maximum-tile-bytes=2097152` (2 MiB, uncompressed; Workers
+compresses tiles in transit) and `--coalesce-densest-as-needed`: below zoom 12, a tile
+that is still too large merges some features into their neighbours, keeping every
+line's geometry but showing it with a neighbour's properties. At zoom 12 no feature may
+be dropped or merged: the tiles step fails when tippecanoe reports shrinking any zoom 12
+tile, and nothing is published.

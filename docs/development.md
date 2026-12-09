@@ -56,8 +56,9 @@ relative to it; arguments after `--` go to the command.
 | Task | What it does |
 | --- | --- |
 | `mise run //pipeline:test` | pytest on the synthetic fixtures, including a tippecanoe run and the file budget |
-| `mise run //pipeline:build -- <input.osm.pbf> [--previous <graph dir>]` | Extract, build the graph, write `dist/graph/<build_id>/`, `work/segments.geojsonseq` and `work/report.md`; exit 1 when validation fails |
-| `mise run //pipeline:tiles` | Tile the last build into `dist/tiles/<build_id>/`, check the budget, write `dist/latest.json` |
+| `mise run //pipeline:build -- <input.osm.pbf> [--previous <networks.json>] [--accept-changes]` | Extract, build the graph, write `dist/graph/<build_id>/`, `work/segments.geojsonseq`, `work/networks.json` and `work/report.md`; exit 1 when validation fails |
+| `mise run //pipeline:tiles` | Tile the last build into `dist/tiles/<build_id>/`, check the budget, write `dist/latest.json`; fail when tippecanoe has to leave out features at zoom 12 |
+| `mise run //pipeline:update-extract -- <extract.osm.pbf>` | Update the extract with `pyosmium-up-to-date`, downloading it only when needed; print `downloaded`, `updated` or `unchanged` ([data](data.md#openstreetmap-extract)) |
 | `mise run //pipeline:fixture` | Regenerate `tests/fixtures/expected-graph/` from `tests/fixtures/mini.osm` |
 | `mise run //pipeline:ci` | Everything CI runs for the pipeline |
 
@@ -77,8 +78,9 @@ How a build works:
    through pyosmium's `BackReferenceWriter`.
 2. Pass 2 reads only that file with a node-location cache and builds segments, blocks
    and links ([connectivity](connectivity.md)).
-3. The writers produce the graph files, an RFC 8142 GeoJSON text sequence of segments
-   for tippecanoe, the build report and the expected-connectivity results
+3. The writers produce the graph files, an RFC 8142 GeoJSON text sequence of the tile
+   features for tippecanoe (one per block and way name), the network snapshot
+   `networks.json`, the build report and the expected-connectivity results
    ([validation](data.md#validation)).
 
 ## Checks

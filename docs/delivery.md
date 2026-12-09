@@ -17,6 +17,9 @@ CodeQL, the data build, merging) and the planned deployment.
   run together.
 - [`build-data.yml`](../.github/workflows/build-data.yml) builds and validates the
   data from OpenStreetMap weekly and on manual dispatch ([data build](#data-build)).
+- [`refresh-osm.yml`](../.github/workflows/refresh-osm.yml) only refreshes the cached
+  Japan extract, weekly between two data builds and on manual dispatch
+  ([data build](#data-build)).
 
 Every workflow starts with `permissions: {}` and grants each job only what it needs;
 actions are pinned to full commit SHAs and checked by pinact, ghalint and zizmor.
@@ -53,22 +56,39 @@ static assets ([ADR 0003](adr/0003-static-tiles-on-workers-assets.md)), deployed
 19:23 UTC (Tuesdays 04:23 JST)) and on manual dispatch. It has not run yet; nothing it
 builds is deployed. Its `Build and validate` job:
 
-1. restores the Japan extract from the Actions cache and updates it with
-   `pyosmium-up-to-date`, or downloads
-   `https://download.geofabrik.de/asia/japan-latest.osm.pbf` when no cached copy exists
-   or the update fails, then saves the file to the cache. GitHub evicts caches unused
-   for 7 days, so a weekly run may find the cache gone and download the file again;
-2. downloads the `graph` artifact of the last successful run (`actions: read`) for the
-   network-length comparison;
-3. runs `mise run //pipeline:build` and `mise run //pipeline:tiles`
+1. restores the Japan extract from the Actions cache and runs
+   `senro-pipeline update-extract` on it, which updates it with `pyosmium-up-to-date`
+   and downloads `https://download.geofabrik.de/asia/japan-latest.osm.pbf` only when
+   the file is missing, unreadable, or too old to update
+   ([data](data.md#openstreetmap-extract)); the file is saved to the cache (key
+   `osm-japan-<run id>-<run attempt>`) only when it changed.;
+2. downloads the `networks` artifact (`work/networks.json`) of the last successful
+   run of this workflow on `main` (`actions: read`) as the baseline of the network
+   comparison. When there is none, or the artifact is missing or expired, the build
+   runs without a baseline and the report says so;
+3. runs `mise run //pipeline:build` and `mise run //pipeline:tiles` under
+   `/usr/bin/time -v`, which logs their peak memory (`Maximum resident set size`)
    ([data](data.md#validation));
-4. uploads the `report` artifact (always), and the `graph` and `dist` artifacts when the
-   build passes.
+4. uploads the `report` artifact (always), and the `networks` and `dist` artifacts when
+   the build passes.
 
-When the job fails, `Report a failed build` (`issues: write`) opens an issue titled
-"Data build failed" with the report, or comments on the open one. Deployment of `dist/`
-is not wired ([above](#deployment-not-wired)). GitHub disables scheduled workflows in a
-public repository after 60 days without activity.
+A manual dispatch with `accept_changes` checked passes `--accept-changes` to the
+build: large network changes against the baseline are reported but do not fail the
+run, and the run's snapshot becomes the next baseline. Use it after reviewing a failed
+run's report when the changes are real (for example a new line or a fixed join).
+
+GitHub evicts caches that are not used for 7 days, so a weekly build alone could find
+the cache gone and download the whole file again.
+[`refresh-osm.yml`](../.github/workflows/refresh-osm.yml) runs the same extract steps
+on Thursdays at 19:23 UTC (Fridays 04:23 JST), so the cache is used every 3 to 4 days.
+Both workflows share the concurrency group `build-data`.
+
+When the job does not succeed (a failure, a timeout or a cancelled run),
+`Report a failed build` (`issues: write`) opens an issue titled "Data build failed"
+with the report, or comments on the open one; `@` in the report is written as `&#64;`
+so that OSM names mention nobody. Deployment of `dist/` is not wired
+([above](#deployment-not-wired)). GitHub disables scheduled workflows in a public
+repository after 60 days without activity.
 
 ## Merging
 
