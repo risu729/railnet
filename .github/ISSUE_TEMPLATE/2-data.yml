@@ -5,7 +5,7 @@ body:
   - type: markdown
     attributes:
       value: |
-        線路の形・軌間・電化などが OpenStreetMap で間違っているときは、OSM で直すのがいちばん早い（次のデータのビルドで地図に入る）。
+        線路の形・軌間・電化などが OpenStreetMap で間違っているときは、OSM で直すのがいちばん早い（次のデータのビルドで取り込まれる）。
         OSM で直せない誤りは、ここに書くと `data/overrides.yaml` で補正する。補正には、読む人が開ける出典が要る。
   - type: dropdown
     id: kind
@@ -31,7 +31,7 @@ body:
     id: osm
     attributes:
       label: OSM の way ID か URL
-      description: 地図で線路を押すと出る路線名や、openstreetmap.org の way の URL
+      description: openstreetmap.org で線路を選んだときの way の URL か ID
       placeholder: https://www.openstreetmap.org/way/123456789
   - type: textarea
     id: details

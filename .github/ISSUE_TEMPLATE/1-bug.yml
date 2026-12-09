@@ -19,7 +19,7 @@ body:
     id: url
     attributes:
       label: そのときの URL
-      description: 規則は URL の `#rules=` に入るので、アドレスバーの URL をそのまま貼ると同じ表示を開ける。
+      description: 選んだルールは URL の `#rules=` に入るので、アドレスバーの URL をそのまま貼ると同じルールで開ける。
       placeholder: https://railnet.takuk.me/#rules=per-01110-any-0
   - type: input
     id: environment
