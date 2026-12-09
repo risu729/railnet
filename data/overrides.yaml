@@ -91,3 +91,63 @@
   force_join: true
   source: https://kensaku.osakametro.co.jp/timetable/subway/dia/station/29193/1025/2
   note: Osaka Metro長堀鶴見緑地線 門真南, ways 852064263 and 852064264, 4.4 m apart.
+# Connections checked against outside sources (docs/data.md#validation). Node and way IDs
+# read from the 2026-12-09 Japan extract.
+#
+# 名古屋市営地下鉄桜通線: OSM gives no `gauge` on the 太閤通-bound track
+# (the ways below), so it is gauge unknown and joins nothing in the per-gauge mode; its
+# cars run on 鶴舞線 (1067 mm) to 日進工場, so it is 1067 mm like the other track.
+- way: [883424596, 884319024, 884319025, 886652434, 886652437, 886652439, 886652441, 886652443, 886652445, 886652447, 886652449, 886652451, 886652452, 886652453, 886652456, 886652457, 886652458, 886652459, 886652460, 886659575, 886659585, 962824614, 962824615, 962824616, 962824617]
+  gauge: "1067"
+  source: https://www.chunichi.co.jp/article/1013748
+  note: >-
+    The article (2025-01-20, from the 名古屋市交通局) says 桜通線 cars run over the 連絡線 at 丸の内 and on 鶴舞線 to 赤池 for inspection at 日進工場, so both lines have the same gauge; OSM tags 鶴舞線 1067 mm.
+- nodes: [8244718359, 8244718358]
+  force_join: true
+  source: https://roote.ekispert.net/timetable/train/25071/5421
+  note: >-
+    桜通線 太閤通 (S01), ways 886652435 and 886652434, which end side by side 7 m apart. The 太閤通 timetable lists trains for 徳重 only, so trains reverse there.
+- nodes: [8224076268, 361014196]
+  force_join: true
+  source: https://www.chunichi.co.jp/article/1013748
+  note: >-
+    The 連絡線 between 桜通線 and 鶴舞線 at 丸の内, which OSM does not draw. The article says 桜通線 cars enter the 連絡線 at 桜通線 丸の内 and arrive at 鶴舞線 丸の内. The 連絡線 is taken to leave the 太閤通-bound track (way 886652439), as ja.wikipedia's 桜通線 article says 桜通線 has no crossover at 丸の内 and trains from 鶴舞線 run on to 太閤通 before reversing; nothing in OSM depends on which track it is. Where it meets 鶴舞線 is not published, so the join is where the two lines cross, 84 m apart (node 361014196 on way 32167788).
+# 近鉄田原本線: the connecting track from 西田原本 to 橿原線 north of 田原本 (way 161037027)
+# is tagged gauge=1067, so it joined neither line; 田原本線 and 橿原線 are 1435 mm.
+- way: 161037027
+  gauge: "1435"
+  source: https://www.haisenryakuzu.net/documents/pr/kinki/tawaramoto/
+  note: >-
+    The 西田原本 diagram draws a track that leaves 田原本線 east of 西田原本 for 近畿日本鉄道橿原線 田原本駅, in the same 1435 mm line style as the line itself.
+# JR 肥薩線 八代-吉松 has been closed since the July 2020 floods; OSM tags it as active
+# railway=rail on most of it. These are the ways named JR肥薩線 north of 吉松 station
+# that OSM does not already mark disused or abandoned, other than the
+# track shared with くま川鉄道 at 人吉 (named JR肥薩線;くま川鉄道湯前線), and the unnamed
+# station tracks at 渡 (1066492650, 1066492653) and the 大畑 loop and switchback
+# (230631215, 369001069, 1562526691).
+- way: [24462730, 24462732, 24462737, 24462747, 24462749, 24462750, 24462751, 24462759, 24462760, 24462767, 24462768, 24462770, 24462778, 24462786, 24462798, 219507921, 219507922, 219511863, 219511865, 219511871, 219512086, 219512846, 219512847, 219512848, 219512855, 219512856, 219512857, 219512858, 219512860, 219512861, 219512862, 219512863, 219513911, 219513912, 579487415, 579487419, 739563349, 739563350, 739563352, 739563353, 739563354, 739563355, 739563356, 739563357, 739563358, 739563359, 739563360, 739563361, 739563362, 739563363, 745306748, 823494716, 823494717, 823494718, 825357412, 838211221, 838211222, 838211223, 875641720, 887738378, 1066492647, 1066492648, 1066492649, 1066495977, 1066498815, 1066498816, 1066498817, 1066498818, 1066498819, 1066498820, 1066498821, 1330384315, 1330384325, 1510431529, 1561939495, 1561939496, 1562526692, 1066492650, 1066492653, 230631215, 369001069, 1562526691]
+  status: suspended
+  source: https://www.jrkyushu.co.jp/news/__icsFiles/afieldfile/2026/06/29/260629_hisatsu-line_2.pdf
+  note: >-
+    JR Kyushu, 2026-06-29: 吉松-隼人 reopens on 2026-07-12, and "八代駅～吉松駅間は、令和2年7月豪雨による被災のため引き続き不通". Reopening of 八代-人吉 is planned for about FY2033.
+# Depot tracks that OSM leaves a few metres short of the ladder track that leads to them.
+- nodes: [8004972585, 1541425228]
+  force_join: true
+  source: https://tetsudo-ch.com/11239190.html
+  note: >-
+    東山線 藤が丘工場 beyond 藤が丘: the depot tracks (ways 858731711-858731718, 858731724 and 858731725) stop 4.2 m from way 140760743, the end of the depot ladder.
+- nodes: [3900807526, 536380954]
+  force_join: true
+  source: https://www.city.yao.osaka.jp/_res/projects/default_project/_page_/001/021/960/r08-1-02-c.pdf
+  note: >-
+    谷町線 八尾車庫 north of 八尾南 (the 八尾市 page: 駅の北側に広がる車庫): the depot tracks of ways 386727524, 387696221 and others stop 7.5 m from way 555530521.
+- nodes: [3909404158, 3909404147]
+  force_join: true
+  source: https://www.city.yao.osaka.jp/_res/projects/default_project/_page_/001/021/960/r08-1-02-c.pdf
+  note: >-
+    谷町線 八尾車庫: the end of way 387696216 (with ways 387696215-387696218, 387696220 and 387696229) stops 5.4 m from way 387696221.
+- nodes: [4187012986, 4187012984]
+  force_join: true
+  source: https://www.haisenryakuzu.net/documents/jr/west/katamachi/#tokuan
+  note: >-
+    放出派出所 on JRおおさか東線: ways 418263396, 418263400, 418263401 and 418263406 stop 2.9 m from way 418263395.

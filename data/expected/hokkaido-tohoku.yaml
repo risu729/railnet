@@ -197,25 +197,30 @@ checks:
       - {station: 余目, line: 陸羽西線}
       - 陸羽西線
 
-  # Connections to JR that the owner's table lists but that are not verified.
+  # Connections to JR that the owner's table lists, checked on 2026-12-09 against track
+  # diagrams and news pages.
   - name: 津軽鉄道 connects to JR at 津軽五所川原
-    unverified: true
+    source: https://trafficnews.jp/post/568899
+    note: A JR siding at 五所川原 runs into the 津軽鉄道 yard; 配線略図.net draws it too (https://www.haisenryakuzu.net/documents/pr/tsugaru/).
     same:
       - {station: 津軽中里}
       - 五能線
   - name: 弘南鉄道 弘南線 connects to JR at 弘前
-    unverified: true
+    source: https://www.haisenryakuzu.net/documents/pr/konan/konan/
+    note: A non-electrified link from the 奥羽本線 yard joins 弘南 1番線 at 弘前; new cars come in over it.
     same:
       - {station: 黒石}
       - {station: 弘前, gauge: "1067"}
   - name: 弘南鉄道 大鰐線 connects to JR at 大鰐温泉
-    unverified: true
-    note: The line is to be suspended from 2028-04-01 (https://trafficnews.jp/post/592513).
+    source: https://www.haisenryakuzu.net/documents/pr/konan/owani/
+    note: >-
+      At 大鰐温泉 a JR siding for maintenance vehicles runs into the 弘南 headshunt. The line is to be suspended from 2028-04-01 (https://trafficnews.jp/post/592513).
     same:
       - {station: 中央弘前}
-      - 奥羽本線
+      - {station: 弘前, gauge: "1067"}
   - name: 福島交通 飯坂線 connects to JR at 福島
-    unverified: true
+    source: https://www.haisenryakuzu.net/documents/pr/fukushimakotsu/iizaka/
+    note: A short non-electrified link joins a JR siding at 福島 to the 飯坂線; ex-東急 1000系 cars came to 福島 over JR in 2018 (https://tetsudo-ch.com/2437422.html).
     same:
       - {station: 飯坂温泉}
       - 東北本線
@@ -228,10 +233,17 @@ checks:
       - 岩手開発鉄道赤崎線
       - 三陸鉄道リアス線
   - name: 秋田内陸縦貫鉄道 connects to JR at 鷹巣
-    unverified: true
+    source: https://www.haisenryakuzu.net/documents/pr/akita-nairiku/
+    note: The 内陸線 joins the 奥羽本線 at the 前山 end of 鷹巣 (JR 鷹ノ巣); OSM names only the 内陸線 station.
     same:
       - {station: 阿仁合}
-      - {station: 鷹ノ巣, line: 奥羽本線}
+      - {station: 鷹巣, line: 奥羽本線}
+  - name: Sendai subway 南北線 is separate from JR
+    source: https://trafficnews.jp/post/129770
+    note: Its cars came by ship and then by road to the 富沢 depot; the line has no link to JR.
+    different:
+      - {station: 富沢}
+      - 東北本線
   - name: 福島臨海鉄道 connects to 常磐線 at 泉 (not in the 2022 table)
     unverified: true
     note: Added to the owner's table; the current freight operation is not verified.

@@ -1,0 +1,89 @@
+# Expected connectivity in Kinki (docs/data.md#validation). Same format as
+# hokkaido-tohoku.yaml; the format is described in
+# pipeline/src/railnet_pipeline/expected.py.
+#
+# Each check says whether a railway's tracks physically join another railway's, as the
+# `source` shows (an operator, a newspaper or a 配線略図.net track diagram, checked on
+# 2026-12-09 and 2026-12-10). A link used only for deliveries counts as a join.
+# `unverified: true` marks the ones whose evidence is weak; they are reported but never
+# fail the build.
+bbox: [134.2, 33.4, 136.6, 35.8]
+station_radius_m: 300
+checks:
+  - name: 近江鉄道 joins JR at 彦根 (not at 米原 or 貴生川)
+    source: https://trafficnews.jp/post/570988
+    note: Ex-西武 cars came by rail and entered 近江鉄道 over the 授受線 at 彦根 in 2024 and 2025.
+    same:
+      - 近江鉄道本線
+      - 東海道本線
+  - name: 信楽高原鐵道 is separate from JR at 貴生川
+    source: https://www.haisenryakuzu.net/documents/pr/shigaraki/
+    note: The 信楽高原鐵道 track starts at a buffer stop at its platform; the old link has been removed.
+    different:
+      - 信楽高原鐵道信楽線
+      - 草津線
+  - name: 近鉄の 1067 mm lines (南大阪線, 吉野線, 長野線, 御所線) are separate from JR and 南海
+    source: https://www.haisenryakuzu.net/documents/pr/kinki/minamiosaka/
+    note: >-
+      Buffer stops at 吉野口, 柏原 and 河内長野; 橿原神宮前 has a bogie-exchange shed, not a 1067 mm link.
+    different:
+      - 近畿日本鉄道南大阪線
+      - 和歌山線
+  - name: 近鉄田原本線 joins 橿原線 between 西田原本 and 田原本
+    source: https://www.haisenryakuzu.net/documents/pr/kinki/tawaramoto/
+    note: OSM tags the connecting track (way 161037027) 1067 mm; data/overrides.yaml corrects it.
+    same:
+      - 近畿日本鉄道田原本線
+      - 近畿日本鉄道橿原線
+  - name: 京阪本線 is separate from 京阪京津線 and from 近鉄
+    source: https://www.haisenryakuzu.net/documents/pr/keihan/main/
+    different:
+      - 京阪電気鉄道京阪本線
+      - 京阪電気鉄道京津線
+      - 近畿日本鉄道京都線
+  - name: 京阪京津線 and 石山坂本線 join 京都市営地下鉄東西線
+    source: https://www.haisenryakuzu.net/documents/metro/keihan/keishin/
+    same:
+      - 京阪電気鉄道京津線
+      - 京阪電気鉄道石山坂本線
+      - 京都市営地下鉄東西線
+  - name: 叡山電鉄 and 嵐電 are separate from other railways
+    source: https://www.haisenryakuzu.net/documents/metro/keifuku/arashiyama/
+    note: At 出町柳 the 京阪 tracks end at buffer stops (https://www.haisenryakuzu.net/documents/pr/keihan/oto/).
+    different:
+      - 叡山電鉄叡山本線
+      - 京福電気鉄道嵐山本線
+      - 京阪電気鉄道京阪本線
+      - 京都市営地下鉄東西線
+  - name: 嵯峨野観光鉄道 joins JR 山陰本線 at トロッコ嵯峨
+    source: https://www.haisenryakuzu.net/documents/jr/west/sanin_1/
+    same:
+      - 嵯峨野観光鉄道嵯峨野観光線
+      - 山陰本線
+  - name: 神戸電鉄 and 北条鉄道 are separate from JR and from each other
+    source: https://www.haisenryakuzu.net/documents/pr/hojo/
+    note: >-
+      Buffer stops at 三田 and 粟生 (https://www.haisenryakuzu.net/documents/pr/kobe/ao/); the 北条鉄道 track at 粟生 starts at its own buffer stop.
+    different:
+      - 神戸電鉄粟生線
+      - 北条鉄道北条線
+      - 加古川線
+  - name: 水間鉄道 is separate from 南海 at 貝塚
+    source: https://www.haisenryakuzu.net/documents/pr/mizuma/
+    different:
+      - 水間鉄道水間線
+      - 南海電気鉄道南海本線
+  - name: 和歌山電鐵 joins JR at 和歌山
+    unverified: true
+    source: https://www.haisenryakuzu.net/documents/pr/wakayama/
+    note: Read from the diagram only (a non-electrified link to a JR siding); no other source found.
+    same:
+      - 和歌山電鐵貴志川線
+      - 紀勢本線
+  - name: 紀州鉄道 is separate from JR at 御坊
+    unverified: true
+    source: https://www.haisenryakuzu.net/documents/jr/west/kisei/
+    note: Read from the diagram only.
+    different:
+      - 紀州鉄道線
+      - 紀勢本線

@@ -1,0 +1,174 @@
+# Expected connectivity in Hokuriku, Koshinetsu and Tokai (docs/data.md#validation).
+# Same format as hokkaido-tohoku.yaml; the format is described in
+# pipeline/src/railnet_pipeline/expected.py.
+#
+# Each check says whether a railway's tracks physically join another railway's, as the
+# `source` shows (an operator, a newspaper or a 配線略図.net track diagram, checked on
+# 2026-12-09 and 2026-12-10). A link used only for deliveries counts as a join.
+# `unverified: true` marks the ones whose evidence is weak; they are reported but never
+# fail the build.
+bbox: [135.8, 34.4, 139.0, 38.0]
+station_radius_m: 300
+checks:
+  # Hokuriku.
+  - name: 富山地方鉄道 joins あいの風とやま鉄道 between 魚津 and 新魚津
+    source: https://rail.hobidas.com/rmnews/549866
+    note: >-
+      On 2026-10-05 JR 213系 cars were handed over on the 渡り線 sidings between あいの風とやま鉄道 魚津 and 富山地方鉄道 新魚津. The old link at 富山 is gone.
+    same:
+      - 富山地方鉄道本線
+      - あいの風とやま鉄道線
+  - name: 万葉線 is separate from あいの風とやま鉄道
+    source: https://www.haisenryakuzu.net/documents/metro/manyosen/
+    different:
+      - 万葉線高岡軌道線
+      - あいの風とやま鉄道線
+  - name: 北陸鉄道 石川線 and 浅野川線 are separate from each other and from IRいしかわ鉄道
+    source: https://trafficnews.jp/post/79904/4
+    note: >-
+      The 石川線 link at 西金沢 is gone; ex-東京メトロ 03系 cars for 浅野川線 came by rail to JR 松任 and then by road (https://tetsudo-ch.com/9996589.html).
+    different:
+      - 北陸鉄道石川線
+      - 北陸鉄道浅野川線
+      - IRいしかわ鉄道線
+  - name: えちぜん鉄道 and 福井鉄道 join at 田原町
+    source: https://www.haisenryakuzu.net/documents/pr/fukui/
+    same:
+      - えちぜん鉄道三国芦原線
+      - えちぜん鉄道勝山永平寺線
+      - 福井鉄道福武線
+  - name: えちぜん鉄道 is separate from ハピラインふくい at 福井
+    source: https://www.haisenryakuzu.net/documents/pr/echizen/katsuyama-eiheiji/
+    different:
+      - えちぜん鉄道勝山永平寺線
+      - ハピラインふくい線
+
+  # Koshinetsu.
+  - name: 長野電鉄 is separate from JR and しなの鉄道
+    source: https://ja.wikipedia.org/wiki/%E9%95%B7%E9%87%8E%E9%9B%BB%E9%89%84%E9%95%B7%E9%87%8E%E7%B7%9A
+    note: >-
+      ja.wikipedia only: the 長野 terminus has been underground with buffer stops since 1981, and the 屋代 link went with 屋代線 in 2012; new cars come by road to 須坂.
+    different:
+      - 長野電鉄長野線
+      - しなの鉄道線
+  - name: 上田電鉄 is separate from しなの鉄道 at 上田
+    source: https://www.haisenryakuzu.net/documents/pr/ueda/bessho/
+    different:
+      - 上田電鉄別所線
+      - しなの鉄道線
+  - name: アルピコ交通上高地線 is separate from JR at 松本
+    source: https://www.haisenryakuzu.net/documents/pr/alpico/kamikochi/
+    note: The アルピコ track at 松本 ends at a buffer stop beside its platform.
+    different:
+      - {line: [アルピコ交通上高地線, 松本電鉄上高地線]}
+      - 篠ノ井線
+
+  # Tokai.
+  - name: 長良川鉄道 is separate from JR at 美濃太田
+    source: https://www.haisenryakuzu.net/documents/jr/tokai/takayama/#ota
+    note: >-
+      The 長良川鉄道 track ends at a buffer stop beyond its platform; the turntable siding next to it joins the JR side only. OSM agrees: its main line stops 4.7 m from JR track.
+    different:
+      - 長良川鉄道越美南線
+      - 高山本線
+  - name: 名古屋市営地下鉄桜通線 joins 鶴舞線 at 丸の内
+    source: https://www.chunichi.co.jp/article/1013748
+    note: >-
+      Owner, 2026-12-09 19:32 UTC (04:32 JST on 12-10): 桜通線 has a 連絡線. OSM does not draw it; data/overrides.yaml joins the two lines and gives the 太閤通-bound track its gauge.
+    same:
+      - 名古屋市営6号線桜通線
+      - 名古屋市営3号線鶴舞線
+  - name: 名古屋市営地下鉄東山線 is separate from 名城線
+    unverified: true
+    source: https://ncsm.biz/kodawari/himitunorenrakusen.html
+    note: >-
+      The page lists the Nagoya subway's connecting tracks (金山 for 名城線 and 名港線, 丸の内 for 桜通線 and 鶴舞線) and none between 東山線 and 名城線, but no source rules one out.
+    different:
+      - 名古屋市営1号線東山線
+      - 名古屋市営名城線
+  - name: 名鉄瀬戸線 is separate from JR and the rest of 名鉄
+    source: https://www.haisenryakuzu.net/documents/jr/tokai/chuo/
+    note: >-
+      Neither the JR 大曽根 diagram nor the 愛知環状鉄道 瀬戸市 diagram draws a 名鉄 track; new cars reach 瀬戸線 by road.
+    different:
+      - 名古屋鉄道瀬戸線
+      - 中央本線
+  - name: 愛知環状鉄道 joins JR at 岡崎 and 高蔵寺
+    source: https://www.haisenryakuzu.net/documents/pr/aichi-loop/
+    same:
+      - 愛知環状鉄道線
+      - 東海道本線
+      - 中央本線
+  - name: 東海交通事業城北線 joins JR at 枇杷島
+    source: https://www.haisenryakuzu.net/documents/pr/tkj/
+    same:
+      - 東海交通事業城北線
+      - 東海道本線
+  - name: あおなみ線 joins JR at 笹島 and the 名古屋貨物ターミナル
+    source: https://www.haisenryakuzu.net/documents/pr/aonami/
+    same:
+      - あおなみ線
+      - 東海道本線
+  - name: 樽見鉄道 joins JR at 大垣
+    source: https://www.haisenryakuzu.net/documents/pr/tarumi/
+    same:
+      - 樽見鉄道樽見線
+      - 東海道本線
+  - name: 養老鉄道 is separate from JR (1067 mm)
+    source: https://www.haisenryakuzu.net/documents/pr/yoro/
+    note: >-
+      Buffer stops at 大垣 and no link at 桑名. Its only link is the dual-gauge bogie-exchange siding shared with 近鉄 at 東方 (https://news.mynavi.jp/article/20190428-yoro7700/), which joins it to no other 1067 mm track.
+    different:
+      - 養老鉄道養老線
+      - 東海道本線
+  - name: 三岐鉄道三岐線 joins JR at 富田
+    source: https://www.haisenryakuzu.net/documents/pr/sangi/sangi/
+    same:
+      - 三岐鉄道三岐線
+      - 関西本線
+  - name: 伊賀鉄道 is separate from JR at 伊賀上野
+    source: https://www.haisenryakuzu.net/documents/pr/iga/
+    different:
+      - 伊賀鉄道伊賀線
+      - 関西本線
+  - name: 明知鉄道 is separate from JR at 恵那
+    source: https://www.haisenryakuzu.net/documents/pr/akechi/
+    different:
+      - 明知鉄道明知線
+      - 中央本線
+  - name: 天竜浜名湖鉄道 joins JR at 掛川 and 新所原
+    source: https://www.haisenryakuzu.net/documents/jr/tokai/tokaido_1/
+    same:
+      - 天竜浜名湖鉄道天竜浜名湖線
+      - 東海道本線
+  - name: 豊橋鉄道渥美線 joins JR west of 豊橋
+    unverified: true
+    source: https://www.haisenryakuzu.net/documents/jr/tokai/tokaido_1/
+    note: >-
+      Read from the 豊橋 diagram only (a non-electrified link near 花田信号場, not at 新豊橋); no other source found.
+    same:
+      - 豊橋鉄道渥美線
+      - 東海道本線
+  - name: 遠州鉄道 is separate from JR and from 天竜浜名湖鉄道
+    source: https://railf.jp/news/2015/02/24/143000.html
+    note: >-
+      New cars are trucked to a siding between 西鹿島 and 岩水寺; the 遠州鉄道 tracks end at buffer stops at 新浜松 and 西鹿島 (https://www.haisenryakuzu.net/documents/pr/enshu/).
+    different:
+      - 遠州鉄道鉄道線
+      - 東海道本線
+  - name: 遠州鉄道 is separate from 天竜浜名湖鉄道 at 西鹿島
+    source: https://www.haisenryakuzu.net/documents/pr/enshu/
+    different:
+      - 遠州鉄道鉄道線
+      - 天竜浜名湖鉄道天竜浜名湖線
+  - name: 大井川鐵道 is separate from JR at 金谷
+    source: https://news.railway-pressnet.com/archives/70676
+    note: The track that joined 東海道本線 and 大井川本線 has been removed.
+    different:
+      - 大井川鐵道大井川本線
+      - 東海道本線
+  - name: 静岡鉄道 is separate from JR
+    source: https://www.haisenryakuzu.net/documents/pr/shizuoka/
+    different:
+      - 静岡鉄道静岡清水線
+      - 東海道本線

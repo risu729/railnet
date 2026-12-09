@@ -111,7 +111,13 @@ side of the Seikan Tunnel as one passenger line, so it stays connected when frei
 track is excluded until an override sets `freight_only: true` on the 1067 mm-only ways
 that lead into the dual-gauge section. Flags apply to whole blocks, so the dual-gauge
 ways themselves must not get the flag: that would also disable their 1435 mm side. The
-expected-connectivity check for this case is unverified until then.
+expected-connectivity check for this case is unverified until then. The entries after
+those come from checking the junctions between JR and other operators across Japan
+against track diagrams (配線略図.net), operator pages and news reports rather than OSM
+(owner, 2026-12-09): a link that OSM does not map (the 桜通線 link at 丸の内 to the
+鶴舞線), track that OSM leaves a few metres short (depot tracks at 藤が丘, 八尾 and
+放出), missing or wrong gauge tags (桜通線, the 田原本線 connector), and the 肥薩線
+八代–吉松, which OSM tags as active although it has been closed since 2020.
 
 ## Validation
 
@@ -127,20 +133,27 @@ expected-connectivity check for this case is unverified until then.
   the 東北本線 at 宇都宮 (DC) and 白河 (AC) are separate with `powerMode: current`.
   [`data/expected/linear-motor.yaml`](../data/expected/linear-motor.yaml) checks that
   each linear-motor line stays one network with `splitLinear`; 長堀鶴見緑地線 and 仙台's
-  東西線 are `unverified: true` because their two tracks are not joined in OSM. The
-  connections the table lists but nobody has verified (津軽鉄道, 弘南鉄道, 福島交通,
-  岩手開発鉄道, 秋田内陸縦貫鉄道 at 鷹巣, and others noted in the file) are
-  `unverified: true`, and so is the JR Freight station 秋田港, whose nearby tracks reach
-  no network under the default rules (owner, 2026-12-09 17:02 UTC, 02:02 JST on 12-10:
-  station names are not that important): they appear in the report but never fail the
-  build. A `same` check also needs at least 95% of each line reference's enabled length
-  in the common network, so a break inside a line fails it even when the line's ends
-  share a network; pieces of the line shorter than 1 km in total per other network are
-  ignored, and the longer ones are reported. Station references need only one of their
-  nearby tracks in the network, since other lines often pass within the station radius.
-  An `absent` check fails when a reference is not found at all (a misspelt name would
-  otherwise pass), unless it sets `allow_missing: true`, as the checks of abolished
-  sections do.
+  東西線 are `unverified: true` because their two tracks are not joined in OSM.
+  [`data/expected/chubu.yaml`](../data/expected/chubu.yaml),
+  [`data/expected/kinki.yaml`](../data/expected/kinki.yaml),
+  [`data/expected/chugoku-shikoku.yaml`](../data/expected/chugoku-shikoku.yaml),
+  [`data/expected/kyushu.yaml`](../data/expected/kyushu.yaml) and the later entries of
+  `kanto.yaml` check, region by region, whether each private, third-sector or subway
+  line meets JR or another operator's track; each check cites the outside source it was
+  checked against. A check is `unverified: true` when the only source is weak (for
+  example ja.wikipedia alone) or when the source and OSM disagree and nobody has settled
+  it. The connections in the 2022 table that are still not verified (岩手開発鉄道 and
+  others noted in the file) are `unverified: true`, and so is the JR Freight station
+  秋田港, whose nearby tracks reach no network under the default rules (owner,
+  2026-12-09 17:02 UTC, 02:02 JST on 12-10: station names are not that important): they
+  appear in the report but never fail the build. A `same` check also needs at least 95%
+  of each line reference's enabled length in the common network, so a break inside a
+  line fails it even when the line's ends share a network; pieces of the line shorter
+  than 1 km in total per other network are ignored, and the longer ones are reported.
+  Station references need only one of their nearby tracks in the network, since other
+  lines often pass within the station radius. An `absent` check fails when a reference
+  is not found at all (a misspelt name would otherwise pass), unless it sets
+  `allow_missing: true`, as the checks of abolished sections do.
 - A station reference is located at points, and its tracks are the tracks within
   `station_radius_m` of them. The points are the first of these that the
   reference's bbox holds for the name: the station's OSM nodes; else the centroids of

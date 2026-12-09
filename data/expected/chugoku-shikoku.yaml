@@ -1,0 +1,39 @@
+# Expected connectivity in Chugoku and Shikoku (docs/data.md#validation). Same format
+# as hokkaido-tohoku.yaml; the format is described in
+# pipeline/src/railnet_pipeline/expected.py.
+#
+# Each check says whether a railway's tracks physically join another railway's, as the
+# `source` shows (an operator, a newspaper or a 配線略図.net track diagram, checked on
+# 2026-12-09 and 2026-12-10). `unverified: true` marks the ones whose evidence is weak;
+# they are reported but never fail the build.
+bbox: [130.8, 32.6, 134.9, 36.0]
+station_radius_m: 300
+checks:
+  - name: 一畑電車 is separate from JR at 出雲市 and 松江
+    source: https://www.haisenryakuzu.net/documents/pr/ichibata/kitamatsue/
+    different:
+      - 一畑電車北松江線
+      - 山陰本線
+  - name: 伊予鉄道 is separate from JR 予讃線
+    source: https://www.haisenryakuzu.net/documents/jr/shikoku/yosan/
+    note: The JR 松山 diagram predates the 2024 elevation and draws no 伊予鉄道 track.
+    different:
+      - 伊予鉄道高浜線
+      - 予讃線
+  - name: とさでん交通 is separate from JR and 土佐くろしお鉄道
+    source: https://www.haisenryakuzu.net/documents/jr/shikoku/dosan/
+    different:
+      - とさでん交通伊野線
+      - 土讃線
+  - name: 高松琴平電気鉄道 志度線 is separate from 琴平線, and 琴電 from JR
+    source: https://www.haisenryakuzu.net/documents/jr/shikoku/yosan/
+    note: >-
+      志度線 has been cut off from 琴平線 and 長尾線 at 瓦町 since 1994 (ja.wikipedia 琴電志度線); its cars go to 仏生山 by road.
+    different:
+      - 高松琴平電気鉄道志度線
+      - 高松琴平電気鉄道琴平線
+  - name: 阿佐海岸鉄道 is separate from JR 牟岐線 at 阿波海南
+    source: https://www.haisenryakuzu.net/documents/jr/shikoku/mugi/
+    different:
+      - 阿佐海岸鉄道阿佐東線
+      - 牟岐線
