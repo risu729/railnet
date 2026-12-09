@@ -9,7 +9,8 @@ export default defineConfig({
     name: "railnet",
     compatibilityDate: "2026-12-01",
     // A Custom Domain already turns workers.dev off by default (cf 1.0.0). Left unset,
-    // previewUrls is not sent at all and the API keeps its own value; keep them off.
+    // previewUrls is not sent and preview URLs follow the workers.dev setting; set it
+    // so that the Build Output states it.
     previewUrls: false,
     domains: ["railnet.takuk.me"],
     // assets.notFoundHandling stays at its default ("none"): a missing tile must

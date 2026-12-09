@@ -5,7 +5,7 @@ name: Deploy
 on:
   # zizmor: ignore[dangerous-triggers]
   # `workflow_run` runs with this repository's credentials, which the production
-  # Environment needs. The job runs only for a successful run that a push, schedule or
+  # Environment needs. The job runs only for a successful run that a schedule or
   # dispatch on main of this repository started (CI: a push), never for a pull request
   # or a fork: `head_branch` alone is not enough, because a fork's branch can also be
   # called main. It never checks out the triggering ref: it checks out the tip of main
@@ -35,7 +35,7 @@ jobs:
   target:
     name: Choose the commit
     if: >-
-      ${{ (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main') || (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.head_branch == 'main' && github.event.workflow_run.head_repository.full_name == github.repository && ((github.event.workflow_run.name == 'Data build' && contains(fromJSON('["push", "schedule", "workflow_dispatch"]'), github.event.workflow_run.event)) || (github.event.workflow_run.name == 'CI' && github.event.workflow_run.event == 'push'))) }}
+      ${{ (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main') || (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.head_branch == 'main' && github.event.workflow_run.head_repository.full_name == github.repository && ((github.event.workflow_run.name == 'Data build' && contains(fromJSON('["schedule", "workflow_dispatch"]'), github.event.workflow_run.event)) || (github.event.workflow_run.name == 'CI' && github.event.workflow_run.event == 'push'))) }}
     runs-on: ubuntu-26.04
     timeout-minutes: 5
     permissions:
@@ -57,8 +57,10 @@ jobs:
             echo "::error::Could not read the tip of main."
             exit 1
           fi
-          ci_run=$(gh run list --workflow ci.yml --branch main --commit "${sha}" --status success --limit 1 \
-            --json databaseId --jq '.[0].databaseId // empty')
+          # Only a push run counts: a fork's pull request from a branch named main also
+          # gets head branch main.
+          ci_run=$(gh run list --workflow ci.yml --branch main --event push --commit "${sha}" --status success \
+            --limit 1 --json databaseId --jq '.[0].databaseId // empty')
           if [[ -z ${ci_run} ]]; then
             echo "::notice::Nothing to deploy: CI has not passed on ${sha::7}, the tip of main; its successful CI run deploys it."
             exit 0
@@ -92,8 +94,11 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
         run: |
-          run_id=$(gh run list --workflow build-data.yml --branch main --status success --limit 1 \
-            --json databaseId --jq '.[0].databaseId // empty')
+          # Only a scheduled or dispatched run of this repository: a fork's pull request
+          # from a branch named main can add its own trigger to build-data.yml, gets head
+          # branch main and can upload any dist artifact. Runs are listed newest first.
+          run_id=$(gh api "repos/${GH_REPO}/actions/workflows/build-data.yml/runs?branch=main&status=success&per_page=100" \
+            --jq "[.workflow_runs[] | select(.head_repository.full_name == \"${GH_REPO}\" and (.event == \"schedule\" or .event == \"workflow_dispatch\"))][0].id // empty")
           if [[ -z ${run_id} ]]; then
             echo "::error::Nothing deployed: no successful data build on main was found. Run the Data build workflow on main first."
             exit 1

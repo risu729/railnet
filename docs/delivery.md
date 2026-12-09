@@ -55,8 +55,8 @@ off and no route or Custom Domain; the first deployment replaces it.
 
 [`deploy.yml`](../.github/workflows/deploy.yml) runs on:
 
-- a successful `Data build` run on `main` of this repository that a schedule, a manual
-  dispatch or a push started (new data);
+- a successful `Data build` run on `main` of this repository that a schedule or a
+  manual dispatch started (new data);
 - a successful `CI` run that a push to `main` of this repository started (a merged
   change);
 - a manual dispatch on `main`.
@@ -75,7 +75,10 @@ instead of cancelling a running one.
 
 1. checks out the chosen commit;
 2. downloads the `dist` artifact of the latest successful `Data build` run on `main`
-   (`actions: read`) into `dist/`. When there is no such run, or its artifact is
+   of this repository that a schedule or a manual dispatch started (`actions: read`)
+   into `dist/`. A run's head branch alone does not identify it: a fork's pull request
+   from a branch named `main` can add its own trigger to `build-data.yml` and upload
+   any artifact. When there is no such run, or its artifact is
    missing or expired, the job fails with a message and deploys nothing; run the data
    build on `main` again;
 3. runs `mise run //apps/web:worker`, which assembles the assets
@@ -125,7 +128,8 @@ placeholder and keeps the script tag that scopes the token. The workflow never p
    ([data](data.md#openstreetmap-extract)); the file is saved to the cache (key
    `osm-japan-<run id>-<run attempt>`) only when it changed.;
 2. downloads the `networks` artifact (`work/networks.json`) of the last successful
-   run of this workflow on `main` (`actions: read`) as the baseline of the network
+   scheduled or dispatched run of this workflow on `main` of this repository
+   (`actions: read`) as the baseline of the network
    comparison. When there is none, or the artifact is missing or expired, the build
    runs without a baseline and the report says so;
 3. runs `mise run //pipeline:build` and `mise run //pipeline:tiles` under
