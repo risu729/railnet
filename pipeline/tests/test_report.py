@@ -1,6 +1,8 @@
 import copy
 import dataclasses
 
+from conftest import build_osm, rail
+
 from railnet_pipeline.model import FLAG_FREIGHT_ONLY, FLAG_SIDING
 from railnet_pipeline.report import DiffLimits, build_report, diff_networks, network_snapshot, report_markdown
 
@@ -122,3 +124,15 @@ def test_report_lists_electrification_and_linear_track(mini):
     assert set(power["linear_motor_km_by_name"]) == {"大江戸線", "(unnamed)"}
     markdown = report_markdown(report)
     assert "## Electrification" in markdown and "`electrified=yes` (unreadable" in markdown
+
+
+def test_report_lists_every_network_under_1_km(tmp_path):
+    nodes = {1: (140.0, 40.0), 2: (140.03, 40.0), 3: (141.0, 40.0), 4: (141.001, 40.0)}
+    ways = {1: ([1, 2], rail()), 2: ([3, 4], rail(gauge="1435", name="短い線"))}
+    report = build_report(build_osm(tmp_path / "a.osm.pbf", nodes, ways), "b", [], None)
+    small = report["small_networks"]
+    assert small["count"] == 1
+    [item] = small["items"]
+    assert item["name"] == "短い線" and item["km"] < 1 and item["ways"] == [2]
+    assert item["gauges"] == ["1435"] and item["kinds"] == ["rail"] and item["gauge_sources"] == ["tag"]
+    assert "## Networks under 1.0 km under the default rules" in report_markdown(report)

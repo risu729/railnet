@@ -8,7 +8,7 @@ pairs of blocks that meet at a join.
 
 import math
 import struct
-from collections import defaultdict
+from collections import defaultdict, deque
 from collections.abc import Callable, Iterable, Mapping
 from dataclasses import dataclass, field, replace
 from itertools import combinations, pairwise
@@ -39,6 +39,7 @@ from .model import (
     POWER_NONE,
     POWER_UNKNOWN,
     SERVICE_ROUTES,
+    STATUS_SUSPENDED,
     Attributes,
     Graph,
     gauge_sort_key,
@@ -46,11 +47,12 @@ from .model import (
 )
 from .overrides import Overrides
 from .tags import (
+    MAIN_USAGES,
+    OWN_USAGES,
     classify_way,
     flags_from_tags,
     gauges_from_tags,
     is_linear_motor,
-    is_real_usage,
     kind_for_override,
     powers_from_tags,
     train_protection,
@@ -688,30 +690,109 @@ def _realias(ways: list[_Way], joins: list[tuple[int, int]]) -> _NodeAliases:
     return alias
 
 
-def _flag_isolated(ways: list[_Way], segments: list[Segment], groups: list[list[int]]) -> list[IsolatedPiece]:
-    """Flag the connected pieces of track that no route relation and no track with a
-    working `usage` reaches, whatever their gauge, status or flags."""
-    real_ways = {way.raw.id for way in ways if way.name_tiers[0] or way.name_tiers[1] or is_real_usage(way.raw.tags)}
+def _flag_isolated(
+    ways: list[_Way], segments: list[Segment], groups: list[list[int]], route_relations: Mapping[int, set[int]]
+) -> list[IsolatedPiece]:
+    """Flag the track that is not part of a working line (docs/connectivity.md#isolated-track).
+
+    Pieces join segments that the default rules join: the same gauges and the same
+    status. An active piece is part of a working line when, for a route relation it
+    carries, it shares a gauge with the longest active piece of that relation and
+    reaches it over active track of any gauge; or when it has a way with `usage=main` or
+    `branch` that is not `service` track and is not, by the first test, a stray piece of
+    a route relation it carries; or when it joins no other track at all and has a way
+    with `usage=industrial`, `freight` or `military` (a private railway of its own). A suspended piece is part of a working line when it
+    joins one, sharing a gauge. Every other piece is isolated.
+    """
+    main_ways = {
+        way.raw.id for way in ways if way.raw.tags.get("usage") in MAIN_USAGES and "service" not in way.raw.tags
+    }
+    # Private and freight railways that join no other track are networks of their own.
+    own_ways = {way.raw.id for way in ways if way.raw.tags.get("usage") in OWN_USAGES}
     pieces = UnionFind(len(segments))
+    reach = UnionFind(len(segments))  # active track, whatever its gauge
     for group in groups:
-        for other in group[1:]:
-            pieces.union(group[0], other)
+        same: dict[tuple[frozenset[str], int], list[int]] = defaultdict(list)
+        for s in group:
+            same[(segments[s].attrs.gauges, segments[s].attrs.status)].append(s)
+        for members in same.values():
+            for other in members[1:]:
+                pieces.union(members[0], other)
+        active = [s for s in group if segments[s].attrs.status != STATUS_SUSPENDED]
+        for other in active[1:]:
+            reach.union(active[0], other)
     members: dict[int, list[int]] = defaultdict(list)
     for index in range(len(segments)):
         members[pieces.find(index)].append(index)
+    first = {piece: segments[piece_members[0]] for piece, piece_members in members.items()}
+    suspended = {piece for piece, segment in first.items() if segment.attrs.status == STATUS_SUSPENDED}
+    relations: dict[int, dict[int, float]] = {}
+    for piece, piece_members in members.items():
+        lengths: dict[int, float] = defaultdict(float)
+        for s in piece_members:
+            for relation in route_relations.get(segments[s].way, ()):
+                lengths[relation] += segments[s].length
+        relations[piece] = lengths
+    # The longest active piece of each route relation.
+    anchor: dict[int, tuple[float, int]] = {}
+    for piece, lengths in relations.items():
+        if piece in suspended:
+            continue
+        for relation, length in lengths.items():
+            if relation not in anchor or (-length, piece) < (-anchor[relation][0], anchor[relation][1]):
+                anchor[relation] = (length, piece)
+
+    def on_line(piece: int, relation: int) -> bool:
+        if relation not in anchor:
+            return False
+        other = anchor[relation][1]
+        return bool(first[piece].attrs.gauges & first[other].attrs.gauges) and reach.find(piece) == reach.find(other)
+
+    neighbours: dict[int, set[int]] = defaultdict(set)
+    touching: set[int] = set()  # pieces that join another piece, whatever its gauge or status
+    for group in groups:
+        for a, b in combinations(group, 2):
+            pa, pb = pieces.find(a), pieces.find(b)
+            if pa == pb:
+                continue
+            touching.update((pa, pb))
+            if segments[a].attrs.gauges & segments[b].attrs.gauges:
+                neighbours[pa].add(pb)
+                neighbours[pb].add(pa)
+    working: set[int] = set()
+    for piece, piece_members in members.items():
+        if piece in suspended:
+            continue
+        lines = [on_line(piece, relation) for relation in relations[piece]]
+        ways_here = {segments[s].way for s in piece_members}
+        if (
+            any(lines)
+            or (not lines and ways_here & main_ways)
+            or (not lines and piece not in touching and ways_here & own_ways)
+        ):
+            working.add(piece)
+    queue = deque(sorted(working))
+    while queue:
+        piece = queue.popleft()
+        for other in sorted(neighbours[piece]):
+            if other in suspended and other not in working:
+                working.add(other)
+                queue.append(other)
     isolated: list[IsolatedPiece] = []
-    for piece in members.values():
-        if any(segments[s].way in real_ways for s in piece):
+    for piece, piece_members in members.items():
+        if piece in working:
             continue
         way_m: dict[int, float] = defaultdict(float)
-        for s in piece:
+        for s in piece_members:
             segment = segments[s]
             segment.attrs = replace(segment.attrs, flags=segment.attrs.flags | FLAG_ISOLATED)
             way_m[segment.way] += segment.length
-        longest = min(way_m, key=lambda w: (-way_m[w], w))
-        first = next(segments[s] for s in piece if segments[s].way == longest)
+        longest_way = min(way_m, key=lambda w: (-way_m[w], w))
+        start = next(segments[s] for s in piece_members if segments[s].way == longest_way)
         isolated.append(
-            IsolatedPiece(_block_name(piece, segments), sum(way_m.values()) / 1000, longest, first.coords[0])
+            IsolatedPiece(
+                _block_name(piece_members, segments), sum(way_m.values()) / 1000, longest_way, start.coords[0]
+            )
         )
     return sorted(isolated, key=lambda p: (-p.km, p.way))
 
@@ -844,7 +925,7 @@ def build_graph(raw: RawData, overrides: Overrides) -> BuildResult:
         segment.power_source = power_source
     folded = _fold_gauges(segments)
     folded_powers = _fold_powers(segments)
-    isolated = _flag_isolated(ways, segments, groups)
+    isolated = _flag_isolated(ways, segments, groups, raw.route_relations)
 
     gauge_keys = sorted({g for s in segments for g in s.attrs.gauges}, key=gauge_sort_key)
     gauge_bit = {g: 1 << i for i, g in enumerate(gauge_keys)}

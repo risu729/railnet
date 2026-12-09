@@ -1,0 +1,5 @@
+blank_issues_enabled: false
+contact_links:
+  - name: OpenStreetMap の誤りを直す
+    url: https://www.openstreetmap.org/fixthemap
+    about: 線路の形や名前が OSM で間違っているときは、OSM で直すと次のデータのビルドで取り込まれる。

@@ -196,6 +196,7 @@
     <nd ref="27"/>
     <tag k="railway" v="rail"/>
     <tag k="gauge" v="1067"/>
+    <tag k="usage" v="main"/>
     <tag k="name" v="先端線"/>
   </way>
   <!-- Tagged as active; the fixture overrides mark it suspended. -->
