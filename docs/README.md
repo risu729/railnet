@@ -34,3 +34,7 @@ Smaller owner decisions:
   Applied only to the station reference 秋田港, split into its own
   `unverified` check in
   [`data/expected/hokkaido-tohoku.yaml`](../data/expected/hokkaido-tohoku.yaml).
+- 2026-12-09 18:28 UTC (03:28 JST on 12-10): the owner chose to ignore fragments under
+  1 km in the comparison with the previous build: a fragment under 1 km that appears
+  or goes away next to a long network that is still there no longer fails the build
+  ([data](data.md#validation)).

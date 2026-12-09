@@ -22,6 +22,9 @@ UNNAMED = "(unnamed)"
 class DiffLimits:
     max_change: float = 0.10  # relative change of one network's length
     min_km: float = 20.0  # networks shorter than this in both builds are ignored
+    # A fragment shorter than this that appears or goes away next to a long network is
+    # ignored (see diff_networks). Owner decision of 2026-12-09 18:28 UTC.
+    min_part_km: float = 1.0
 
 
 def network_snapshot(build: BuildResult, build_id: str) -> dict[str, Any]:
@@ -77,8 +80,14 @@ def diff_networks(
     `_best_matches`); a network without any shared way is paired with nothing (0 km). A
     pair fails when the longer side has at least `min_km` and the length changes by
     more than `max_change`. A split or a merge therefore fails through the smaller
-    part, whose best match is the whole network on the other side. With `accepted`,
-    the changes are reported but never fail the build.
+    part, whose best match is the whole network on the other side.
+
+    A pair is ignored when its shorter side is under `min_part_km` and the longer side
+    is paired with another network of its own: a fragment that appears or goes away
+    next to a long network that is still there (a way can be in several networks
+    when parts of it are in different blocks). A long network that shrinks to, or
+    leaves only, a fragment still fails, as does a fragment that grows. With
+    `accepted`, the changes are reported but never fail the build.
     """
     before, after = previous["networks"], current["networks"]
     before_km = [n["km"] for n in before]
@@ -102,6 +111,14 @@ def diff_networks(
         new = after_km[j] if j is not None else 0.0
         largest = max(old, new)
         relative = abs(new - old) / largest if largest else 0.0
+        fragment = (
+            i is not None
+            and j is not None
+            and min(old, new) < limits.min_part_km
+            and (forward.get(i) != j if old > new else backward.get(j) != i)
+        )
+        if fragment:
+            continue
         too_big = largest >= limits.min_km and relative > limits.max_change
         if too_big or abs(new - old) >= 1.0:
             changes.append(
@@ -117,7 +134,7 @@ def diff_networks(
     changes.sort(key=lambda c: -abs(c["current_km"] - c["previous_km"]))
     return {
         "previous_build_id": previous.get("build_id"),
-        "limits": {"max_change": limits.max_change, "min_km": limits.min_km},
+        "limits": {"max_change": limits.max_change, "min_km": limits.min_km, "min_part_km": limits.min_part_km},
         "accepted": accepted,
         "changes": changes,
         "failed": any(c["fail"] for c in changes),
@@ -334,7 +351,8 @@ def report_markdown(report: dict[str, Any]) -> str:
     else:
         lines.append(
             f"Compared with `{previous['previous_build_id']}`, networks matched by shared OSM ways. "
-            f"Limit: {previous['limits']['max_change']:.0%} for networks of at least {previous['limits']['min_km']} km."
+            f"Limit: {previous['limits']['max_change']:.0%} for networks of at least {previous['limits']['min_km']} km; "
+            f"fragments under {previous['limits']['min_part_km']} km next to a long network that is still there are ignored."
         )
         if previous["accepted"]:
             lines.append("The changes were accepted for this run (`accept_changes`), so they do not fail the build.")

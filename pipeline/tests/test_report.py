@@ -87,3 +87,26 @@ def test_fragments_sharing_a_way_with_a_long_network_match_themselves():
     # of 2026-12-08, where an unchanged build failed against its own snapshot.
     same = snapshot(("A", 100.0, range(1, 11)), (None, 0.1, [5]), ("B", 30.0, range(20, 25)))
     assert diff_networks(same, same, DiffLimits())["changes"] == []
+
+
+def test_fragments_that_appear_or_go_away_next_to_a_long_network_pass():
+    base = snapshot(("A", 100.0, range(1, 11)), ("B", 30.0, range(20, 25)))
+    with_fragment = snapshot(("A", 100.0, range(1, 11)), (None, 0.1, [5]), ("B", 30.0, range(20, 25)))
+    assert not diff_networks(base, with_fragment, DiffLimits())["failed"]
+    assert not diff_networks(with_fragment, base, DiffLimits())["failed"]
+    assert diff_networks(base, with_fragment, DiffLimits())["changes"] == []
+    # A 2 km piece splitting off still fails, and so does a network that goes away.
+    split = snapshot(("A", 98.0, range(1, 10)), ("A2", 2.0, [10]), ("B", 30.0, range(20, 25)))
+    assert diff_networks(base, split, DiffLimits())["failed"]
+    assert diff_networks(base, snapshot(("A", 100.0, range(1, 11))), DiffLimits())["failed"]
+
+
+def test_long_networks_that_leave_only_a_fragment_still_fail():
+    base = snapshot(("A", 100.0, range(1, 11)), ("B", 30.0, range(20, 25)))
+    # A shrinks to its way 5, or goes away while a fragment on way 5 stays.
+    for after in (
+        snapshot(("A", 0.5, [5]), ("B", 30.0, range(20, 25))),
+        snapshot((None, 0.1, [5]), ("B", 30.0, range(20, 25))),
+    ):
+        assert diff_networks(base, after, DiffLimits())["failed"]
+        assert diff_networks(after, base, DiffLimits())["failed"]  # and a fragment that grows
