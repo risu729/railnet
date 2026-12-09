@@ -93,13 +93,13 @@ up with is removed this way.
   source: https://example.com/track-diagram
 ```
 
-The file has no entries yet: way and node IDs are chosen from the report of the first
-real build. OSM tags the 1067 mm side of the Seikan Tunnel as one passenger line, so it
-stays connected when freight track is excluded until an override sets
-`freight_only: true` on the 1067 mm-only ways that lead into the dual-gauge section.
-Flags apply to whole blocks, so the dual-gauge ways themselves must not get the flag:
-that would also disable their 1435 mm side. The expected-connectivity check for this
-case is unverified until then.
+The first entry marks the 汐留連絡線 between 大江戸線 and 浅草線 as `tow_only`. More way
+and node IDs are chosen from the build reports. OSM tags the 1067 mm side of the Seikan
+Tunnel as one passenger line, so it stays connected when freight track is excluded until
+an override sets `freight_only: true` on the 1067 mm-only ways that lead into the
+dual-gauge section. Flags apply to whole blocks, so the dual-gauge ways themselves must
+not get the flag: that would also disable their 1435 mm side. The expected-connectivity
+check for this case is unverified until then.
 
 ## Validation
 
