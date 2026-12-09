@@ -37,6 +37,11 @@ describe("parseGraph", () => {
     expect(view.getUint32(112, true)).toBe(2);
   });
 
+  test("aligns offsets beyond 2^31 bytes", () => {
+    expect(graphByteLength(200_000_000, 0)).toBe(16 + 200_000_000 * 15);
+    expect(graphByteLength(200_000_001, 0)).toBe(16 + 200_000_001 * 15 + 1);
+  });
+
   test("marks unnamed blocks with 0xFFFFFFFF", () => {
     const { meta, bin } = encodeGraph({
       gauges: ["1067"],
@@ -58,7 +63,11 @@ describe("parseGraph", () => {
     ["bad version", (v: DataView) => v.setUint32(4, 2, true), /version/],
     ["block count differs from meta", (v: DataView) => v.setUint32(8, 7, true), /counts/],
     ["gauge bit outside meta.gauges", (v: DataView) => v.setUint32(16, 0b100, true), /gauge bit/],
+    ["block without a gauge", (v: DataView) => v.setUint32(16, 0, true), /no gauge/],
     ["name outside meta.names", (v: DataView) => v.setUint32(16 + 24, 99, true), /name index/],
+    ["negative length", (v: DataView) => v.setFloat32(16 + 48, -1, true), /length/],
+    ["infinite length", (v: DataView) => v.setFloat32(16 + 48, Infinity, true), /length/],
+    ["NaN length", (v: DataView) => v.setFloat32(16 + 48, Number.NaN, true), /length/],
     ["kind outside meta.kinds", (v: DataView) => v.setUint8(16 + 72, 1), /kind/],
     ["status that is not 0 or 1", (v: DataView) => v.setUint8(16 + 78, 2), /status/],
     ["unknown flags", (v: DataView) => v.setUint8(16 + 84, 8), /flags/],
@@ -98,7 +107,12 @@ describe("parseMeta and parseLatest", () => {
     expect(() => parseMeta({ ...meta, names: [1] })).toThrow(/names/);
     expect(() => parseMeta({ ...meta, nblocks: -1 })).toThrow(/nblocks/);
     expect(() => parseMeta({ ...meta, gauges: Array.from({ length: 33 }, String) })).toThrow(/32/);
-    expect(() => parseLatest({ build_id: "../x", osm_timestamp: "" })).toThrow(/build_id/);
+    for (const buildId of ["../x", "..", ".hidden", "a/b", ""]) {
+      expect(() => parseLatest({ build_id: buildId, osm_timestamp: "" })).toThrow(/build_id/);
+    }
+    expect(parseLatest({ build_id: "20261208T120000Z-cb7dd6e9", osm_timestamp: "" }).build_id).toBe(
+      "20261208T120000Z-cb7dd6e9",
+    );
     expect(() => parseLatest(null)).toThrow(GraphFormatError);
   });
 });

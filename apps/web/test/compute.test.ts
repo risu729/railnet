@@ -157,13 +157,6 @@ describe("links and switches", () => {
     expect(run(bridged, { gaugeMode: "dual" }).count).toBe(1);
   });
 
-  test("a block without gauge bits joins nothing except in any mode", () => {
-    const bare = chain({ gauges: [] });
-    expect(run(bare, { gaugeMode: "per" }).count).toBe(3);
-    expect(run(bare, { gaugeMode: "dual" }).count).toBe(3);
-    expect(run(bare, { gaugeMode: "any" }).count).toBe(1);
-  });
-
   test("networks without a named block have no name", () => {
     const result = run({
       gauges: ["1067"],

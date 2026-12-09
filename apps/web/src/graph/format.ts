@@ -72,7 +72,8 @@ export function parseLatest(value: unknown): Latest {
     fail("latest.json is not an object");
   }
   const { build_id: buildId, osm_timestamp: osmTimestamp } = value as Record<string, unknown>;
-  if (typeof buildId !== "string" || !/^[\w.-]+$/.test(buildId)) {
+  // A path segment: word characters, dots and hyphens, never starting with a dot.
+  if (typeof buildId !== "string" || !/^[\w-][\w.-]*$/.test(buildId)) {
     fail("latest.json has no valid build_id");
   }
   if (typeof osmTimestamp !== "string") {
@@ -121,7 +122,8 @@ export function graphByteLength(nblocks: number, nlinks: number): number {
   return align4(attributes) + nlinks * 8;
 }
 
-export const align4 = (n: number): number => (n + 3) & ~3;
+// Arithmetic, not bitwise: `& ~3` would wrap byte offsets at 2^31.
+export const align4 = (n: number): number => Math.ceil(n / 4) * 4;
 
 const hostIsLittleEndian = new Uint8Array(new Uint32Array([1]).buffer)[0] === 1;
 
@@ -200,6 +202,7 @@ export function parseGraph(meta: GraphMeta, buffer: ArrayBuffer): Graph {
   const gaugeMask = meta.gauges.length === 32 ? 0xff_ff_ff_ff : (1 << meta.gauges.length) - 1;
   for (let b = 0; b < nblocks; b++) {
     if ((gauges[b]! & ~gaugeMask) !== 0) fail(`block ${b} has a gauge bit outside meta.gauges`);
+    if (gauges[b] === 0) fail(`block ${b} has no gauge`);
     const nameIndex = name[b]!;
     if (nameIndex !== NO_NAME && nameIndex >= meta.names.length) {
       fail(`block ${b} name index ${nameIndex} is outside meta.names`);
@@ -207,7 +210,8 @@ export function parseGraph(meta: GraphMeta, buffer: ArrayBuffer): Graph {
     if (kind[b]! >= meta.kinds.length) fail(`block ${b} kind ${kind[b]} is outside meta.kinds`);
     if (status[b]! > STATUS_SUSPENDED) fail(`block ${b} status ${status[b]} is not 0 or 1`);
     if ((flags[b]! & ~KNOWN_FLAGS) !== 0) fail(`block ${b} has unknown flags ${flags[b]}`);
-    if (!(lengthM[b]! >= 0)) fail(`block ${b} length ${lengthM[b]} is not a length`);
+    const length = lengthM[b]!;
+    if (!Number.isFinite(length) || length < 0) fail(`block ${b} length ${length} is not a length`);
   }
   for (let i = 0; i < nlinks; i++) {
     const a = links[2 * i]!;
