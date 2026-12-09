@@ -38,6 +38,11 @@ def test_track_reached_by_a_main_usage_is_not_isolated(tmp_path, usage):
     assert build.isolated[0].km == pytest.approx(0.085, abs=0.001)
 
 
+def test_a_yard_with_a_main_usage_is_not_a_line_of_its_own(tmp_path):
+    build = _pieces(tmp_path, usage="branch", service="yard")
+    assert flagged(build, 21) and flagged(build, 22)
+
+
 @pytest.mark.parametrize("usage", ["industrial", "freight", "military", "tourism"])
 def test_track_that_reaches_only_other_usages_is_isolated(tmp_path, usage):
     build = _pieces(tmp_path, usage=usage)

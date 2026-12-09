@@ -694,14 +694,17 @@ def _flag_isolated(ways: list[_Way], segments: list[Segment], groups: list[list[
 
     Pieces join segments that the default rules join: the same gauges and the same
     status. A piece is a working line when it holds the longest part, or the longest
-    active part, of a route relation it carries, or has `usage=main` or `branch` and
-    carries no route relation. A piece
+    active part, of a route relation it carries, or has a way with `usage=main` or
+    `branch` and no `service` and carries no route relation. A piece
     next to a working one (sharing a gauge) is one too when both carry the same route
     relation and the piece is active like it or suspended. Every other piece is
     isolated: a part of a line left behind elsewhere, a stub with another gauge, track
     reached only through a suspended section, and track that reaches nothing.
     """
-    main_ways = {way.raw.id for way in ways if way.raw.tags.get("usage") in MAIN_USAGES}
+    # A yard, siding or spur is not a line of its own, whatever its `usage`.
+    main_ways = {
+        way.raw.id for way in ways if way.raw.tags.get("usage") in MAIN_USAGES and "service" not in way.raw.tags
+    }
     pieces = UnionFind(len(segments))
     for group in groups:
         same: dict[tuple[frozenset[str], int], list[int]] = defaultdict(list)

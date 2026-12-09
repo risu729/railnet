@@ -165,7 +165,8 @@ their electrification or flags. A piece is part of a working line when
 1. it holds the longest part of a route relation that it carries (`route=railway`,
    `train`, `subway`, `light_rail`, `tram` or `monorail`, with a name), or the longest
    part that is not suspended; or
-2. it carries no route relation and has a way with `usage=main` or `branch`; or
+2. it carries no route relation and has a way with `usage=main` or `branch` that is not
+   a yard, siding or other `service` track; or
 3. it joins a piece that is part of a working line, shares a gauge with it and a route
    relation, and has its status or is suspended.
 
