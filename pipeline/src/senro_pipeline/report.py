@@ -1,0 +1,291 @@
+"""The build report (docs/data.md#validation): gauge coverage, near misses, network
+changes against the previous build, and expected connectivity."""
+
+from collections import defaultdict
+from dataclasses import dataclass
+from typing import Any
+
+from .expected import CheckResult
+from .graph import BuildResult
+from .model import KINDS, NO_NAME
+from .rules import Rules, compute_networks
+
+LIST_LIMIT = 200
+NETWORKS_VERSION = 1
+UNNAMED = "(unnamed)"
+
+
+@dataclass(frozen=True)
+class DiffLimits:
+    max_change: float = 0.10  # relative change of one network's length
+    min_km: float = 20.0  # networks shorter than this in both builds are ignored
+
+
+def network_snapshot(build: BuildResult, build_id: str) -> dict[str, Any]:
+    """The networks under the default rules with the OSM way IDs in each, written to
+    work/networks.json so that the next build can compare against it."""
+    graph = build.graph
+    result = compute_networks(graph, Rules())
+    ways: dict[int, set[int]] = defaultdict(set)
+    for segment in build.segments:
+        for net in result.networks_of(segment.block):
+            ways[net].add(segment.way)
+    return {
+        "version": NETWORKS_VERSION,
+        "build_id": build_id,
+        "rules": "default",
+        "networks": [
+            {
+                "name": None if n.name == NO_NAME else graph.names[n.name],
+                "km": round(n.length / 1000, 3),
+                "ways": sorted(ways[n.id]),
+            }
+            for n in result.networks
+        ],
+    }
+
+
+def _best_matches(overlap: dict[tuple[int, int], int], side: int, other_km: list[float]) -> dict[int, int]:
+    """For each network on one side, the network on the other side sharing the most
+    ways (ties: the longer, then the lower index)."""
+    best: dict[int, tuple[int, float, int]] = {}
+    for pair, count in overlap.items():
+        mine, theirs = pair[side], pair[1 - side]
+        candidate = (count, other_km[theirs], -theirs)
+        if mine not in best or candidate > best[mine]:
+            best[mine] = candidate
+    return {mine: -value[2] for mine, value in best.items()}
+
+
+def diff_networks(
+    previous: dict[str, Any], current: dict[str, Any], limits: DiffLimits, accepted: bool = False
+) -> dict[str, Any]:
+    """Compare two network snapshots, matching networks by the OSM ways they share.
+
+    Each network is paired with the network of the other build that shares the most
+    ways with it; a network without any shared way is paired with nothing (0 km). A
+    pair fails when the longer side has at least `min_km` and the length changes by
+    more than `max_change`. A split or a merge therefore fails through the smaller
+    part, whose best match is the whole network on the other side. With `accepted`,
+    the changes are reported but never fail the build.
+    """
+    before, after = previous["networks"], current["networks"]
+    before_km = [n["km"] for n in before]
+    after_km = [n["km"] for n in after]
+    after_of_way: dict[int, list[int]] = defaultdict(list)
+    for j, network in enumerate(after):
+        for way in network["ways"]:
+            after_of_way[way].append(j)
+    overlap: dict[tuple[int, int], int] = defaultdict(int)
+    for i, network in enumerate(before):
+        for way in network["ways"]:
+            for j in after_of_way.get(way, ()):
+                overlap[(i, j)] += 1
+    forward = _best_matches(overlap, 0, after_km)
+    backward = _best_matches(overlap, 1, before_km)
+    pairs = {(i, forward.get(i)) for i in range(len(before))} | {(backward.get(j), j) for j in range(len(after))}
+    changes = []
+    for i, j in sorted(pairs, key=lambda p: (-1 if p[0] is None else p[0], -1 if p[1] is None else p[1])):
+        old = before_km[i] if i is not None else 0.0
+        new = after_km[j] if j is not None else 0.0
+        largest = max(old, new)
+        relative = abs(new - old) / largest if largest else 0.0
+        too_big = largest >= limits.min_km and relative > limits.max_change
+        if too_big or abs(new - old) >= 1.0:
+            changes.append(
+                {
+                    "previous": None if i is None else before[i]["name"],
+                    "current": None if j is None else after[j]["name"],
+                    "previous_km": round(old, 3),
+                    "current_km": round(new, 3),
+                    "shared_ways": overlap.get((i, j), 0) if i is not None and j is not None else 0,
+                    "fail": too_big,
+                }
+            )
+    changes.sort(key=lambda c: -abs(c["current_km"] - c["previous_km"]))
+    return {
+        "previous_build_id": previous.get("build_id"),
+        "limits": {"max_change": limits.max_change, "min_km": limits.min_km},
+        "accepted": accepted,
+        "changes": changes,
+        "failed": any(c["fail"] for c in changes),
+    }
+
+
+def build_report(
+    build: BuildResult,
+    build_id: str,
+    checks: list[CheckResult],
+    diff: dict[str, Any] | None,
+) -> dict[str, Any]:
+    graph = build.graph
+    by_kind: dict[str, dict[str, float]] = {kind: {"active": 0.0, "suspended": 0.0} for kind in KINDS}
+    gauge_length: dict[str, float] = defaultdict(float)
+    unknown: dict[int, float] = defaultdict(float)
+    for segment in build.segments:
+        status = "suspended" if segment.attrs.status else "active"
+        by_kind[segment.attrs.kind][status] += segment.length / 1000
+        gauge_length[segment.gauge_source] += segment.length / 1000
+        if segment.gauge_source == "unknown":
+            unknown[segment.way] += segment.length / 1000
+    networks = compute_networks(graph, Rules()).networks
+    top = sorted(networks, key=lambda n: -n.length)[:30]
+    failed_checks = [r for r in checks if r.status == "fail"]
+    diff_failed = bool(diff and diff["failed"] and not diff["accepted"])
+    return {
+        "build_id": build_id,
+        "osm_timestamp": build.osm_timestamp,
+        "counts": {
+            "segments": len(build.segments),
+            "blocks": graph.nblocks,
+            "links": len(graph.links),
+            "gauges": graph.gauges,
+            "names": len(graph.names),
+            "missing_node_locations": build.missing_locations,
+        },
+        "length_km_by_kind": {k: {s: round(v, 3) for s, v in d.items()} for k, d in by_kind.items() if any(d.values())},
+        "gauge": {
+            "length_km_by_source": {k: round(v, 3) for k, v in sorted(gauge_length.items())},
+            "without_gauge_tag_km": round(gauge_length["inferred"] + gauge_length["unknown"], 3),
+            "unknown_ways": [
+                {"way": way, "km": round(km, 3)} for way, km in sorted(unknown.items(), key=lambda i: -i[1])
+            ][:LIST_LIMIT],
+            # Raw `gauge` values that could not be read, and gauge keys beyond the 32
+            # that fit the bitmask; both are mapped to "unknown".
+            "odd_values": [
+                {"way": o.way, "value": o.value, "reason": o.reason, "km": round(o.km, 3)}
+                for o in build.odd_gauges[:LIST_LIMIT]
+            ],
+            "odd_values_count": len(build.odd_gauges),
+        },
+        "near_misses": {
+            "count": len(build.near_misses),
+            "items": [
+                {"node": m.node, "way": m.way, "other_way": m.other_way, "distance_m": round(m.distance, 2)}
+                for m in build.near_misses[:LIST_LIMIT]
+            ],
+        },
+        "untagged_shared_nodes": {
+            "count": len(build.untagged_shared_nodes),
+            "items": build.untagged_shared_nodes[:LIST_LIMIT],
+        },
+        "unpaired_crossing_ends": {
+            "count": len(build.unpaired_crossing_ends),
+            "items": [{"node": n, "way": w} for n, w in build.unpaired_crossing_ends[:LIST_LIMIT]],
+        },
+        "override_problems": build.override_problems,
+        "networks_default_rules": {
+            "count": len(networks),
+            "largest": [
+                {
+                    "name": None if n.name == NO_NAME else graph.names[n.name],
+                    "km": round(n.length / 1000, 3),
+                    "blocks": len(n.blocks),
+                }
+                for n in top
+            ],
+        },
+        "previous": diff,
+        "expected": [
+            {
+                "name": r.check.name,
+                "kind": r.check.kind,
+                "status": r.status,
+                "detail": r.detail,
+                **({"note": r.check.note} if r.check.note else {}),
+            }
+            for r in checks
+        ],
+        "ok": not failed_checks and not diff_failed and not build.override_problems,
+    }
+
+
+def _osm(kind: str, ident: int) -> str:
+    return f"[{kind} {ident}](https://www.openstreetmap.org/{kind}/{ident})"
+
+
+def _cell(text: object) -> str:
+    return str(text).replace("|", "\\|")
+
+
+def _network(name: str | None) -> str:
+    return name or UNNAMED
+
+
+def report_markdown(report: dict[str, Any]) -> str:
+    lines = [
+        f"# Data build report `{report['build_id']}`",
+        "",
+        f"- OSM timestamp: {report['osm_timestamp']}",
+        f"- Result: {'pass' if report['ok'] else 'FAIL'}",
+        (
+            f"- Segments {report['counts']['segments']}, blocks {report['counts']['blocks']}, "
+            f"links {report['counts']['links']}, gauges {', '.join(report['counts']['gauges'])}"
+        ),
+        "",
+        "## Overrides that match nothing or change nothing",
+        "",
+    ]
+    problems = report["override_problems"]
+    lines += [f"- FAIL {_cell(p)}" for p in problems] if problems else ["None."]
+    lines += [
+        "",
+        "## Expected connectivity",
+        "",
+        "| Status | Check | Detail |",
+        "| --- | --- | --- |",
+    ]
+    for item in report["expected"]:
+        lines.append(f"| {item['status']} | {_cell(item['name'])} | {_cell(item['detail'])} |")
+    gauge = report["gauge"]
+    lines += [
+        "",
+        "## Gauge",
+        "",
+        (
+            f"Track without a `gauge` tag: {gauge['without_gauge_tag_km']} km "
+            f"(inferred {gauge['length_km_by_source'].get('inferred', 0)} km, "
+            f"unknown {gauge['length_km_by_source'].get('unknown', 0)} km)."
+        ),
+        "",
+    ]
+    lines += [f"- {_osm('way', w['way'])}: {w['km']} km unknown" for w in gauge["unknown_ways"][:50]]
+    lines += ["", f"Gauge values mapped to `unknown`: {gauge['odd_values_count']}", ""]
+    lines += [
+        f"- {_osm('way', o['way'])}: `{_cell(o['value'])}` ({o['reason']}, {o['km']} km)"
+        for o in gauge["odd_values"][:50]
+    ]
+    near = report["near_misses"]
+    lines += ["", "## Rail ends within 5 m of another track that they do not join", "", f"Count: {near['count']}", ""]
+    lines += [
+        f"- {_osm('node', m['node'])} ({_osm('way', m['way'])}) is {m['distance_m']} m from {_osm('way', m['other_way'])}"
+        for m in near["items"][:50]
+    ]
+    shared = report["untagged_shared_nodes"]
+    lines += ["", "## Shared nodes where two ways pass through without `railway=railway_crossing`", ""]
+    lines += [f"Count: {shared['count']}", ""]
+    lines += [f"- {_osm('node', n)}" for n in shared["items"][:50]]
+    unpaired = report["unpaired_crossing_ends"]
+    lines += ["", "## Ways ending at a diamond crossing without a straight continuation", ""]
+    lines += [f"Count: {unpaired['count']}", ""]
+    lines += [f"- {_osm('way', u['way'])} at {_osm('node', u['node'])}" for u in unpaired["items"][:50]]
+    lines += ["", "## Networks under the default rules", "", f"Count: {report['networks_default_rules']['count']}", ""]
+    lines += [f"- {_network(n['name'])}: {n['km']} km" for n in report["networks_default_rules"]["largest"]]
+    previous = report["previous"]
+    lines += ["", "## Change from the previous build", ""]
+    if previous is None:
+        lines.append("No baseline: no previous network snapshot was given.")
+    else:
+        lines.append(
+            f"Compared with `{previous['previous_build_id']}`, networks matched by shared OSM ways. "
+            f"Limit: {previous['limits']['max_change']:.0%} for networks of at least {previous['limits']['min_km']} km."
+        )
+        if previous["accepted"]:
+            lines.append("The changes were accepted for this run (`accept_changes`), so they do not fail the build.")
+        lines.append("")
+        lines += [
+            f"- {'FAIL ' if c['fail'] else ''}{_network(c['previous'])} {c['previous_km']} km -> "
+            f"{_network(c['current'])} {c['current_km']} km ({c['shared_ways']} shared ways)"
+            for c in previous["changes"]
+        ]
+    return "\n".join(lines) + "\n"

@@ -1,0 +1,10 @@
+# Overrides for the synthetic fixture mini.osm; the sources are placeholders.
+- way: 152
+  status: suspended
+  source: https://example.com/fixture/suspended
+- way: 502
+  tow_only: true
+  source: https://example.com/fixture/tow-only
+- nodes: [62, 63]
+  force_join: true
+  source: https://example.com/fixture/join

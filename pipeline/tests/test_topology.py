@@ -1,0 +1,215 @@
+"""Joins, crossings, force_split, near misses and gauges on small hand-written OSM files."""
+
+import pytest
+from conftest import block_of_way, build_osm, rail
+
+from senro_pipeline.graph import NEAR_MISS_M
+from senro_pipeline.model import FLAG_FREIGHT_ONLY, MAX_GAUGES
+
+LAT = 40.0
+C = 100  # the node where the lines meet or cross
+CROSSING = {"railway": "railway_crossing"}
+
+
+def linked(build, a: int, b: int) -> bool:
+    return tuple(sorted((block_of_way(build, a), block_of_way(build, b)))) in build.graph.links
+
+
+def cross_nodes(center_tags: dict[str, str] | None = None) -> dict:
+    """A cross: node C at the centre, 1 (west), 2 (east), 3 (south), 4 (north)."""
+    return {
+        C: (140.0, LAT, center_tags or {}),
+        1: (139.99, LAT),
+        2: (140.01, LAT),
+        3: (140.0, LAT - 0.01),
+        4: (140.0, LAT + 0.01),
+    }
+
+
+def test_shared_end_joins(tmp_path):
+    build = build_osm(tmp_path / "a.osm.pbf", cross_nodes(), {11: ([1, C], rail()), 12: ([C, 2], rail())})
+    assert block_of_way(build, 11) == block_of_way(build, 12)
+
+
+def test_force_split_cuts_an_end_to_end_join(tmp_path):
+    split = [{"node": C, "force_split": True, "source": "https://example.com/x"}]
+    build = build_osm(tmp_path / "a.osm.pbf", cross_nodes(), {11: ([1, C], rail()), 12: ([C, 2], rail())}, split)
+    assert block_of_way(build, 11) != block_of_way(build, 12)
+    assert build.graph.links == []
+    assert build.override_problems == []
+
+
+def test_force_split_keeps_a_through_way_unless_listed(tmp_path):
+    ways = {11: ([1, C, 2], rail()), 12: ([3, C], rail())}
+    split = {"node": C, "force_split": True, "source": "https://example.com/x"}
+    kept = build_osm(tmp_path / "a.osm.pbf", cross_nodes(), ways, [split])
+    assert len({s.block for s in kept.segments if s.way == 11}) == 1
+    assert block_of_way(kept, 12) != block_of_way(kept, 11)
+    assert kept.graph.links == []
+    cut = build_osm(tmp_path / "b.osm.pbf", cross_nodes(), ways, [{**split, "split_ways": [11]}])
+    assert len({s.block for s in cut.segments if s.way == 11}) == 2
+    assert cut.graph.links == []
+    assert cut.override_problems == []
+
+
+def test_force_split_can_cut_a_way_that_no_other_way_reaches(tmp_path):
+    split = [{"node": C, "force_split": True, "split_ways": [11], "source": "https://example.com/x"}]
+    build = build_osm(tmp_path / "a.osm.pbf", cross_nodes(), {11: ([1, C, 2], rail())}, split)
+    assert len({s.block for s in build.segments if s.way == 11}) == 2
+
+
+def test_force_split_at_a_crossing_does_not_pair_straight_arms(tmp_path):
+    split = [{"node": C, "force_split": True, "source": "https://example.com/x"}]
+    ways = {11: ([1, C], rail()), 12: ([C, 2], rail())}
+    crossing = build_osm(tmp_path / "a.osm.pbf", cross_nodes(CROSSING), ways)
+    assert block_of_way(crossing, 11) == block_of_way(crossing, 12)
+    both = build_osm(tmp_path / "b.osm.pbf", cross_nodes(CROSSING), ways, split)
+    assert block_of_way(both, 11) != block_of_way(both, 12)
+
+
+def test_two_through_ways_at_a_crossing(tmp_path):
+    ways = {11: ([1, C, 2], rail()), 12: ([3, C, 4], rail())}
+    build = build_osm(tmp_path / "a.osm.pbf", cross_nodes(CROSSING), ways)
+    assert block_of_way(build, 11) != block_of_way(build, 12)
+    assert build.graph.links == []
+    assert build.unpaired_crossing_ends == []
+    assert build.untagged_shared_nodes == []
+
+
+def test_crossing_with_both_lines_split(tmp_path):
+    ways = {11: ([1, C], rail()), 12: ([C, 2], rail()), 13: ([3, C], rail()), 14: ([C, 4], rail())}
+    build = build_osm(tmp_path / "a.osm.pbf", cross_nodes(CROSSING), ways)
+    assert block_of_way(build, 11) == block_of_way(build, 12)
+    assert block_of_way(build, 13) == block_of_way(build, 14)
+    assert block_of_way(build, 11) != block_of_way(build, 13)
+    assert build.graph.links == []
+    assert build.unpaired_crossing_ends == []
+
+
+def test_crossing_bearing_is_measured_along_the_arm(tmp_path):
+    """The last edge before the crossing bends by about 50 degrees, but 15 m along the
+    arm the line runs straight on."""
+    nodes = cross_nodes(CROSSING) | {5: (139.99998, LAT + 0.00002)}
+    ways = {11: ([1, 5, C], rail()), 12: ([C, 2], rail()), 13: ([3, C, 4], {"railway": "tram", "gauge": "1067"})}
+    build = build_osm(tmp_path / "a.osm.pbf", nodes, ways)
+    assert block_of_way(build, 11) == block_of_way(build, 12)
+    assert block_of_way(build, 13) != block_of_way(build, 11)
+
+
+def test_unpaired_crossing_end_is_reported(tmp_path):
+    ways = {11: ([1, C], rail()), 13: ([3, C, 4], rail())}
+    build = build_osm(tmp_path / "a.osm.pbf", cross_nodes(CROSSING), ways)
+    assert build.unpaired_crossing_ends == [(C, 11)]
+    assert build.graph.links == []
+
+
+def test_closed_way(tmp_path):
+    nodes = {1: (140.0, LAT), 2: (140.01, LAT), 3: (140.01, LAT + 0.01), 4: (140.02, LAT)}
+    loop = build_osm(tmp_path / "a.osm.pbf", nodes, {11: ([1, 2, 3, 1], rail())})
+    assert len(loop.segments) == 1 and loop.graph.nblocks == 1 and loop.graph.links == []
+    assert loop.near_misses == []
+    branched = build_osm(
+        tmp_path / "b.osm.pbf", nodes, {11: ([1, 2, 3, 1], rail()), 12: ([2, 4], rail(service="siding"))}
+    )
+    assert len({s.block for s in branched.segments if s.way == 11}) == 1
+    assert linked(branched, 11, 12)
+
+
+def test_near_miss_measures_distance_to_edges(tmp_path):
+    """Way 12 ends about 2 m north of the middle of an edge of way 11, far from its nodes."""
+    nodes = {1: (139.99, LAT), 2: (140.01, LAT), 3: (140.0, LAT + 0.01), 4: (140.0, LAT + 0.00002)}
+    build = build_osm(tmp_path / "a.osm.pbf", nodes, {11: ([1, 2], rail()), 12: ([3, 4], rail())})
+    assert [(m.node, m.way, m.other_way) for m in build.near_misses] == [(4, 12, 11)]
+    assert build.near_misses[0].distance == pytest.approx(2.22, abs=0.05)
+    assert build.near_misses[0].distance <= NEAR_MISS_M
+
+
+def test_near_miss_skips_ways_that_already_join(tmp_path):
+    """A 3 m stub from way 11 ends near way 11 itself: it is connected, not a near miss."""
+    nodes = {1: (139.99, LAT), 2: (140.0, LAT), 3: (140.01, LAT), 4: (140.0, LAT + 0.00003)}
+    build = build_osm(tmp_path / "a.osm.pbf", nodes, {11: ([1, 2, 3], rail()), 12: ([2, 4], rail())})
+    assert build.near_misses == []
+
+
+def test_gauge_is_not_inferred_from_rubber_tyred_or_monorail_track(tmp_path):
+    nodes = {1: (140.0, LAT), 2: (140.01, LAT), 3: (140.02, LAT), 4: (140.03, LAT)}
+    ways = {
+        11: ([1, 2], {"railway": "subway", "rubber_tyres": "yes"}),
+        12: ([2, 3], {"railway": "subway"}),
+        13: ([3, 4], {"railway": "monorail"}),
+    }
+    build = build_osm(tmp_path / "a.osm.pbf", nodes, ways)
+    assert build.graph.gauge_keys(block_of_way(build, 12)) == ["unknown"]
+    steel = build_osm(tmp_path / "b.osm.pbf", nodes, {**ways, 14: ([4, 1], rail("1435"))})
+    assert steel.graph.gauge_keys(block_of_way(steel, 12)) == ["unknown"]
+    assert [s.gauge_source for s in steel.segments if s.way == 12] == ["unknown"]
+
+
+def test_gauge_is_inferred_through_a_run_of_untagged_rail(tmp_path):
+    nodes = {1: (140.0, LAT), 2: (140.01, LAT), 3: (140.02, LAT), 4: (140.03, LAT)}
+    ways = {11: ([1, 2], rail("1372")), 12: ([2, 3], rail(None)), 13: ([3, 4], rail(None))}
+    build = build_osm(tmp_path / "a.osm.pbf", nodes, ways)
+    assert build.graph.gauge_keys(block_of_way(build, 13)) == ["1372"]
+
+
+def test_more_gauge_keys_than_the_bitmask_holds(tmp_path):
+    nodes, ways = {}, {}
+    for i in range(40):
+        nodes[2 * i + 1] = (140.0, LAT + i * 0.001)
+        nodes[2 * i + 2] = (140.01 + (0.001 if i < 5 else 0), LAT + i * 0.001)
+        ways[1000 + i] = ([2 * i + 1, 2 * i + 2], rail(str(600 + i)))
+    ways[2000] = ([1, 3], {"railway": "monorail"})
+    build = build_osm(tmp_path / "a.osm.pbf", nodes, ways)
+    assert len(build.graph.gauges) == MAX_GAUGES
+    assert build.graph.gauges[-2:] == ["monorail", "unknown"]
+    folded = [o for o in build.odd_gauges if o.reason == "folded"]
+    # 40 numeric keys, 30 bits for them: the ten rarest by length are folded.
+    assert len(folded) == 10
+    assert {o.value for o in folded} == {str(600 + i) for i in range(30, 40)}
+    assert build.graph.gauge_keys(block_of_way(build, 1039)) == ["unknown"]
+
+
+def test_freight_only_override(tmp_path):
+    nodes = {1: (140.0, LAT), 2: (140.01, LAT), 3: (140.02, LAT)}
+    ways = {11: ([1, 2], rail(usage="main")), 12: ([2, 3], rail(usage="freight"))}
+    overrides = [
+        {"way": 11, "freight_only": True, "source": "https://example.com/x"},
+        {"way": 12, "freight_only": False, "source": "https://example.com/y"},
+    ]
+    build = build_osm(tmp_path / "a.osm.pbf", nodes, ways, overrides)
+    assert build.graph.block_flags[block_of_way(build, 11)] == FLAG_FREIGHT_ONLY
+    assert build.graph.block_flags[block_of_way(build, 12)] == 0
+    assert build.override_problems == []
+
+
+def test_unused_overrides_are_reported(tmp_path):
+    nodes = cross_nodes() | {5: (140.05, LAT)}
+    ways = {
+        11: ([1, C, 2], rail(usage="freight")),
+        12: ([3, C], rail()),
+        13: ([4, 5], {"railway": "abandoned"}),
+    }
+    source = "https://example.com/x"
+    overrides = [
+        {"way": 99, "gauge": "1067", "source": source},
+        {"way": 13, "gauge": "1067", "source": source},
+        {"way": 12, "gauge": "1067", "source": source},
+        {"way": 12, "status": "active", "source": source},
+        {"way": 11, "freight_only": True, "source": source},
+        {"nodes": [1, 98], "force_join": True, "source": source},
+        {"node": 97, "force_split": True, "source": source},
+        {"node": 5, "force_split": True, "source": source},
+        {"node": C, "force_split": True, "split_ways": [12], "source": source},
+    ]
+    build = build_osm(tmp_path / "a.osm.pbf", nodes, ways, overrides)
+    assert build.override_problems == [
+        "way 99: not in the extract",
+        "way 11: freight_only is already true without the override",
+        "way 12: status already active in OSM",
+        "way 12: gauge already 1067 in OSM",
+        "way 13: not included track; an override adds it only with `status`",
+        "force_join 1 98: nodes [98] are not on included track",
+        "force_split 5: not on included track",
+        "force_split 97: not on included track",
+        f"force_split {C}: way 12 in split_ways does not pass through the node",
+    ]

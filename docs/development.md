@@ -8,11 +8,10 @@
 | `apps/web/` | Vite, React and TypeScript web app (bun), the network Web Worker and the Worker config `wrangler.jsonc` |
 | `data/overrides.yaml` | Reviewed corrections to OSM, each with a `source:` URL ([data](data.md#overrides)) |
 | `data/expected/` | Expected connectivity checked against real builds ([data](data.md#validation)) |
-| `tests/fixtures/` | Small synthetic `.osm` (XML) files used by CI |
+| `tests/fixtures/` | Small synthetic `.osm` (XML) files used by CI, their overrides and expectations, and the graph files built from them (`expected-graph/`) |
 | `docs/` | This documentation and the ADRs |
 
-`pipeline/` and `apps/web/` do not exist beyond their `mise.toml` yet; they land in
-their own PRs.
+`apps/web/` does not exist beyond its `mise.toml` yet; it lands in its own PR.
 
 ## Toolchain
 
@@ -44,6 +43,45 @@ mise run check
 | `mise run check` | `hk check --all --no-fail-fast`: every check on every file, no rewrites |
 | `mise run fix` | `hk fix --all --no-fail-fast`: apply formatting and supported fixes |
 | `mise run hooks:install` | Install the pre-commit hook (`hk install --mise`) |
+| `mise run checks` | Every project's `ci` task (`//...:ci`); `hk check` runs it |
+
+## Pipeline
+
+`pipeline/` is a uv project (Python 3.14, `uv.lock`) with the package
+`senro_pipeline` and the command `senro-pipeline`. Its dependencies are pyosmium
+(`osmium`) and PyYAML, with pytest for tests; ruff's settings are in
+`pipeline/pyproject.toml`. The tasks below run from the repository root, so paths are
+relative to it; arguments after `--` go to the command.
+
+| Task | What it does |
+| --- | --- |
+| `mise run //pipeline:test` | pytest on the synthetic fixtures, including a tippecanoe run and the file budget |
+| `mise run //pipeline:build -- <input.osm.pbf> [--previous <networks.json>] [--accept-changes]` | Extract, build the graph, write `dist/graph/<build_id>/`, `work/segments.geojsonseq`, `work/networks.json` and `work/report.md`; exit 1 when validation fails |
+| `mise run //pipeline:tiles` | Tile the last build into `dist/tiles/<build_id>/`, check the budget, write `dist/latest.json`; fail when tippecanoe has to leave out features at zoom 12 |
+| `mise run //pipeline:update-extract -- <extract.osm.pbf>` | Update the extract with `pyosmium-up-to-date`, downloading it only when needed; print `downloaded`, `updated` or `unchanged` ([data](data.md#openstreetmap-extract)) |
+| `mise run //pipeline:fixture` | Regenerate `tests/fixtures/expected-graph/` from `tests/fixtures/mini.osm` |
+| `mise run //pipeline:ci` | Everything CI runs for the pipeline |
+
+`build` reads `data/overrides.yaml` and every `data/expected/*.yaml` unless
+`--overrides`, `--no-overrides` or `--expected` say otherwise, and writes to `dist/`
+and `work/` unless `--dist` and `--work` say otherwise (both are ignored by Git).
+`senro-pipeline budget` checks `dist/` alone: at most 20,000 files (the Workers free
+plan) and 25 MiB per file. To try a real extract locally, download a regional file
+from Geofabrik once (regional files cut joins at their borders, which shows up in the
+report) and run `build` and `tiles` on it.
+
+How a build works:
+
+1. Pass 1 streams the input once with a `railway`, `disused:railway`, `route` and
+   `public_transport` key filter and writes the included ways, station nodes and route
+   relations, plus every node they reference (with tags), to a small temporary file
+   through pyosmium's `BackReferenceWriter`.
+2. Pass 2 reads only that file with a node-location cache and builds segments, blocks
+   and links ([connectivity](connectivity.md)).
+3. The writers produce the graph files, an RFC 8142 GeoJSON text sequence of the tile
+   features for tippecanoe (one per block and way name), the network snapshot
+   `networks.json`, the build report and the expected-connectivity results
+   ([validation](data.md#validation)).
 
 ## Checks
 
@@ -67,8 +105,8 @@ mise run check
 | `ruff`, `ruff-format` | Python lint and formatting (risu729/kogane's steps; the catalog has no Python group) |
 
 `hk.pkl` excludes `**/fixtures/**` so that the synthetic OSM fixtures keep their exact
-bytes. The pipeline's pytest suite and the web app's `bun test` join the check graph
-when those projects land.
+bytes. A `check` hook step runs `mise run checks`, which runs every project's `ci` task:
+the pipeline's pytest suite now, and the web app's tests once it lands.
 
 Checks need no cloud credentials and never download OpenStreetMap data. pinact and
 zizmor's online audits read upstream action tags with the `GITHUB_TOKEN` that CI passes

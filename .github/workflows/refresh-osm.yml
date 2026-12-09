@@ -1,0 +1,64 @@
+name: OSM extract refresh
+
+on:
+  schedule:
+    # Thursdays 19:23 UTC (Fridays 04:23 JST). GitHub evicts caches that are not used
+    # for 7 days; with the Monday data build, the cached extract is used every 3 to 4
+    # days, so a weekly build never has to download the whole file again.
+    - cron: "23 19 * * 4"
+  workflow_dispatch:
+
+# Shares the data build's group: one run touches the cached extract at a time.
+concurrency:
+  group: build-data
+  cancel-in-progress: false
+
+permissions: {}
+
+defaults:
+  run:
+    shell: bash
+
+# The same extract steps as in build-data.yml; keep them in step.
+env:
+  EXTRACT: work/osm/japan-latest.osm.pbf
+
+jobs:
+  refresh:
+    name: Refresh the cached extract
+    runs-on: ubuntu-26.04
+    timeout-minutes: 60
+    permissions:
+      contents: read
+    steps:
+      - name: Check out source
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Install locked tools
+        uses: jdx/mise-action@138657d3802327733c2c415677eb495ff96a46ca # v5.6.0
+        with:
+          version: 2026.12.5
+          install_args: --locked
+      - name: Restore the Japan extract
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ${{ env.EXTRACT }}
+          key: osm-japan-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: osm-japan-
+      - name: Update or download the Japan extract
+        id: extract
+        # Geofabrik asks for updates with replication diffs instead of repeated
+        # downloads (docs/data.md); update-extract downloads only when it has to.
+        run: |
+          result=$(uv run --locked --project pipeline senro-pipeline update-extract "${EXTRACT}")
+          echo "Extract: ${result}"
+          echo "result=${result}" >>"${GITHUB_OUTPUT}"
+          ls -l "${EXTRACT}"
+      - name: Save the Japan extract
+        # An unchanged file is already in the cache under the key it was restored from.
+        if: ${{ steps.extract.outputs.result != 'unchanged' }}
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ${{ env.EXTRACT }}
+          key: osm-japan-${{ github.run_id }}-${{ github.run_attempt }}

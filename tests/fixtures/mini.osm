@@ -1,0 +1,344 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Synthetic railway data for senro's pipeline tests; not real OpenStreetMap data.
+     Seikan-like section (y = 41.00), diamond crossing (40.90), monorail, AGT and a way
+     without any gauge (40.76-40.80), tow-only connector (40.70), force_join (40.60),
+     an unjoined near miss (40.55) and excluded ways (40.48-40.50). -->
+<osm version="0.6" generator="hand-written">
+  <node id="1" version="1" timestamp="2026-12-01T00:00:00Z" lat="41.00" lon="139.90">
+    <tag k="railway" v="station"/>
+    <tag k="name" v="青森"/>
+  </node>
+  <node id="2" version="1" timestamp="2026-12-01T00:00:00Z" lat="41.00" lon="139.92"/>
+  <node id="3" version="1" timestamp="2026-12-01T00:00:00Z" lat="41.00" lon="139.94"/>
+  <node id="4" version="1" timestamp="2026-12-01T00:00:00Z" lat="41.00" lon="139.96"/>
+  <node id="5" version="1" timestamp="2026-12-01T00:00:00Z" lat="41.02" lon="139.94">
+    <tag k="railway" v="station"/>
+    <tag k="name" v="新青森"/>
+  </node>
+  <node id="6" version="1" timestamp="2026-12-01T00:00:00Z" lat="41.01" lon="139.96"/>
+  <node id="10" version="1" timestamp="2026-12-01T00:00:00Z" lat="41.00" lon="139.98"/>
+  <node id="11" version="1" timestamp="2026-12-01T00:00:00Z" lat="41.00" lon="140.02"/>
+  <node id="12" version="1" timestamp="2026-12-01T00:00:00Z" lat="41.00" lon="140.06"/>
+  <node id="13" version="1" timestamp="2026-12-01T00:00:00Z" lat="41.00" lon="140.10"/>
+  <node id="14" version="1" timestamp="2026-12-01T00:00:00Z" lat="41.01" lon="140.12"/>
+  <node id="15" version="1" timestamp="2026-12-01T00:00:00Z" lat="41.02" lon="140.14">
+    <tag k="railway" v="station"/>
+    <tag k="name" v="新函館北斗"/>
+  </node>
+  <node id="16" version="1" timestamp="2026-12-01T00:00:00Z" lat="41.00" lon="140.12">
+    <tag k="railway" v="switch"/>
+  </node>
+  <node id="17" version="1" timestamp="2026-12-01T00:00:00Z" lat="41.00" lon="140.14"/>
+  <node id="18" version="1" timestamp="2026-12-01T00:00:00Z" lat="41.00" lon="140.16"/>
+  <node id="19" version="1" timestamp="2026-12-01T00:00:00Z" lat="41.00" lon="140.18"/>
+  <node id="20" version="1" timestamp="2026-12-01T00:00:00Z" lat="41.00" lon="140.20">
+    <tag k="railway" v="station"/>
+    <tag k="name" v="函館"/>
+  </node>
+  <node id="21" version="1" timestamp="2026-12-01T00:00:00Z" lat="40.995" lon="140.12"/>
+  <node id="22" version="1" timestamp="2026-12-01T00:00:00Z" lat="40.98" lon="140.18"/>
+  <node id="23" version="1" timestamp="2026-12-01T00:00:00Z" lat="40.96" lon="140.18"/>
+  <node id="24" version="1" timestamp="2026-12-01T00:00:00Z" lat="40.96" lon="140.20">
+    <tag k="railway" v="station"/>
+    <tag k="name" v="臨港"/>
+  </node>
+  <node id="25" version="1" timestamp="2026-12-01T00:00:00Z" lat="41.00" lon="140.22"/>
+  <node id="26" version="1" timestamp="2026-12-01T00:00:00Z" lat="41.00" lon="140.24"/>
+  <node id="27" version="1" timestamp="2026-12-01T00:00:00Z" lat="41.00" lon="140.26">
+    <tag k="railway" v="station"/>
+    <tag k="name" v="先端"/>
+  </node>
+  <node id="28" version="1" timestamp="2026-12-01T00:00:00Z" lat="41.00" lon="140.28"/>
+  <node id="31" version="1" timestamp="2026-12-01T00:00:00Z" lat="40.90" lon="139.90"/>
+  <node id="32" version="1" timestamp="2026-12-01T00:00:00Z" lat="40.90" lon="139.92">
+    <tag k="railway" v="railway_crossing"/>
+  </node>
+  <node id="33" version="1" timestamp="2026-12-01T00:00:00Z" lat="40.90" lon="139.94"/>
+  <node id="34" version="1" timestamp="2026-12-01T00:00:00Z" lat="40.89" lon="139.92"/>
+  <node id="35" version="1" timestamp="2026-12-01T00:00:00Z" lat="40.91" lon="139.92"/>
+  <node id="41" version="1" timestamp="2026-12-01T00:00:00Z" lat="40.80" lon="139.90"/>
+  <node id="42" version="1" timestamp="2026-12-01T00:00:00Z" lat="40.80" lon="139.93"/>
+  <node id="43" version="1" timestamp="2026-12-01T00:00:00Z" lat="40.78" lon="139.90"/>
+  <node id="44" version="1" timestamp="2026-12-01T00:00:00Z" lat="40.78" lon="139.93"/>
+  <node id="45" version="1" timestamp="2026-12-01T00:00:00Z" lat="40.76" lon="139.90"/>
+  <node id="46" version="1" timestamp="2026-12-01T00:00:00Z" lat="40.76" lon="139.93"/>
+  <node id="51" version="1" timestamp="2026-12-01T00:00:00Z" lat="40.70" lon="139.90"/>
+  <node id="52" version="1" timestamp="2026-12-01T00:00:00Z" lat="40.70" lon="139.92"/>
+  <node id="53" version="1" timestamp="2026-12-01T00:00:00Z" lat="40.70" lon="139.94"/>
+  <node id="54" version="1" timestamp="2026-12-01T00:00:00Z" lat="40.70" lon="139.96"/>
+  <node id="61" version="1" timestamp="2026-12-01T00:00:00Z" lat="40.60" lon="139.90"/>
+  <node id="62" version="1" timestamp="2026-12-01T00:00:00Z" lat="40.60" lon="139.92"/>
+  <node id="63" version="1" timestamp="2026-12-01T00:00:00Z" lat="40.60" lon="139.92002"/>
+  <node id="64" version="1" timestamp="2026-12-01T00:00:00Z" lat="40.60" lon="139.94"/>
+  <node id="65" version="1" timestamp="2026-12-01T00:00:00Z" lat="40.55" lon="139.90"/>
+  <node id="66" version="1" timestamp="2026-12-01T00:00:00Z" lat="40.55" lon="139.92"/>
+  <node id="67" version="1" timestamp="2026-12-01T00:00:00Z" lat="40.55" lon="139.92003"/>
+  <node id="68" version="1" timestamp="2026-12-01T00:00:00Z" lat="40.55" lon="139.94"/>
+  <node id="71" version="1" timestamp="2026-12-01T00:00:00Z" lat="40.50" lon="139.90"/>
+  <node id="72" version="1" timestamp="2026-12-01T00:00:00Z" lat="40.50" lon="139.92"/>
+  <node id="73" version="1" timestamp="2026-12-01T00:00:00Z" lat="40.49" lon="139.90"/>
+  <node id="74" version="1" timestamp="2026-12-01T00:00:00Z" lat="40.49" lon="139.92"/>
+  <node id="75" version="1" timestamp="2026-12-01T00:00:00Z" lat="40.48" lon="139.90"/>
+  <node id="76" version="1" timestamp="2026-12-01T00:00:00Z" lat="40.48" lon="139.92"/>
+  <!-- Seikan-like section: Honshu 1067 mm line, a 1067 mm freight-only connector, the
+       dual-gauge tunnel, Shinkansen 1435 mm on both sides and the Hokkaido 1067 mm line. -->
+  <way id="101" version="1" timestamp="2026-12-01T00:00:00Z">
+    <nd ref="1"/>
+    <nd ref="2"/>
+    <nd ref="3"/>
+    <tag k="railway" v="rail"/>
+    <tag k="gauge" v="1067"/>
+    <tag k="usage" v="main"/>
+  </way>
+  <way id="120" version="1" timestamp="2026-12-01T00:00:00Z">
+    <nd ref="3"/>
+    <nd ref="4"/>
+    <nd ref="10"/>
+    <tag k="railway" v="rail"/>
+    <tag k="gauge" v="1067"/>
+    <tag k="usage" v="freight"/>
+    <tag k="operator" v="日本貨物鉄道"/>
+  </way>
+  <way id="102" version="1" timestamp="2026-12-01T00:00:00Z">
+    <nd ref="5"/>
+    <nd ref="6"/>
+    <nd ref="10"/>
+    <tag k="railway" v="rail"/>
+    <tag k="gauge" v="1435"/>
+    <tag k="highspeed" v="yes"/>
+  </way>
+  <way id="110" version="1" timestamp="2026-12-01T00:00:00Z">
+    <nd ref="10"/>
+    <nd ref="11"/>
+    <nd ref="12"/>
+    <nd ref="13"/>
+    <tag k="railway" v="rail"/>
+    <tag k="gauge" v="1067;1435"/>
+    <tag k="tunnel" v="yes"/>
+  </way>
+  <way id="103" version="1" timestamp="2026-12-01T00:00:00Z">
+    <nd ref="13"/>
+    <nd ref="14"/>
+    <nd ref="15"/>
+    <tag k="railway" v="rail"/>
+    <tag k="gauge" v="1435"/>
+    <tag k="highspeed" v="yes"/>
+  </way>
+  <way id="130" version="1" timestamp="2026-12-01T00:00:00Z">
+    <nd ref="13"/>
+    <nd ref="16"/>
+    <nd ref="17"/>
+    <tag k="railway" v="rail"/>
+    <tag k="gauge" v="1067"/>
+  </way>
+  <!-- No gauge: inferred as 1067 from both neighbours. -->
+  <way id="131" version="1" timestamp="2026-12-01T00:00:00Z">
+    <nd ref="17"/>
+    <nd ref="18"/>
+    <tag k="railway" v="rail"/>
+  </way>
+  <way id="132" version="1" timestamp="2026-12-08T12:00:00Z">
+    <nd ref="18"/>
+    <nd ref="19"/>
+    <nd ref="20"/>
+    <tag k="railway" v="rail"/>
+    <tag k="gauge" v="1067"/>
+  </way>
+  <way id="140" version="1" timestamp="2026-12-01T00:00:00Z">
+    <nd ref="16"/>
+    <nd ref="21"/>
+    <tag k="railway" v="rail"/>
+    <tag k="gauge" v="1067"/>
+    <tag k="service" v="siding"/>
+  </way>
+  <!-- A spur is the only connection of 臨港線 to the main line. -->
+  <way id="141" version="1" timestamp="2026-12-01T00:00:00Z">
+    <nd ref="19"/>
+    <nd ref="22"/>
+    <nd ref="23"/>
+    <tag k="railway" v="rail"/>
+    <tag k="gauge" v="1067"/>
+    <tag k="service" v="spur"/>
+  </way>
+  <way id="142" version="1" timestamp="2026-12-01T00:00:00Z">
+    <nd ref="23"/>
+    <nd ref="24"/>
+    <tag k="railway" v="rail"/>
+    <tag k="gauge" v="1067"/>
+    <tag k="name" v="臨港線"/>
+  </way>
+  <!-- A suspended section is the only connection of 先端線 to the main line. -->
+  <way id="150" version="1" timestamp="2026-12-01T00:00:00Z">
+    <nd ref="20"/>
+    <nd ref="25"/>
+    <nd ref="26"/>
+    <tag k="disused:railway" v="rail"/>
+    <tag k="gauge" v="1067"/>
+    <tag k="name" v="休止線"/>
+  </way>
+  <way id="151" version="1" timestamp="2026-12-01T00:00:00Z">
+    <nd ref="26"/>
+    <nd ref="27"/>
+    <tag k="railway" v="rail"/>
+    <tag k="gauge" v="1067"/>
+    <tag k="name" v="先端線"/>
+  </way>
+  <!-- Tagged as active; the fixture overrides mark it suspended. -->
+  <way id="152" version="1" timestamp="2026-12-01T00:00:00Z">
+    <nd ref="27"/>
+    <nd ref="28"/>
+    <tag k="railway" v="rail"/>
+    <tag k="gauge" v="1067"/>
+    <tag k="name" v="先端線"/>
+  </way>
+  <!-- Diamond crossing at node 32: a rail line split at the crossing and a tram line
+       passing through it. -->
+  <way id="301" version="1" timestamp="2026-12-01T00:00:00Z">
+    <nd ref="31"/>
+    <nd ref="32"/>
+    <tag k="railway" v="rail"/>
+    <tag k="gauge" v="1067"/>
+    <tag k="name" v="高浜線"/>
+  </way>
+  <way id="302" version="1" timestamp="2026-12-01T00:00:00Z">
+    <nd ref="32"/>
+    <nd ref="33"/>
+    <tag k="railway" v="rail"/>
+    <tag k="gauge" v="1067"/>
+    <tag k="name" v="高浜線"/>
+  </way>
+  <way id="303" version="1" timestamp="2026-12-01T00:00:00Z">
+    <nd ref="34"/>
+    <nd ref="32"/>
+    <nd ref="35"/>
+    <tag k="railway" v="tram"/>
+    <tag k="gauge" v="1067"/>
+  </way>
+  <way id="401" version="1" timestamp="2026-12-01T00:00:00Z">
+    <nd ref="41"/>
+    <nd ref="42"/>
+    <tag k="railway" v="monorail"/>
+    <tag k="name" v="モノレール線"/>
+  </way>
+  <way id="402" version="1" timestamp="2026-12-01T00:00:00Z">
+    <nd ref="43"/>
+    <nd ref="44"/>
+    <tag k="railway" v="subway"/>
+    <tag k="rubber_tyres" v="yes"/>
+    <tag k="name" v="南北線"/>
+  </way>
+  <!-- No gauge and no neighbours: unknown. -->
+  <way id="403" version="1" timestamp="2026-12-01T00:00:00Z">
+    <nd ref="45"/>
+    <nd ref="46"/>
+    <tag k="railway" v="rail"/>
+    <tag k="name" v="不明線"/>
+  </way>
+  <!-- Two subway lines joined only by a connector that the overrides mark tow_only. -->
+  <way id="501" version="1" timestamp="2026-12-01T00:00:00Z">
+    <nd ref="51"/>
+    <nd ref="52"/>
+    <tag k="railway" v="subway"/>
+    <tag k="gauge" v="1435"/>
+    <tag k="name" v="大江戸線"/>
+  </way>
+  <way id="502" version="1" timestamp="2026-12-01T00:00:00Z">
+    <nd ref="52"/>
+    <nd ref="53"/>
+    <tag k="railway" v="subway"/>
+    <tag k="gauge" v="1435"/>
+    <tag k="name" v="汐留連絡線"/>
+  </way>
+  <way id="503" version="1" timestamp="2026-12-01T00:00:00Z">
+    <nd ref="53"/>
+    <nd ref="54"/>
+    <tag k="railway" v="subway"/>
+    <tag k="gauge" v="1435"/>
+    <tag k="name" v="浅草線"/>
+  </way>
+  <!-- Ends 1.7 m apart without a shared node; the overrides force_join nodes 62 and 63. -->
+  <way id="601" version="1" timestamp="2026-12-01T00:00:00Z">
+    <nd ref="61"/>
+    <nd ref="62"/>
+    <tag k="railway" v="rail"/>
+    <tag k="gauge" v="1067"/>
+    <tag k="name" v="U線"/>
+  </way>
+  <way id="602" version="1" timestamp="2026-12-01T00:00:00Z">
+    <nd ref="63"/>
+    <nd ref="64"/>
+    <tag k="railway" v="rail"/>
+    <tag k="gauge" v="1067"/>
+    <tag k="name" v="V線"/>
+  </way>
+  <!-- Ends 2.5 m apart without a shared node and no override: reported. -->
+  <way id="603" version="1" timestamp="2026-12-01T00:00:00Z">
+    <nd ref="65"/>
+    <nd ref="66"/>
+    <tag k="railway" v="rail"/>
+    <tag k="gauge" v="1067"/>
+    <tag k="name" v="W線"/>
+  </way>
+  <way id="604" version="1" timestamp="2026-12-01T00:00:00Z">
+    <nd ref="67"/>
+    <nd ref="68"/>
+    <tag k="railway" v="rail"/>
+    <tag k="gauge" v="1067"/>
+    <tag k="name" v="X線"/>
+  </way>
+  <!-- Excluded: abandoned track, a road and track under construction. -->
+  <way id="701" version="1" timestamp="2026-12-01T00:00:00Z">
+    <nd ref="71"/>
+    <nd ref="72"/>
+    <tag k="railway" v="abandoned"/>
+    <tag k="name" v="廃線"/>
+  </way>
+  <way id="702" version="1" timestamp="2026-12-01T00:00:00Z">
+    <nd ref="73"/>
+    <nd ref="74"/>
+    <tag k="highway" v="primary"/>
+  </way>
+  <way id="703" version="1" timestamp="2026-12-01T00:00:00Z">
+    <nd ref="75"/>
+    <nd ref="76"/>
+    <tag k="railway" v="construction"/>
+    <tag k="construction" v="rail"/>
+  </way>
+  <relation id="1001" version="1" timestamp="2026-12-01T00:00:00Z">
+    <member type="way" ref="101" role=""/>
+    <tag k="type" v="route"/>
+    <tag k="route" v="railway"/>
+    <tag k="name" v="津軽線"/>
+  </relation>
+  <relation id="1002" version="1" timestamp="2026-12-01T00:00:00Z">
+    <member type="node" ref="5" role="stop"/>
+    <member type="way" ref="102" role=""/>
+    <member type="way" ref="110" role=""/>
+    <member type="way" ref="103" role=""/>
+    <member type="node" ref="15" role="stop"/>
+    <tag k="type" v="route"/>
+    <tag k="route" v="train"/>
+    <tag k="name" v="北海道新幹線"/>
+  </relation>
+  <relation id="1003" version="1" timestamp="2026-12-01T00:00:00Z">
+    <member type="way" ref="120" role=""/>
+    <member type="way" ref="110" role=""/>
+    <tag k="type" v="route"/>
+    <tag k="route" v="railway"/>
+    <tag k="name" v="海峡線"/>
+  </relation>
+  <relation id="1004" version="1" timestamp="2026-12-01T00:00:00Z">
+    <member type="way" ref="130" role=""/>
+    <member type="way" ref="131" role=""/>
+    <member type="way" ref="132" role=""/>
+    <tag k="type" v="route"/>
+    <tag k="route" v="railway"/>
+    <tag k="name" v="函館本線"/>
+  </relation>
+  <relation id="1005" version="1" timestamp="2026-12-01T00:00:00Z">
+    <member type="way" ref="303" role=""/>
+    <tag k="type" v="route"/>
+    <tag k="route" v="tram"/>
+    <tag k="name" v="城南線"/>
+  </relation>
+</osm>
