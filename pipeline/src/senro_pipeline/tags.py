@@ -1,0 +1,115 @@
+"""Derive segment attributes from OSM tags (docs/connectivity.md#segments)."""
+
+import re
+from collections.abc import Mapping
+from dataclasses import dataclass
+
+from .model import (
+    FLAG_FREIGHT_ONLY,
+    FLAG_SIDING,
+    GAUGE_AGT,
+    GAUGE_MONORAIL,
+    KINDS,
+    STATUS_ACTIVE,
+    STATUS_SUSPENDED,
+)
+
+SIDING_SERVICES = frozenset({"siding", "yard", "spur", "crossover"})
+# Operators whose own lines carry no passengers: JR Freight and the port railways.
+FREIGHT_OPERATORS = ("日本貨物鉄道", "JR貨物", "ＪＲ貨物", "臨海鉄道", "Japan Freight Railway")
+# Tags that mark a rubber-tyred guideway (AGT, rubber-tyred subways).
+RUBBER_TYRE_TAGS = (("rubber_tyres", "yes"), ("tyres", "rubber"), ("wheels", "rubber"))
+STATION_RAILWAY = frozenset({"station", "halt"})
+STATION_MODES = ("train", "subway", "light_rail", "tram", "monorail")
+
+_GAUGE_ITEM = re.compile(r"^\s*(\d+)\s*(mm)?\s*$")
+
+
+@dataclass(frozen=True)
+class WayClass:
+    kind: str
+    status: int
+
+
+def classify_way(tags: Mapping[str, str]) -> WayClass | None:
+    """Return the kind and status of an included way, or None for an excluded one.
+
+    `railway=<kind>` and `railway=preserved` are active track. `railway=disused` and
+    `disused:railway=<kind>` without another `railway` value are suspended track: in
+    OSM, disused means the rails are still in place. Everything else (abandoned,
+    razed, construction, proposed, funicular, miniature, platforms) is excluded.
+    """
+    railway = tags.get("railway")
+    if railway in KINDS:
+        return WayClass(railway, STATUS_ACTIVE)
+    if railway == "preserved":
+        return WayClass("rail", STATUS_ACTIVE)
+    disused = tags.get("disused:railway")
+    if railway == "disused" and disused in (None, *KINDS):
+        return WayClass(disused or "rail", STATUS_SUSPENDED)
+    if railway is None and disused in KINDS:
+        return WayClass(disused, STATUS_SUSPENDED)
+    return None
+
+
+def kind_for_override(tags: Mapping[str, str]) -> str:
+    """Kind of a way that only an override includes (for example `railway=abandoned`)."""
+    for key in ("railway", "disused:railway", "abandoned:railway"):
+        if tags.get(key) in KINDS:
+            return tags[key]
+    return "rail"
+
+
+def parse_gauge(value: str) -> frozenset[str] | None:
+    """Parse a `gauge` value such as `1067;1435`; None when nothing is usable."""
+    gauges: set[str] = set()
+    for item in value.split(";"):
+        if item.strip().lower() == "standard":
+            gauges.add("1435")
+            continue
+        match = _GAUGE_ITEM.match(item)
+        if match:
+            gauges.add(str(int(match.group(1))))
+    return frozenset(gauges) or None
+
+
+def gauges_from_tags(tags: Mapping[str, str], kind: str) -> frozenset[str] | None:
+    """Gauge keys of a way; None when the gauge is missing and has to be inferred."""
+    if kind == "monorail":
+        return frozenset({GAUGE_MONORAIL})
+    if any(tags.get(key) == value for key, value in RUBBER_TYRE_TAGS):
+        return frozenset({GAUGE_AGT})
+    value = tags.get("gauge")
+    return parse_gauge(value) if value else None
+
+
+def flags_from_tags(tags: Mapping[str, str], passenger_route: bool) -> int:
+    """Flags freight_only and siding; tow_only comes from overrides only.
+
+    `passenger_route` is True when the way is a member of a passenger route relation
+    (route=train|subway|tram|light_rail|monorail): such a way is never freight_only.
+    """
+    flags = 0
+    usage = tags.get("usage")
+    if tags.get("service") in SIDING_SERVICES:
+        flags |= FLAG_SIDING
+    if usage == "industrial":
+        # A private siding (専用線): a siding that also only carries freight.
+        flags |= FLAG_SIDING
+    if not passenger_route:
+        operator = tags.get("operator", "")
+        if usage in ("freight", "industrial") or any(o in operator for o in FREIGHT_OPERATORS):
+            flags |= FLAG_FREIGHT_ONLY
+    return flags
+
+
+def is_station(tags: Mapping[str, str]) -> bool:
+    if "name" not in tags:
+        return False
+    if tags.get("railway") in STATION_RAILWAY:
+        return True
+    return tags.get("public_transport") == "station" and any(tags.get(mode) == "yes" for mode in STATION_MODES)
+
+
+def is_crossing(tags: Mapping[str, str]) -> bool:
+    return tags.get("railway") == "railway_crossing"

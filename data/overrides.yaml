@@ -1,0 +1,21 @@
+# Reviewed corrections applied on top of OpenStreetMap (docs/data.md#overrides).
+# Published under the ODbL together with the generated graph and tiles.
+#
+# Each entry has exactly one target and a required `source:` URL to evidence a reader
+# can open (an operator press release, a 配線略図.net page and the like):
+#
+# - way: 123456789          # or a list of way IDs
+#   gauge: "1067;1435"      # gauge keys: millimetres, or monorail, agt, unknown
+#   status: suspended       # active or suspended
+#   tow_only: true
+#   source: https://...
+#   note: optional free text
+# - nodes: [111, 222]       # two node IDs that are one physical join
+#   force_join: true
+#   source: https://...
+# - node: 333               # a shared node that is not a physical join
+#   force_split: true
+#   source: https://...
+#
+# No entries yet: OSM way IDs are chosen from the first real build's report.
+[]

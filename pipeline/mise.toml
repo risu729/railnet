@@ -1,5 +1,39 @@
 #:schema https://mise.jdx.dev/schema/mise.json
 # ref: https://mise.jdx.dev/tasks/
 
-# The data pipeline (uv project `senro_pipeline`, docs/data.md) has not landed yet; its
-# tasks go here.
+# The data pipeline (uv project `senro_pipeline`): docs/development.md#pipeline.
+# Paths given to build and tiles are relative to the repository root, where these
+# tasks run.
+
+[tasks.test]
+description = "Run the pipeline's pytest suite on the synthetic fixtures."
+run = "uv run --locked pytest"
+
+[tasks.build]
+description = "Build the graph, segment GeoJSON and report from an OSM file: //pipeline:build -- <input.osm.pbf>."
+dir = "{{config_root}}/.."
+run = "uv run --locked --project pipeline senro-pipeline build"
+
+[tasks.tiles]
+description = "Tile the last build with tippecanoe, check the asset budget and write dist/latest.json."
+dir = "{{config_root}}/.."
+run = "uv run --locked --project pipeline senro-pipeline tiles"
+
+[tasks.fixture]
+description = "Regenerate tests/fixtures/expected-graph from tests/fixtures/mini.osm."
+dir = "{{config_root}}/.."
+shell = "bash -c"
+run = '''
+set -euo pipefail
+tmp=$(mktemp -d)
+trap 'rm -rf "$tmp"' EXIT
+uv run --locked --project pipeline senro-pipeline build tests/fixtures/mini.osm \
+  --overrides tests/fixtures/overrides.yaml --expected tests/fixtures/expected.yaml \
+  --dist "$tmp/dist" --work "$tmp/work"
+mkdir -p tests/fixtures/expected-graph
+cp "$tmp"/dist/graph/*/graph.meta.json "$tmp"/dist/graph/*/graph.bin tests/fixtures/expected-graph/
+'''
+
+[tasks.ci]
+description = "Every check CI runs for the pipeline."
+depends = ["//pipeline:test"]
