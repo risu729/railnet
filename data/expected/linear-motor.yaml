@@ -25,7 +25,7 @@ checks:
     same: [福岡市地下鉄七隈線]
   - name: グリーンライン stays whole when linear-motor track is split
     note: >-
-      Its depot track has the line name only through a route relation; it broke off until name entries matched route relation names too (run https://github.com/risu729/railnet/actions/runs/48381367638).
+      Two ways of the line near 川和町 are named 横浜市営地下鉄４号線 and have the line only through its route relations, so the line broke in two until the name entry listed the route relation names (runs https://github.com/risu729/railnet/actions/runs/48381367638 and https://github.com/risu729/railnet/actions/runs/48385080763).
     rules: {splitLinear: true}
     same: [横浜市営地下鉄グリーンライン]
   - name: 東西線 (仙台) stays whole when linear-motor track is split

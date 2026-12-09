@@ -36,8 +36,11 @@
     - 神戸市営地下鉄海岸線
     - 福岡市地下鉄七隈線
     - 横浜市営地下鉄グリーンライン
+    # The route relations: two ways near 川和町 are named 横浜市営地下鉄４号線 (ways 1075437669 and 1075437670).
+    - 横浜市営地下鉄グリーンライン(中山->日吉)
+    - 横浜市営地下鉄グリーンライン(日吉->中山)
     - 仙台市地下鉄東西線
   linear_motor: true
   source: https://www.mlit.go.jp/common/000219689.pdf
   note: >-
-    The other six lines of the MLIT list. Way names read from the OpenStreetMap API on 2026-12-09.
+    The other six lines of the MLIT list. Way and route relation names read from the OpenStreetMap API on 2026-12-09.
