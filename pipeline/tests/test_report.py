@@ -80,3 +80,10 @@ def test_report_lists_industrial_lines_with_their_networks(mini):
     # Way 120 is the freight connector between the Honshu line and the tunnel.
     assert item["km"] > 0 and item["networks"][0]["name"] == "海峡線"
     assert "テスト専用線" in report_markdown(build_report(build, "b", [], None))
+
+
+def test_fragments_sharing_a_way_with_a_long_network_match_themselves():
+    # Way 5 is split between the long network and a short fragment, as in the build
+    # of 2026-12-08, where an unchanged build failed against its own snapshot.
+    same = snapshot(("A", 100.0, range(1, 11)), (None, 0.1, [5]), ("B", 30.0, range(20, 25)))
+    assert diff_networks(same, same, DiffLimits())["changes"] == []
