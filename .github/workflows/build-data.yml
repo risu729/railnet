@@ -1,0 +1,158 @@
+name: Data build
+
+on:
+  schedule:
+    # Mondays 19:23 UTC (Tuesdays 04:23 JST), after Geofabrik's daily extract.
+    - cron: "23 19 * * 1"
+  workflow_dispatch:
+
+# One build at a time; a queued run waits instead of cancelling a running one.
+concurrency:
+  group: build-data
+  cancel-in-progress: false
+
+permissions: {}
+
+defaults:
+  run:
+    shell: bash
+
+env:
+  EXTRACT: work/osm/japan-latest.osm.pbf
+
+jobs:
+  build:
+    name: Build and validate
+    runs-on: ubuntu-26.04
+    timeout-minutes: 180
+    permissions:
+      contents: read
+      actions: read # Download the graph artifact of the previous successful run.
+    steps:
+      - name: Check out source
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Install locked tools
+        uses: jdx/mise-action@138657d3802327733c2c415677eb495ff96a46ca # v5.6.0
+        with:
+          version: 2026.12.5
+          install_args: --locked
+      - name: Restore the Japan extract
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: work/osm
+          key: osm-japan-${{ github.run_id }}
+          restore-keys: osm-japan-
+      - name: Update or download the Japan extract
+        # Geofabrik asks for updates with replication diffs instead of repeated
+        # downloads (docs/data.md); a full download happens only without a cached file.
+        run: |
+          mkdir -p work/osm
+          if [[ -f "${EXTRACT}" ]]; then
+            for _ in 1 2 3 4 5; do
+              status=0
+              uv run --locked --project pipeline pyosmium-up-to-date -v "${EXTRACT}" || status=${?}
+              # 0: up to date; 1: more diffs are waiting; anything else: the file is unchanged.
+              if [[ ${status} -eq 0 ]]; then
+                break
+              elif [[ ${status} -ne 1 ]]; then
+                echo "::warning::pyosmium-up-to-date failed with status ${status}; downloading the extract again"
+                rm -f "${EXTRACT}"
+                break
+              fi
+            done
+          fi
+          if [[ ! -f "${EXTRACT}" ]]; then
+            curl --fail --location --silent --show-error --retry 3 --output "${EXTRACT}" \
+              https://download.geofabrik.de/asia/japan-latest.osm.pbf
+          fi
+          ls -l "${EXTRACT}"
+      - name: Save the Japan extract
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: work/osm
+          key: osm-japan-${{ github.run_id }}
+      - name: Download the previous graph
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          run_id=$(gh run list --workflow build-data.yml --status success --limit 1 --json databaseId --jq '.[0].databaseId // empty')
+          if [[ -n "${run_id}" ]]; then
+            gh run download "${run_id}" --name graph --dir work/previous
+          else
+            echo "No previous successful run; the report skips the network comparison."
+          fi
+      - name: Build the graph and validate it
+        run: |
+          previous=()
+          meta=$(find work/previous -name graph.meta.json -print -quit 2>/dev/null || true)
+          if [[ -n "${meta}" ]]; then
+            previous=(--previous "$(dirname "${meta}")")
+          fi
+          mise run //pipeline:build -- "${EXTRACT}" "${previous[@]}"
+      - name: Build the tiles and check the asset budget
+        run: mise run //pipeline:tiles
+      - name: Upload the report
+        if: ${{ always() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: report
+          path: |
+            work/report.md
+            work/report.json
+            work/build.json
+            work/budget.json
+          if-no-files-found: ignore
+      - name: Upload the graph
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: graph
+          path: dist/graph/
+          if-no-files-found: error
+      - name: Upload the published files
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: dist
+          path: dist/
+          if-no-files-found: error
+
+  report-failure:
+    name: Report a failed build
+    needs: build
+    if: ${{ failure() }}
+    runs-on: ubuntu-26.04
+    timeout-minutes: 10
+    permissions:
+      issues: write # Open or comment on the data build issue.
+    steps:
+      - name: Download the report
+        continue-on-error: true
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: report
+          path: report
+      - name: Open or update the issue
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          title="Data build failed"
+          body=$(mktemp)
+          {
+            echo "The [data build run](${RUN_URL}) failed, so nothing was published."
+            echo
+            if [[ -f report/report.md ]]; then
+              head -c 60000 report/report.md
+            else
+              echo "The build wrote no report; see the run log."
+            fi
+          } >"${body}"
+          issue=$(gh issue list --state open --search "\"${title}\" in:title" --json number --jq '.[0].number // empty')
+          if [[ -n "${issue}" ]]; then
+            gh issue comment "${issue}" --body-file "${body}"
+          else
+            gh issue create --title "${title}" --body-file "${body}"
+          fi
