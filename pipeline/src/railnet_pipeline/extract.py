@@ -20,7 +20,7 @@ import osmium.filter
 
 from .geo import polygon_centroid
 from .model import ROUTE_TYPES
-from .tags import classify_way, is_anchor_area, is_crossing, is_station
+from .tags import classify_way, is_anchor_area, is_crossing, is_station, is_turntable
 
 # `landuse` passes every landuse object of the input to Python, which drops all but the
 # named `landuse=railway` areas; the subset stays small.
@@ -59,6 +59,10 @@ class RawData:
     stations: list[Station] = field(default_factory=list)
     # way ID -> [(route type, relation name)]
     routes: dict[int, list[tuple[str, str]]] = field(default_factory=dict)
+    # way ID -> IDs of the named route relations it is a member of
+    route_relations: dict[int, set[int]] = field(default_factory=dict)
+    # Outlines (or lines) of `railway=turntable|traverser` ways, as (lon, lat) points.
+    turntables: list[list[tuple[float, float]]] = field(default_factory=list)
     osm_timestamp: str = ""
     missing_locations: int = 0
 
@@ -94,7 +98,11 @@ def filter_railways(source: Path, target: Path, extra_ways: Collection[int] = ()
             if obj.is_node():
                 keep = is_station(obj.tags)
             elif obj.is_way():
-                keep = _keep_way(obj.tags, obj.id, extra_ways) or (obj.is_closed() and is_anchor_area(obj.tags))
+                keep = (
+                    _keep_way(obj.tags, obj.id, extra_ways)
+                    or (obj.is_closed() and is_anchor_area(obj.tags))
+                    or is_turntable(obj.tags)
+                )
             else:
                 keep = _keep_relation(obj.tags) or _keep_area_relation(obj.tags)
             if keep:
@@ -181,6 +189,10 @@ def read_railways(subset: Path, extra_ways: Collection[int] = ()) -> RawData:
                     station = _anchor(obj.id, "way", dict(obj.tags), _rings([geometry]), [])
                     if station is not None:
                         data.stations.append(station)
+            if is_turntable(obj.tags):
+                outline = [(n.location.lon, n.location.lat) for n in obj.nodes if n.location.valid()]
+                if len(outline) >= 2:
+                    data.turntables.append(outline)
             if not _keep_way(obj.tags, obj.id, extra_ways):
                 continue
             nodes: list[int] = []
@@ -202,6 +214,7 @@ def read_railways(subset: Path, extra_ways: Collection[int] = ()) -> RawData:
             for member in obj.members:
                 if member.type == "w":
                     data.routes.setdefault(member.ref, []).append((obj.tags["route"], name))
+                    data.route_relations.setdefault(member.ref, set()).add(obj.id)
     for relation in area_relations.values():
         outers = [member_geometry[w] for w, role in relation.members if w in member_geometry and role != "inner"]
         inners = [member_geometry[w] for w, role in relation.members if w in member_geometry and role == "inner"]

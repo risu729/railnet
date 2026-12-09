@@ -4,7 +4,7 @@ import hashlib
 import json
 import os
 from collections import defaultdict
-from collections.abc import Callable, Iterator
+from collections.abc import Callable, Iterable, Iterator
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
@@ -18,6 +18,7 @@ from .overrides import load_overrides
 from .report import DiffLimits, build_report, diff_networks, network_snapshot, report_markdown
 
 SEGMENTS_FILE = "segments.geojsonseq"
+BOUNDARIES_FILE = "boundaries.geojsonseq"
 BUILD_FILE = "build.json"
 REPORT_JSON = "report.json"
 REPORT_MD = "report.md"
@@ -70,13 +71,15 @@ def _merge_lines(parts: list[Segment]) -> list[list[tuple[float, float]]]:
 
 
 def segment_features(build: BuildResult) -> Iterator[dict[str, Any]]:
-    """GeoJSON features for tippecanoe: one per block and way name, with the block's
-    segments merged into as few lines as possible. `block` is the promoteId."""
-    groups: dict[tuple[int, str | None], list[Segment]] = defaultdict(list)
+    """GeoJSON features for tippecanoe: one per block, way name and train protection,
+    with the segments merged into as few lines as possible. `block` is the promoteId."""
+    groups: dict[tuple[int, str | None, tuple[str, ...]], list[Segment]] = defaultdict(list)
     for segment in build.segments:
-        groups[(segment.block, segment.name)].append(segment)
+        groups[(segment.block, segment.name, segment.protection)].append(segment)
     graph = build.graph
-    for (block, name), parts in sorted(groups.items(), key=lambda item: (item[0][0], item[0][1] or "")):
+    for (block, name, protection), parts in sorted(
+        groups.items(), key=lambda item: (item[0][0], item[0][1] or "", item[0][2])
+    ):
         attrs = parts[0].attrs
         properties: dict[str, Any] = {
             "block": block,
@@ -87,6 +90,8 @@ def segment_features(build: BuildResult) -> Iterator[dict[str, Any]]:
         }
         if name is not None:
             properties["name"] = name
+        if protection:
+            properties["protection"] = ";".join(protection)
         lines = [[[round(lon, 7), round(lat, 7)] for lon, lat in line] for line in _merge_lines(parts)]
         geometry = (
             {"type": "LineString", "coordinates": lines[0]}
@@ -96,10 +101,21 @@ def segment_features(build: BuildResult) -> Iterator[dict[str, Any]]:
         yield {"type": "Feature", "geometry": geometry, "properties": properties}
 
 
-def write_segments(build: BuildResult, path: Path, update: Callable[[bytes], None]) -> None:
+def boundary_features(build: BuildResult) -> Iterator[dict[str, Any]]:
+    """Point features for tippecanoe's boundary layer: one per link and joint where the
+    linked blocks differ in gauge, electrification or drive. `link` is the promoteId."""
+    for boundary in build.boundaries:
+        yield {
+            "type": "Feature",
+            "geometry": {"type": "Point", "coordinates": [round(boundary.lon, 7), round(boundary.lat, 7)]},
+            "properties": {"link": boundary.link},
+        }
+
+
+def write_features(features: Iterable[dict[str, Any]], path: Path, update: Callable[[bytes], None]) -> None:
     """Write an RFC 8142 GeoJSON text sequence and pass its bytes to `update`."""
     with path.open("wb") as stream:
-        for feature in segment_features(build):
+        for feature in features:
             record = b"\x1e" + json.dumps(feature, ensure_ascii=False, separators=(",", ":")).encode() + b"\n"
             update(record)
             stream.write(record)
@@ -120,10 +136,12 @@ def write_outputs(build: BuildResult, paths: BuildPaths) -> str:
     graph_bytes = encode_graph(build.graph)
     digest = hashlib.sha256(graph_bytes)
     digest.update(meta_bytes(graph_meta(build.graph, "", build.osm_timestamp)))
-    partial = paths.work / (SEGMENTS_FILE + ".partial")
-    write_segments(build, partial, digest.update)
+    written = {SEGMENTS_FILE: segment_features(build), BOUNDARIES_FILE: boundary_features(build)}
+    for name, features in written.items():
+        write_features(features, paths.work / (name + ".partial"), digest.update)
     build_id = make_build_id(build.osm_timestamp, digest.hexdigest())
-    os.replace(partial, paths.work / SEGMENTS_FILE)
+    for name in written:
+        os.replace(paths.work / (name + ".partial"), paths.work / name)
     graph_dir = paths.graph_dir(build_id)
     graph_dir.mkdir(parents=True, exist_ok=True)
     (graph_dir / "graph.bin").write_bytes(graph_bytes)

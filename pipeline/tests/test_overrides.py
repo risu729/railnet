@@ -10,10 +10,11 @@ def test_parse_valid_entries():
     overrides = parse_overrides(
         [
             {"way": [1, 2], "gauge": "1067;1435", "source": SOURCE},
-            {"way": 3, "status": "suspended", "tow_only": True, "source": SOURCE, "note": "x"},
+            {"way": 3, "status": "suspended", "linear_motor": True, "source": SOURCE, "note": "x"},
             {"way": 4, "gauge": "agt", "source": SOURCE},
             {"way": 5, "freight_only": True, "source": SOURCE},
-            {"way": [5, 6], "freight_only": True, "tow_only": False, "source": SOURCE},
+            {"way": [5, 6], "freight_only": True, "linear_motor": False, "source": SOURCE},
+            {"name": ["A線", "B線"], "linear_motor": True, "source": SOURCE},
             {"nodes": [10, 11], "force_join": True, "source": SOURCE},
             {"node": 12, "force_split": True, "source": SOURCE},
             {"node": 13, "force_split": True, "split_ways": [7, 8], "source": SOURCE},
@@ -21,9 +22,10 @@ def test_parse_valid_entries():
     )
     assert overrides.ways[1].gauges == {"1067", "1435"}
     assert overrides.ways[3].status == STATUS_SUSPENDED
-    assert overrides.ways[3].tow_only is True
+    assert overrides.ways[3].linear_motor is True
     assert overrides.ways[4].gauges == {"agt"}
-    assert overrides.ways[5].freight_only is True and overrides.ways[5].tow_only is False
+    assert overrides.ways[5].freight_only is True and overrides.ways[5].linear_motor is False
+    assert overrides.linear_names == {"A線": [SOURCE], "B線": [SOURCE]}
     assert overrides.ways[5].sources == [SOURCE, SOURCE]
     assert overrides.joins == [(10, 11)]
     assert overrides.splits == {12: frozenset(), 13: frozenset({7, 8})}
@@ -45,7 +47,13 @@ def test_empty_file():
         {"way": 1, "gauge": "wide", "source": SOURCE},
         {"way": 1, "gauge": "1067;x", "source": SOURCE},
         {"way": 1, "status": "closed", "source": SOURCE},
-        {"way": 1, "tow_only": "yes", "source": SOURCE},
+        {"way": 1, "linear_motor": "yes", "source": SOURCE},
+        {"name": "A線", "source": SOURCE},  # nothing to set
+        {"name": "A線", "linear_motor": False, "source": SOURCE},
+        {"name": "A線", "linear_motor": True, "gauge": "1435", "source": SOURCE},
+        {"name": [], "linear_motor": True, "source": SOURCE},
+        {"name": " A線", "linear_motor": True, "source": SOURCE},
+        {"name": "A線", "way": 1, "linear_motor": True, "source": SOURCE},
         {"way": 0, "gauge": "1067", "source": SOURCE},
         {"way": 1, "colour": "red", "source": SOURCE},
         {"way": 1, "node": 2, "gauge": "1067", "source": SOURCE},

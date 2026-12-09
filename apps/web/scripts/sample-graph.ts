@@ -3,12 +3,19 @@
 // lines, coordinates and lengths are simplified and must not be read as OSM data.
 
 import type { BlockInput, GraphInput } from "../src/graph/encode.ts";
-import { FLAG_FREIGHT_ONLY, FLAG_SIDING, STATUS_SUSPENDED } from "../src/graph/format.ts";
+import {
+  FLAG_FREIGHT_ONLY,
+  FLAG_LINEAR_MOTOR,
+  FLAG_SIDING,
+  STATUS_SUSPENDED,
+} from "../src/graph/format.ts";
 
 type Coordinates = [number, number][];
 
 interface SampleBlock extends Omit<BlockInput, "lengthM"> {
   line: Coordinates;
+  /** The tiles' `protection` property; only on the sample, not in the graph. */
+  protection?: string;
 }
 
 // Stations and junctions, [longitude, latitude].
@@ -33,6 +40,7 @@ export const SAMPLE_BLOCKS: SampleBlock[] = [
     name: "東北新幹線",
     gauges: ["1435"],
     kind: "rail",
+    protection: "atc:DS",
     line: [P.hachinohe, [141.2, 40.62], [140.95, 40.76], P.shinAomori],
   },
   {
@@ -80,6 +88,7 @@ export const SAMPLE_BLOCKS: SampleBlock[] = [
     gauges: ["1067"],
     kind: "rail",
     status: STATUS_SUSPENDED,
+    powers: ["none"],
     line: [P.nakaoguni, [140.53, 41.12], P.minmaya],
   },
   {
@@ -145,6 +154,12 @@ export const SAMPLE_LINKS: [number, number][] = [
 const EARTH_RADIUS_M = 6_371_008.8;
 const radians = (degrees: number) => (degrees * Math.PI) / 180;
 
+function lineBbox(line: Coordinates): [number, number, number, number] {
+  const lngs = line.map(([lng]) => lng);
+  const lats = line.map(([, lat]) => lat);
+  return [Math.min(...lngs), Math.min(...lats), Math.max(...lngs), Math.max(...lats)];
+}
+
 function lineLength(line: Coordinates): number {
   let total = 0;
   for (let i = 1; i < line.length; i++) {
@@ -158,12 +173,34 @@ function lineLength(line: Coordinates): number {
   return total;
 }
 
+// Simplified electrification: Shinkansen 25 kV AC, conventional lines 20 kV AC, the
+// tram 600 V DC; a block that sets `powers` keeps it.
+const SAMPLE_POWERS = [
+  "dc:600:contact_line",
+  "ac:20000:50:contact_line",
+  "ac:25000:50:contact_line",
+  "none",
+];
+const samplePowers = (block: SampleBlock): readonly string[] =>
+  block.powers ??
+  (block.kind === "tram"
+    ? ["dc:600:contact_line"]
+    : block.gauges.includes("1435")
+      ? ["ac:25000:50:contact_line"]
+      : ["ac:20000:50:contact_line"]);
+
 export const sampleGraph = (): GraphInput => ({
   buildId: "sample",
   osmTimestamp: "2026-12-09T00:00:00Z",
   gauges: ["1067", "1435", "1372"],
+  powers: SAMPLE_POWERS,
   kinds: ["rail", "tram"],
-  blocks: SAMPLE_BLOCKS.map(({ line, ...block }) => ({ ...block, lengthM: lineLength(line) })),
+  blocks: SAMPLE_BLOCKS.map(({ line, protection: _protection, ...block }) => ({
+    ...block,
+    powers: samplePowers({ line, ...block }),
+    lengthM: lineLength(line),
+    bbox: lineBbox(line),
+  })),
   links: SAMPLE_LINKS,
 });
 
@@ -180,8 +217,40 @@ export function sampleGeoJson() {
         flags: block.flags ?? 0,
         multi_gauge: block.gauges.length > 1 ? 1 : 0,
         name: block.name ?? null,
+        ...(block.protection === undefined ? {} : { protection: block.protection }),
       },
       geometry: { type: "LineString", coordinates: block.line },
     })),
   };
+}
+
+/**
+ * The boundary points with the same properties as the tiles' boundary layer: one at
+ * the shared end of each link whose blocks differ in gauge, electrification or drive.
+ */
+export function sampleBoundaries() {
+  const vehicle = (block: SampleBlock): string =>
+    JSON.stringify([
+      [...block.gauges].sort(),
+      [...samplePowers(block)].sort(),
+      ((block.flags ?? 0) & FLAG_LINEAR_MOTOR) !== 0,
+    ]);
+  const same = (p: [number, number], q: [number, number]): boolean =>
+    p[0] === q[0] && p[1] === q[1];
+  const features = SAMPLE_LINKS.flatMap(([a, b], link) => {
+    const first = SAMPLE_BLOCKS[a]!;
+    const second = SAMPLE_BLOCKS[b]!;
+    if (vehicle(first) === vehicle(second)) return [];
+    const ends = [first.line[0]!, first.line.at(-1)!];
+    const joint = ends.find((end) => second.line.some((point) => same(point, end)));
+    if (joint === undefined) return [];
+    return [
+      {
+        type: "Feature",
+        properties: { link },
+        geometry: { type: "Point", coordinates: joint },
+      },
+    ];
+  });
+  return { type: "FeatureCollection", features };
 }

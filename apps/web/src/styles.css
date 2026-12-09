@@ -136,6 +136,12 @@ legend {
   cursor: pointer;
 }
 
+.hint {
+  margin: 0 0 4px calc(1.1rem + 8px);
+  font-size: 0.8rem;
+  color: var(--muted);
+}
+
 .check input {
   width: 1.1rem;
   height: 1.1rem;
@@ -378,4 +384,14 @@ dd {
   .panel {
     transition: none;
   }
+}
+
+.boundary-popup strong {
+  display: block;
+  margin-bottom: 4px;
+}
+
+.boundary-popup ul {
+  margin: 0;
+  padding-left: 1.1rem;
 }

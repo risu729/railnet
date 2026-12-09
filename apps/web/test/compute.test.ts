@@ -1,6 +1,12 @@
 import { describe, expect, test } from "bun:test";
 import { encodeGraph, type GraphInput } from "../src/graph/encode.ts";
-import { FLAG_SIDING, FLAG_TOW_ONLY, STATUS_SUSPENDED, parseGraph } from "../src/graph/format.ts";
+import {
+  FLAG_ISOLATED,
+  FLAG_LINEAR_MOTOR,
+  FLAG_SIDING,
+  STATUS_SUSPENDED,
+  parseGraph,
+} from "../src/graph/format.ts";
 import { computeNetworks, popcount32 } from "../src/networks/compute.ts";
 import { DEFAULT_RULES, type Rules } from "../src/networks/rules.ts";
 import { SEIKAN_BLOCK as S, seikan } from "./seikan.ts";
@@ -109,8 +115,8 @@ describe("links and switches", () => {
       { includeSuspended: true },
     ],
     ["siding", { flags: FLAG_SIDING }, { includeSidings: false }, { includeSidings: true }],
-    ["tow-only", { flags: FLAG_TOW_ONLY }, { includeTowOnly: false }, { includeTowOnly: true }],
     ["tram", { kind: "tram" }, { includeTram: false }, { includeTram: true }],
+    ["isolated", { flags: FLAG_ISOLATED }, { includeIsolated: false }, { includeIsolated: true }],
   ];
   for (const [label, attributes, off, on] of cases) {
     test(`a disabled ${label} block is excluded and splits the network`, () => {
@@ -131,8 +137,57 @@ describe("links and switches", () => {
 
   test("default rules exclude suspended blocks only", () => {
     expect(run(chain({ status: STATUS_SUSPENDED })).count).toBe(2);
-    expect(run(chain({ flags: FLAG_SIDING | FLAG_TOW_ONLY })).count).toBe(1);
+    expect(run(chain({ flags: FLAG_SIDING | FLAG_LINEAR_MOTOR })).count).toBe(1);
     expect(run(chain({ kind: "tram" })).count).toBe(1);
+  });
+
+  test("splitLinear keeps linear-motor track apart from other track", () => {
+    const linear = chain({ flags: FLAG_LINEAR_MOTOR });
+    expect(run(linear).count).toBe(1);
+    const split = run(linear, { splitLinear: true });
+    expect(split.count).toBe(3);
+    expect(split.primary[1]).not.toBe(-1);
+    const twoLinear: GraphInput = {
+      ...linear,
+      blocks: linear.blocks.map((block, i) =>
+        i === 0 ? block : { ...block, flags: FLAG_LINEAR_MOTOR },
+      ),
+    };
+    expect(run(twoLinear, { splitLinear: true }).count).toBe(2);
+  });
+
+  test("powerMode splits by current or by system", () => {
+    const powers = ["dc:600:rail", "dc:1500:contact_line", "ac:20000:50:contact_line", "none"];
+    const line = (keys: string[][]): GraphInput => ({
+      gauges: ["1067"],
+      powers,
+      kinds: ["rail"],
+      blocks: keys.map((p, i) => ({
+        gauges: ["1067"],
+        powers: p,
+        name: `L${i}`,
+        lengthM: 10,
+        kind: "rail",
+      })),
+      links: keys.slice(1).map((_, i) => [i, i + 1] as const),
+    });
+    // 600 V third rail - 1500 V overhead - 20 kV AC - none
+    const mixed = line([
+      ["dc:600:rail"],
+      ["dc:1500:contact_line"],
+      ["ac:20000:50:contact_line"],
+      ["none"],
+    ]);
+    expect(run(mixed).count).toBe(1);
+    expect(run(mixed, { powerMode: "current" }).count).toBe(3);
+    expect(run(mixed, { powerMode: "system" }).count).toBe(4);
+    // A block with two systems joins both neighbours.
+    const dual = line([
+      ["dc:1500:contact_line"],
+      ["dc:1500:contact_line", "ac:20000:50:contact_line"],
+      ["ac:20000:50:contact_line"],
+    ]);
+    expect(run(dual, { powerMode: "system" }).count).toBe(1);
   });
 
   test("per and dual keep different gauges apart; any joins them", () => {

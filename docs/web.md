@@ -12,7 +12,7 @@
 | `src/graph/format.ts` | `latest.json`, `graph.meta.json` and `graph.bin` reader with validation |
 | `src/graph/encode.ts` | `graph.bin` writer, used only by the tests and scripts |
 | `src/graph/load.ts` | Finds the current build, or falls back to the development sample |
-| `src/networks/` | Rules, the union-find computation, and the Web Worker that runs it |
+| `src/networks/` | Rules, the union-find computation, the Web Worker that runs it, and the boundaries the rules cut |
 | `src/map/` | MapLibre map, basemap, track layers, per-block feature state and the network palette |
 | `src/ui/` | React components: rule panel, network list, selection, build information |
 | `test/` | `bun test` unit tests |
@@ -24,24 +24,26 @@
 
 1. `latest.json` (fetched with `cache: "no-cache"`) gives the build ID.
 2. `graph/<build_id>/graph.meta.json` and `graph.bin` are fetched together. The reader
-   checks that the build ID is a single path segment (word characters, dots and
-   hyphens, not starting with a dot), the magic `SNRG`, the version, that the counts
-   match the metadata, the exact byte length, zero padding, that every block has at
-   least one gauge bit and no bit outside `meta.gauges`, every name, kind, status and
-   flag value, that every length is finite and not negative, and that every link joins
-   two distinct existing blocks. Any mismatch is an error shown in the panel, not a
-   partly drawn map.
-3. The tracks come from the vector tiles `tiles/<build_id>/{z}/{x}/{y}.pbf` (layer
-   `track`, source `maxzoom` 12 so that MapLibre overzooms beyond it,
-   `promoteId: "block"`).
+   checks that the build ID is a single path segment (word characters, dots and hyphens,
+   not starting with a dot), the magic `SNRG`, the version, that the counts match the
+   metadata, the exact byte length, zero padding, that every block has at least one
+   gauge bit and no bit outside `meta.gauges`, every name, kind, status and flag value,
+   that every length is finite and not negative, that every bounding box is one (finite,
+   west not east of east, south not north of north, within ±180° and ±90°), and that
+   every link joins two distinct existing blocks. Any mismatch is an error shown in the
+   panel, not a partly drawn map.
+3. The tracks come from the vector tiles `tiles/<build_id>/{z}/{x}/{y}.pbf` (layers
+   `track` and `boundary`, source `maxzoom` 12 so that MapLibre overzooms beyond it,
+   `promoteId: { track: "block", boundary: "link" }`).
 4. While the page is open, it fetches `latest.json` again every 15 minutes and when
    the tab becomes visible (at most once a minute). When the build ID has changed, the
    panel offers to reload the page; nothing changes until the viewer reloads.
 
 When `latest.json` is missing (404, or the HTML page a dev server returns instead), the
 app loads the development sample from `sample/` instead: `graph.meta.json`,
-`graph.bin` and `tracks.geojson`, drawn as a GeoJSON source with
-`promoteId: "block"` and the same properties as the tiles. The panel says that the
+`graph.bin`, `tracks.geojson` and `boundaries.geojson`, drawn as two GeoJSON sources
+(`promoteId: "block"` and `promoteId: "link"`) with the same properties as the tiles'
+two layers. The panel says that the
 sample is shown. The sample is synthetic
 (the Seikan example plus a few lines around Aomori and Hakodate with approximate
 coordinates), is written by `scripts/make-sample.ts` and is not committed.
@@ -67,8 +69,8 @@ message that cannot be read, the waiting request and every later one fail with t
 error, which the panel shows.
 
 Benchmark (`mise run //apps/web:bench`, not run in CI): a random graph of 200,000
-blocks and 300,000 links (5.4 MB `graph.bin`), bun 1.4.5 on a 4-core 2.1 GHz Xeon
-cloud VM, 2026-12-09: parsing and validation 7 to 9 ms; one computation 44 to 110 ms
+blocks and 300,000 links (9.4 MB `graph.bin`, with the bounding boxes), bun 1.4.5 on
+a cloud VM, 2026-12-10: parsing and validation 11 ms; one computation 49 to 84 ms
 (median per rule set over 7 runs, after warm-up) with 11,000 to 67,000 networks.
 WebAssembly is not needed at this size.
 
@@ -93,7 +95,8 @@ whole source again. The main thread is busy for nearly all of the remaining time
 with software WebGL much of it is drawing (clearing the selection is mostly the
 300 ms opacity transition, drawn frame by frame), so a machine with a GPU is faster.
 Choosing a network in the list takes about 0.4 s longer than clearing before any state
-is set; that includes the `querySourceFeatures` call that finds where to zoom.
+is set; that was measured when the zoom target came from `querySourceFeatures` over
+the loaded tiles, before the per-block bounding boxes.
 
 ## Map
 
@@ -125,26 +128,46 @@ is set; that includes the `querySourceFeatures` call that finds where to zoom.
   grey and translucent.
 - Clicking a track selects its network (the primary one; the panel offers both for a
   dual-gauge block), highlights it and dims the rest, and the panel shows the clicked
-  track. Choosing a network in the list selects and zooms to it without showing a
-  clicked track; one of its blocks holds the selection, so it follows the network
-  when the rules change.
-
-Known limit: the graph carries no geometry, so zooming to a network uses the features
-of the tiles that are loaded. From the initial view of all of Japan the low-zoom tiles
-cover every network that tippecanoe kept at that zoom; a network outside every loaded
-tile is highlighted but not zoomed to.
+  track: name, kind, gauge, electrification (such as 直流 1500 V・架線), train
+  protection where the clicked feature has the tile property `protection` (such as
+  ATC（DS）; it is not in the graph, so it is shown for the clicked way only; below zoom
+  12 tippecanoe can merge a line into a neighbour, which then shows the neighbour's
+  value, as it does for the block), state and
+  flags (such as リニアモーター), and length. Choosing a network in the list selects and
+  zooms to it without showing a clicked track; one of its blocks holds the selection, so
+  it follows the network when the rules change. The zoom target is the union of the
+  network's block bounding boxes from `graph.bin`, up to zoom 15, so a short network
+  that no loaded tile shows is found too.
+- Boundary markers: the symbol layer `boundary` (a ▲ drawn into an image at start-up)
+  shows the points of the tiles' `boundary` layer, or of `sample/boundaries.geojson`,
+  from zoom 9. Every point is in the layer, and feature state `cut` per link makes it
+  visible, so a change of rules sets the state of the links that changed and lays out
+  no tile again. The app finds the cut links on the main thread (one pass over the
+  links, [boundaries](connectivity.md#boundaries)). Clicking a visible marker opens a
+  popup that names the reasons, such as 軌間が違う（1067 mm と 1435 mm）, instead of
+  selecting a track; a change of rules closes it.
 
 ## Interface
 
-The panel (a bottom sheet below 720 px width) has the rules (軌間の扱い and the five
-switches), the selected network (only its title is an `aria-live` region), the network
-list sorted by length (50 at a time; a selected network further down is shown on its own
-below the list instead of growing it), and the build information: OSM timestamp in Japan
-time, build ID, block and link counts and the computation time. Rule choices are kept in
-`localStorage` (`railnet:rules:v1`) and in the URL hash (`#rules=per-01111`: gauge mode,
-then suspended, freight, sidings, tow-only and tram as 0 or 1), so a view can be shared;
-the hash wins over the stored choice, and a `hashchange` (for example the browser's back
-button, or a shared link opened in the same tab) applies the rules it holds.
+The panel (a bottom sheet below 720 px width) has the rules (軌間の扱い, the five
+switches, and under 同じ車両が自分で走れる範囲 the 電化 choice and the
+リニアモーターの線を分ける switch, each with a one-line explanation: the 電化 one says
+that an electric car keeps to one supply and that track whose electrification is unknown
+is split off; then 車両が先へ行けない境目を地図に出す, on by default, which shows the
+boundary markers and is kept in `localStorage` as `railnet:boundaries:v1` but not in the
+hash, since it changes no network), the selected network (only its title is an
+`aria-live` region), the network list sorted by length (50 at a time; a selected network
+further down is shown on its own below the list instead of growing it), and the build
+information: OSM timestamp in Japan time, build ID, block and link counts and the
+computation time. Rule choices are kept in `localStorage` (`railnet:rules:v1`) and in
+the URL hash (`#rules=per-01110-any-0`: gauge mode; suspended, freight, sidings, tram
+and isolated (展示・孤立した線路) as 0 or 1; power mode; splitLinear as 0 or 1), so a
+view can be shared. A hash with four switches, from before the isolated switch, keeps it
+at its default. A hash of the form used before 2026-12-10 (`per-01111`, with the removed
+tow-only switch fourth) still opens: a 0 there becomes splitLinear, which keeps 大江戸線
+apart from 浅草線 as before, and the power mode is `any`; the hash wins over the stored
+choice, and a `hashchange` (for example the browser's back button, or a shared link
+opened in the same tab) applies the rules it holds.
 
 ## Hosting
 
@@ -202,10 +225,10 @@ For local work with real data, the dev and preview servers serve `latest.json`,
 
 - `test/expected-graph.test.ts` reads the pipeline's fixture graph from
   `tests/fixtures/expected-graph/` and checks every rule combination for consistent
-  networks; with a `partitions.json` there (`{"per-01111": [[block, ...], ...], ...}`,
-  the networks of each listed combination) it also compares the networks. The pipeline
-  writes the fixture graph but no `partitions.json` yet, so the comparison is skipped
-  with a message
+  networks; with a `partitions.json` there
+  (`{"per-01110-any-0": [[block, ...], ...], ...}`, the networks of each listed
+  combination) it also compares the networks. The pipeline writes the fixture graph but
+  no `partitions.json` yet, so the comparison is skipped with a message
   ([ADR 0002](adr/0002-client-side-connectivity-rules.md#verification)).
 - No browser tests run in CI; the map was checked by hand in headless Chromium with the
   sample, and with the browser benchmark.

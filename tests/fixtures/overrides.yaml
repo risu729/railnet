@@ -2,9 +2,9 @@
 - way: 152
   status: suspended
   source: https://example.com/fixture/suspended
-- way: 502
-  tow_only: true
-  source: https://example.com/fixture/tow-only
+- name: 大江戸線
+  linear_motor: true
+  source: https://example.com/fixture/linear-motor
 - nodes: [62, 63]
   force_join: true
   source: https://example.com/fixture/join

@@ -49,6 +49,33 @@ def point_line_distance_m(point: tuple[float, float], coords: list[tuple[float, 
     return best
 
 
+def closest_on_segment(
+    point: tuple[float, float], a: tuple[float, float], b: tuple[float, float]
+) -> tuple[float, float, tuple[float, float]]:
+    """Distance in metres from a point to the segment a-b (local projection), the
+    position t in [0, 1] of the closest point along a-b, and that point."""
+    lon0, lat0 = point
+    scale_x = math.cos(math.radians(lat0)) * math.pi / 180 * EARTH_RADIUS_M
+    scale_y = math.pi / 180 * EARTH_RADIUS_M
+    x1, y1 = (a[0] - lon0) * scale_x, (a[1] - lat0) * scale_y
+    x2, y2 = (b[0] - lon0) * scale_x, (b[1] - lat0) * scale_y
+    dx, dy = x2 - x1, y2 - y1
+    length2 = dx * dx + dy * dy
+    t = 0.0 if length2 == 0 else max(0.0, min(1.0, -(x1 * dx + y1 * dy) / length2))
+    closest = (a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t)
+    return math.hypot(x1 + t * dx, y1 + t * dy), t, closest
+
+
+def point_in_ring(point: tuple[float, float], ring: Sequence[tuple[float, float]]) -> bool:
+    """Even-odd test of a (lon, lat) point against a closed ring."""
+    x, y = point
+    inside = False
+    for (x1, y1), (x2, y2) in pairwise(ring):
+        if (y1 > y) != (y2 > y) and x < x1 + (y - y1) * (x2 - x1) / (y2 - y1):
+            inside = not inside
+    return inside
+
+
 def polygon_centroid(
     outers: Sequence[Sequence[tuple[float, float]]], inners: Sequence[Sequence[tuple[float, float]]] = ()
 ) -> tuple[float, float] | None:

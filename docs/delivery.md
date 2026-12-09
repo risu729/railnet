@@ -135,8 +135,9 @@ placeholder and keeps the script tag that scopes the token. The workflow never p
 3. runs `mise run //pipeline:build` and `mise run //pipeline:tiles` under
    `/usr/bin/time -v`, which logs their peak memory (`Maximum resident set size`)
    ([data](data.md#validation));
-4. uploads the `report` artifact (always), and the `networks` and `dist` artifacts when
-   the build passes.
+4. shows the report on the run page and in the log (always, so it can be read without
+   downloading), uploads the `report` artifact (always), and the `networks` and `dist`
+   artifacts when the build passes.
 
 A manual dispatch with `accept_changes` checked passes `--accept-changes` to the
 build: large network changes against the baseline are reported but do not fail the

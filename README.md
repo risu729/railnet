@@ -1,35 +1,61 @@
 # railnet
 
-A web map of Japan's railway tracks, coloured by network: each network is a set of
-tracks that are physically connected. What counts as a connection (one gauge or
-dual-gauge track, suspended sections, freight lines, sidings, tram lines) is chosen by
-the viewer with rule switches, and the networks are computed in the browser.
+日本の線路を、物理的に繋がっている「網」ごとに色分けして見る地図。
 
-The track data comes from [OpenStreetMap](https://www.openstreetmap.org/copyright),
-corrected by a reviewed overrides file in which every entry cites its source.
+**公開先（予定）：[railnet.takuk.me](https://railnet.takuk.me)**
 
-## Status
+まだデプロイしていない。デプロイの仕組みは [PR #9](https://github.com/risu729/railnet/pull/9) で用意していて、Cloudflare の資格情報と main での最初のデータのビルドが揃うと公開できる。
 
-Under construction. The repository holds the development tooling, the approved design
-(owner approval 2026-12-09 13:44 UTC (22:44 JST)), the data pipeline (`pipeline/`)
-and the web app ([web](docs/web.md)), both tested on synthetic fixtures only. The
-deployment to `railnet.takuk.me` is wired ([delivery](docs/delivery.md#deployment)) but
-has not run: it waits for the Cloudflare credentials and a first data build. Nothing is
-deployed.
+## できること
 
-## Documentation
+- 線路が繋がっている範囲を、網ごとの色で日本全体の地図に描く。
+- 何を「繋がっている」とみなすかを画面で選べる。軌間（軌間ごと・三線軌条で重なる網を繋ぐ・軌間を問わない）、電化（問わない・直流／交流／非電化・電圧と集電方式まで）、リニアモーターの線、休止区間・貨物専用線・側線や車両基地・路面電車・展示や孤立した線路を含めるか。網の計算はブラウザの中で行う。
+- 同じ車両がその先へ行けない境目に ▲ を出し、押すと理由（軌間・電化・リニアモーター）が分かる。
+- 線路を押すと、その網の総延長・軌間と、線路の種別・電化・保安装置が分かる。
+- 選んだルールは URL に入るので、同じルールで開けるリンクを渡せる。
 
-- [Documentation index](docs/README.md)
-- [Connectivity model and graph format](docs/connectivity.md)
-- [Data sources and licences](docs/data.md)
-- [Development](docs/development.md)
-- [Web app](docs/web.md)
-- [Delivery](docs/delivery.md)
-- [Agent instructions](AGENTS.md)
+## しくみ
 
-## Licence
+```mermaid
+flowchart LR
+  osm[OpenStreetMap<br>日本の抽出] --> pipeline[パイプライン<br>pipeline/]
+  overrides[data/overrides.yaml<br>出典つきの補正] --> pipeline
+  pipeline --> tiles[ベクトルタイル]
+  pipeline --> grf[接続のグラフ<br>graph.bin]
+  tiles --> worker[Cloudflare Workers<br>静的アセット（予定）]
+  grf --> worker
+  worker --> web[ブラウザ<br>ルールに従って網を計算]
+```
 
-The code is under the [MIT License](LICENSE). The generated tiles and connectivity
-graph are derived from OpenStreetMap and are published under the
-[Open Database License (ODbL)](https://opendatacommons.org/licenses/odbl/), together
-with `data/overrides.yaml`. Map data © OpenStreetMap contributors.
+- 線路の形は [OpenStreetMap](https://www.openstreetmap.org/copyright) から取り、`data/overrides.yaml` の補正（どれも出典つき）を混ぜる。
+- `pipeline/`（Python・pyosmium・tippecanoe）が線路のタイルと接続のグラフを作る。データのビルドは GitHub Actions で毎週動く。
+- `apps/web/`（Vite・React・TypeScript・MapLibre）がグラフを読み、選んだルールで網を Web Worker で計算して地図を塗る。
+
+## 開発
+
+mise で道具を揃える。詳しくは [docs/development.md](docs/development.md)。
+
+```sh
+mise trust
+mise install --locked
+mise run //apps/web:dev   # 開発用のサンプルデータで Web アプリを起動
+mise run check            # CI と同じチェック
+```
+
+## 文書
+
+- [文書の一覧](docs/README.md)
+- [繋がりの決め方とグラフの形式](docs/connectivity.md)
+- [データの出典とライセンス](docs/data.md)
+- [開発](docs/development.md)
+- [Web アプリ](docs/web.md)
+- [CI・デプロイ・マージ](docs/delivery.md)
+- [エージェント向けの決まり](AGENTS.md)
+
+## 不具合・データの誤り
+
+[issue](https://github.com/risu729/railnet/issues/new/choose) から、不具合・線路のデータの誤り・要望のテンプレートを選んで書く。データの誤りは、OSM の way ID か場所と、根拠になる出典の URL を添える。
+
+## ライセンス
+
+コードは [MIT License](LICENSE)。生成したタイルと接続のグラフは OpenStreetMap から作ったもので、`data/overrides.yaml` と一緒に [Open Database License（ODbL）](https://opendatacommons.org/licenses/odbl/) で公開する。地図データ © OpenStreetMap contributors。

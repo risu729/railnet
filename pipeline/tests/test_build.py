@@ -1,11 +1,12 @@
 import json
 import re
 import shutil
+from pathlib import Path
 
 import pytest
 from conftest import EXPECTED, MINI, OVERRIDES, block_of_way, rail, write_osm
 
-from railnet_pipeline.build import BUILD_FILE, NETWORKS_FILE, SEGMENTS_FILE, BuildPaths, run_build
+from railnet_pipeline.build import BOUNDARIES_FILE, BUILD_FILE, NETWORKS_FILE, SEGMENTS_FILE, BuildPaths, run_build
 from railnet_pipeline.cli import main
 from railnet_pipeline.graphbin import read_graph_dir
 from railnet_pipeline.report import DiffLimits
@@ -38,14 +39,16 @@ def test_build_outputs(built):
     assert meta["kinds"] == ["rail", "narrow_gauge", "subway", "light_rail", "tram", "monorail"]
     records = (paths.work / SEGMENTS_FILE).read_bytes().split(b"\x1e")[1:]
     features = [json.loads(r) for r in records]
-    # One feature per block and way name, with the segments merged.
+    # One feature per block, way name and train protection, with the segments merged.
     assert len(features) < report["counts"]["segments"]
     assert {f["properties"]["block"] for f in features} == set(range(graph.nblocks))
-    keys = [(f["properties"]["block"], f["properties"].get("name")) for f in features]
+    keys = [
+        (f["properties"]["block"], f["properties"].get("name"), f["properties"].get("protection")) for f in features
+    ]
     assert len(keys) == len(set(keys))
     for feature in features:
         props = feature["properties"]
-        assert set(props) <= {"block", "kind", "status", "flags", "multi_gauge", "name"}
+        assert set(props) <= {"block", "kind", "status", "flags", "multi_gauge", "name", "protection"}
         assert props["multi_gauge"] == (1 if len(graph.gauge_keys(props["block"])) > 1 else 0)
     assert sum(f["properties"]["multi_gauge"] for f in features) == 1  # the tunnel, way 110
     assert (paths.work / "report.md").read_text(encoding="utf-8").startswith("# Data build report")
@@ -74,6 +77,19 @@ def test_tiles_budget_and_latest(built):
     assert result["files"] == measure(paths.dist).files <= MAX_FILES
     pbf = next(tiles.rglob("*.pbf")).read_bytes()
     assert pbf[:2] != b"\x1f\x8b", "tiles must not be gzip-compressed"
+    layers = json.loads(json.loads((tiles / "metadata.json").read_text(encoding="utf-8"))["json"])["vector_layers"]
+    assert {layer["id"]: layer["fields"] for layer in layers} == {
+        "track": {
+            "block": "Number",
+            "flags": "Number",
+            "kind": "String",
+            "multi_gauge": "Number",
+            "name": "String",
+            "protection": "String",
+            "status": "Number",
+        },
+        "boundary": {"link": "Number"},
+    }
 
 
 def test_merged_lines(mini):
@@ -89,8 +105,11 @@ def test_merged_lines(mini):
 
 
 def test_tippecanoe_command():
-    command = tippecanoe_command(MINI, MINI)
-    assert "--no-tile-compression" in command and "--maximum-zoom=12" in command and "--layer=track" in command
+    work = Path("work")
+    command = tippecanoe_command(work, work)
+    assert "--no-tile-compression" in command and "--maximum-zoom=12" in command
+    assert "--named-layer=track:work/segments.geojsonseq" in command
+    assert "--named-layer=boundary:work/boundaries.geojsonseq" in command and "--drop-rate=1" in command
     assert "--maximum-tile-bytes=2097152" in command and "--coalesce-densest-as-needed" in command
     assert "--quiet" not in command and "--drop-densest-as-needed" not in command
 
@@ -122,6 +141,7 @@ def test_tiles_fail_when_zoom_12_loses_features(tmp_path):
                 "properties": {**properties, "name": f"line {i:03d} " + "x" * 40},
             }
             stream.write("\x1e" + json.dumps(feature) + "\n")
+    (paths.work / BOUNDARIES_FILE).write_text("", encoding="utf-8")
     info = {"build_id": "test", "osm_timestamp": "2026-12-08T12:00:00Z", "ok": True}
     (paths.work / BUILD_FILE).write_text(json.dumps(info), encoding="utf-8")
     with pytest.raises(TileError, match="zoom 12 tiles"):
@@ -146,14 +166,14 @@ def test_previous_build_diff(built, tmp_path):
     same = run_build(MINI, BuildPaths(tmp_path / "a", tmp_path / "wa"), OVERRIDES, [EXPECTED], previous=previous)
     assert same["previous"]["changes"] == [] and same["ok"]
     assert same["previous"]["previous_build_id"] == report["build_id"]
-    # Without the overrides the force-joined U線/V線 network splits, and the tow-only
-    # connector no longer exists as a separate flag.
+    # Without the overrides the force-joined U線/V線 network splits, and 大江戸線 is no
+    # longer linear-motor track.
     changed = run_build(MINI, BuildPaths(tmp_path / "b", tmp_path / "wb"), None, [], previous=previous)
     assert changed["previous"]["failed"] is False  # all fixture networks are below 20 km
     strict = DiffLimits(0.1, 0.5)
     failed = run_build(MINI, BuildPaths(tmp_path / "c", tmp_path / "wc"), None, [], previous=previous, limits=strict)
     assert failed["previous"]["failed"] and not failed["ok"]
-    assert "-> V線" in (tmp_path / "wc" / "report.md").read_text(encoding="utf-8")
+    assert "FAIL U線 3.374 km -> U線 1.689 km" in (tmp_path / "wc" / "report.md").read_text(encoding="utf-8")
     accepted = run_build(
         MINI,
         BuildPaths(tmp_path / "d", tmp_path / "wd"),
@@ -190,6 +210,9 @@ def test_odd_gauges_and_unused_overrides_in_a_full_build(tmp_path):
     overrides.write_text("- way: 99\n  gauge: '1067'\n  source: https://example.com/x\n", encoding="utf-8")
     failing = run_build(source, BuildPaths(tmp_path / "dist2", tmp_path / "work2"), overrides, [])
     assert not failing["ok"] and failing["override_problems"] == ["way 99: not in the extract"]
+    overrides.write_text("- name: 無い線\n  linear_motor: true\n  source: https://example.com/x\n", encoding="utf-8")
+    failing = run_build(source, BuildPaths(tmp_path / "dist3", tmp_path / "work3"), overrides, [])
+    assert failing["override_problems"] == ["name 無い線: no included way or its route relation has this name"]
 
 
 def test_cli(tmp_path, capsys):
@@ -210,3 +233,15 @@ def test_cli(tmp_path, capsys):
     assert main(["build", str(MINI), "--overrides", str(OVERRIDES), "--expected", str(EXPECTED), *strict, *args]) == 0
     no_overrides = ["build", str(MINI), "--no-overrides", "--expected", str(EXPECTED), *strict, *args]
     assert main([*no_overrides, "--accept-changes"]) == 1  # expected connectivity still fails
+
+
+def test_train_protection_feature(mini):
+    """Way 102 has railway:atc=DS and railway:ats=no: its feature says atc:DS only."""
+    from railnet_pipeline.build import segment_features
+
+    block = block_of_way(mini, 102)
+    protections = {
+        f["properties"].get("protection") for f in segment_features(mini) if f["properties"]["block"] == block
+    }
+    assert "atc:DS" in protections
+    assert not any("ats" in (p or "") for p in protections)

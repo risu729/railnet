@@ -7,8 +7,8 @@ import { parseGraph, parseLatest, parseMeta, type Graph, type Latest } from "./f
 export type TrackSource =
   /** Vector tiles from the pipeline: `tiles/<build_id>/{z}/{x}/{y}.pbf`. */
   | { kind: "tiles"; tilesUrl: string }
-  /** The development sample as one GeoJSON file. */
-  | { kind: "sample"; geojsonUrl: string };
+  /** The development sample as GeoJSON files: the tracks and the boundary points. */
+  | { kind: "sample"; geojsonUrl: string; boundariesUrl: string };
 
 export interface LoadedBuild {
   latest: Latest;
@@ -68,7 +68,11 @@ export async function loadBuild(): Promise<LoadedBuild> {
     latest: { build_id: graph.meta.build_id, osm_timestamp: graph.meta.osm_timestamp },
     graph,
     bin,
-    source: { kind: "sample", geojsonUrl: resolve("sample/tracks.geojson") },
+    source: {
+      kind: "sample",
+      geojsonUrl: resolve("sample/tracks.geojson"),
+      boundariesUrl: resolve("sample/boundaries.geojson"),
+    },
   };
 }
 

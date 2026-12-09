@@ -1,4 +1,4 @@
-// Rule choices persist in localStorage, and the URL hash (`#rules=per-01111`) makes a
+// Rule choices persist in localStorage, and the URL hash (`#rules=per-01110-any-0`) makes a
 // view shareable. A hash wins over the stored choice.
 
 import { decodeRulesHash, encodeRulesHash, normalizeRules, type Rules } from "../networks/rules.ts";
@@ -30,4 +30,23 @@ export function storeRules(rules: Rules): void {
   const params = new URLSearchParams(location.hash.slice(1));
   params.set(HASH_KEY, encodeRulesHash(rules));
   history.replaceState(null, "", `#${params.toString()}`);
+}
+
+const BOUNDARIES_KEY = "railnet:boundaries:v1";
+
+/** Whether the boundary markers are shown: a display choice, not a rule, so not in the hash. */
+export function initialShowBoundaries(): boolean {
+  try {
+    return localStorage.getItem(BOUNDARIES_KEY) !== "0";
+  } catch {
+    return true;
+  }
+}
+
+export function storeShowBoundaries(show: boolean): void {
+  try {
+    localStorage.setItem(BOUNDARIES_KEY, show ? "1" : "0");
+  } catch {
+    // Storage can be unavailable; the choice then lasts until the page is closed.
+  }
 }

@@ -45,14 +45,39 @@ ends of a closed way) share. At a shared node all segment ends connect, except:
   `force_split`.
 - `force_join` overrides make two node IDs one node.
 
+### Automatic joins
+
+OSM often draws a siding or depot track that stops a few metres short of the line it
+leaves, or a roundhouse whose tracks end on a turntable that is not track itself. After
+the overrides, the pipeline adds these joins, and lists each in the build report:
+
+- Turntables and traversers: the dangling ends of included ways that lie inside a
+  `railway=turntable` or `railway=traverser` outline, or within 2 m of it, become one
+  node. A vehicle on the turntable can reach every track that ends on it.
+- Dangling ends: a way end that no other included way shares is joined to the closest
+  other track within 2 m (`SNAP_M`). The two ways must be on the same level (equal
+  `layer`, and both or neither with `bridge` or with `tunnel`), and their `gauge` tags,
+  when both have one, must share a gauge; monorail and rubber-tyred track only join
+  their own kind. Track centres come this close only where one track merges into the
+  other: parallel tracks are about 3 m apart or more even on tramways. An end that
+  lands within 0.5 m of a node of the other way joins that node; elsewhere a new node
+  (a negative ID, never an OSM node) is added to the other way at that point.
+- Neither rule touches a way end that is a `railway=railway_crossing` or `force_split`
+  node, and an end within 5 m of such a node is never snapped: there the crossing and
+  override rules alone decide what connects.
+
+Rail ends that stay unjoined within 5 m of another track are still listed in the build
+report.
+
 Each segment has these attributes:
 
 | Attribute | Values |
 | --- | --- |
 | gauges | Set of gauge keys, stored as a bitmask over `meta.gauges` |
+| powers | Set of electrification keys, stored as a bitmask over `meta.powers` |
 | kind | `rail`, `narrow_gauge`, `subway`, `light_rail`, `tram`, `monorail` |
 | status | `0` active, `1` suspended |
-| flags | Bitmask: `1` freight_only, `2` siding, `4` tow_only |
+| flags | Bitmask: `1` freight_only, `2` siding, `4` linear_motor, `8` isolated |
 
 ### Gauge keys
 
@@ -91,14 +116,84 @@ rail never takes a pseudo-gauge from a monorail or a rubber-tyred line.
 - `2` siding: `service=siding`, `yard`, `spur` or `crossover`, or `usage=industrial` on
   a private siding. A `usage=industrial` way is a private siding (専用線), so it gets
   both siding and freight_only.
-- `4` tow_only: set from `data/overrides.yaml` only, for connections that only towed
-  movements use (for example the Toei Oedo Line's Shiodome connector).
+- `4` linear_motor: track for cars driven by linear motors
+  ([below](#electrification-and-drive)).
+- `8` isolated: track that is not part of a working line ([below](#isolated-track)).
+
+### Electrification and drive
+
+The design and its alternatives are in
+[ADR 0004](adr/0004-vehicle-compatibility.md).
+
+Electrification keys are read from `electrified`, `voltage` and `frequency`:
+
+- `dc:<volts>:<supply>` for `frequency=0`, for example `dc:1500:contact_line` or
+  `dc:600:rail`; `ac:<volts>:<hertz>:<supply>` otherwise, for example
+  `ac:20000:50:contact_line`. The supply is the `electrified` value: `contact_line`,
+  `rail`, `4th_rail` or `ground-level_power_supply`.
+- A `voltage` without `frequency` is direct current up to 3000 V; above that the
+  electrification is unreadable.
+- `;`-separated items of the three tags pair up one by one (a tag with one item
+  applies to all), giving one key each; lists of different lengths are unreadable.
+- `electrified=no` is `none`. A way without `electrified`, or with tags that cannot be
+  read (`electrified=yes`, no `voltage`, a value that is not a number), takes its keys
+  from its connected neighbours the way a missing gauge does; neighbours with `unknown`
+  are ignored. What stays undecided is `unknown`, and the build report lists the ways
+  and the unreadable tags.
+- `meta.powers` lists the keys with direct current first by voltage, then alternating
+  current by voltage and frequency, then `none` and `unknown`. At most 32 fit the
+  bitmask: beyond that the keys with the least track length become `unknown`.
+
+A way is linear-motor track (flag linear_motor) when it has `propulsion=linear_motor`,
+when its `name`, or the name of a route relation it is in, is listed in a `name` entry
+of `data/overrides.yaml`, or when a way
+override sets `linear_motor: true`. A way that is none of these and is a member of a
+passenger route relation is not. The rest (depots, sidings, connectors in no passenger
+route) form connected runs that are linear-motor track when every known neighbour is,
+and are not otherwise.
+
+### Isolated track
+
+Flag `8` isolated. OSM draws museum and display track, amusement rides and the rails
+left of closed lines as ordinary `railway=rail`, with nothing on the track that tells
+them apart, and a wrong `gauge` tag or a station track left active in a suspended
+section leaves a short piece of track that the default rules cannot join to anything.
+The pipeline therefore looks at pieces that the default rules join: it joins included
+segments at every join where both have the same gauges and the same status, whatever
+their electrification or flags. An active piece is part of a working line when
+
+1. for a route relation that it carries (`route=railway`, `train`, `subway`,
+   `light_rail`, `tram` or `monorail`, with a name; relations are told apart by their
+   OSM ID, not their name), it shares a gauge with the longest active piece of that
+   relation and reaches it over active track of any gauge; or
+2. it has a way with `usage=main` or `branch` that is not a yard, siding or other
+   `service` track, and carries no route relation for which rule 1 fails; or
+3. it joins no other track at all, has a way with `usage=industrial`, `freight` or
+   `military`, and carries no route relation for which rule 1 fails: a private railway
+   of its own, such as a steelworks' network, is a network.
+
+A suspended piece is part of a working line when it joins one, sharing a gauge, so the
+休止区間 switch still shows the suspended section of a line. Every other piece is
+flagged isolated. That covers the rails of a line left elsewhere (short pieces mapped as
+active in the middle of the suspended 肥薩線), a stub tagged with another gauge than its
+line or a private siding with another gauge than the line it leaves, an unnamed siding
+with two gauges at a dual-gauge station, active track reached only through a suspended
+section, and track that reaches no line and is not a private railway, such as the rails
+of a traverser in a depot, a depot track inside a building and an amusement ride.
+
+Known limits: a way tagged with another gauge in the middle of a line is isolated on
+its own, which leaves a gap; a line that is suspended throughout but keeps a short
+piece mapped as active keeps that piece (it is the relation's longest active piece); and
+a line of its own that has one way in another line's relation is isolated when it does
+not reach that line. The build report lists the isolated pieces with their length, and
+every network under 1 km under the default rules with its gauges, kinds and ways, so a
+real line that loses its route relation shows up there.
 
 ## Blocks and links
 
 A block is a maximal set of segments that are connected at real joins and have an
-identical attribute tuple (gauges, kind, status, flags). Under every rule a block is
-either wholly enabled or wholly disabled, and it is internally connected.
+identical attribute tuple (gauges, powers, kind, status, flags). Under every rule a
+block is either wholly enabled or wholly disabled, and it is internally connected.
 
 A link is an unordered pair of distinct blocks that touch at a real join node.
 Links are stored once, as (lower index, higher index), sorted.
@@ -124,14 +219,24 @@ The viewer controls these rules; the defaults are in parentheses.
 | `includeSuspended` | `false` |
 | `includeFreight` | `true` |
 | `includeSidings` | `true` |
-| `includeTowOnly` | `true` |
 | `includeTram` | `true` |
+| `includeIsolated` | `false` |
+| `powerMode` | `any` (default), `current` or `system` |
+| `splitLinear` | `false` |
 
 A block is enabled when it passes every `include*` switch: status suspended needs
 `includeSuspended`, flag freight_only needs `includeFreight`, flag siding needs
-`includeSidings`, flag tow_only needs `includeTowOnly`, and kind `tram` needs
-`includeTram`. Links between enabled blocks are then joined in a Web Worker with
-union-find:
+`includeSidings`, kind `tram` needs `includeTram`, and flag isolated needs
+`includeIsolated`.
+
+A link between two enabled blocks is passable when the same car can run on:
+
+- `powerMode`: `any` ignores electrification; `current` needs a common current
+  (`dc`, `ac`, `none` or `unknown`, the first part of a key); `system` needs a common
+  key. A block with two keys joins blocks with either, so it can bridge two systems.
+- `splitLinear`: both blocks have flag linear_motor, or neither has.
+
+Passable links are then joined in a Web Worker with union-find:
 
 - `per`: the nodes are (block, gauge key) pairs. A link joins (A, g) with (B, g) for
   each g in gauges(A) ∩ gauges(B). A dual-gauge block yields two nodes that are not
@@ -140,9 +245,25 @@ union-find:
   empty, so dual-gauge blocks bridge networks.
 - `any`: the nodes are blocks, and every link joins.
 
-The result gives each block a primary network ID, and a secondary one for dual-gauge
-blocks in `per` mode. Each network has its total length and a representative name, the
-name of its longest named line.
+The same filters apply in every gauge mode. The result gives each block a primary
+network ID, and a secondary one for dual-gauge blocks in `per` mode. Each network has
+its total length and a representative name, the name of its longest named line.
+
+### Boundaries
+
+A boundary is a link between two enabled blocks that the rules cut although the track
+is joined, because the gauge, the electrification or the drive changes there. The
+reasons, any of which can hold at one link:
+
+- gauge: in `per` mode the two blocks have different gauge keys (the cars of some gauge
+  stop there); in `dual` mode they have none in common; never in `any` mode;
+- electrification: the `powerMode` filter above fails;
+- drive: the `splitLinear` filter above fails.
+
+A link that a rule cuts only because a block is disabled is not a boundary. The
+pipeline places a point at every joint of a link whose blocks differ in gauge keys,
+electrification keys or flag linear_motor (the tiles' `boundary` layer); the web app
+shows the points of the links that the current rules cut, with the reasons.
 
 ### Seikan example
 
@@ -161,10 +282,11 @@ blocks, 1067 mm conventional blocks on Honshu and Hokkaido, and one dual-gauge b
 
 ## Published files
 
-`<build_id>` identifies one pipeline build: the OSM timestamp and the first 8 hex
-digits of a SHA-256 over `graph.bin`, `graph.meta.json` without its `build_id` and the
-segment GeoJSON, for example `20261208T120000Z-cb7dd6e9`. Rebuilding the same input
-with the same code gives the same ID. All paths are under the deployed `dist/`.
+`<build_id>` identifies one pipeline build: the OSM timestamp and the first 8 hex digits
+of a SHA-256 over `graph.bin`, `graph.meta.json` without its `build_id`, the segment
+GeoJSON and the boundary GeoJSON, for example `20261208T120000Z-cb7dd6e9`. Rebuilding
+the same input with the same code gives the same ID. All paths are under the deployed
+`dist/`.
 
 ### `latest.json`
 
@@ -178,10 +300,11 @@ The web app reads it first to find the current build.
 
 ```json
 {
-  "version": 1,
+  "version": 3,
   "build_id": "...",
   "osm_timestamp": "2026-12-09T00:00:00Z",
   "gauges": ["1067", "..."],
+  "powers": ["dc:1500:contact_line", "..."],
   "kinds": ["rail", "..."],
   "names": ["東北本線", "..."],
   "nblocks": 0,
@@ -198,12 +321,14 @@ Little-endian. Arrays follow each other without gaps, in this order:
 | Field | Type | Count | Meaning |
 | --- | --- | --- | --- |
 | magic | 4 bytes | 1 | ASCII `SNRG` |
-| version | u32 | 1 | `1` |
+| version | u32 | 1 | `3` |
 | nblocks | u32 | 1 | Number of blocks |
 | nlinks | u32 | 1 | Number of links |
 | gauges | u32 | nblocks | Bit i set = `meta.gauges[i]` |
+| powers | u32 | nblocks | Bit i set = `meta.powers[i]` |
 | name | u32 | nblocks | Index into `meta.names`; `0xFFFFFFFF` = no name |
 | length_m | f32 | nblocks | Block length in metres |
+| bbox | f32 | nblocks × 4 | West, south, east and north of the block's track in degrees, so the app can zoom to a network that no loaded tile shows |
 | kind | u8 | nblocks | Index into `meta.kinds` |
 | status | u8 | nblocks | `0` active, `1` suspended |
 | flags | u8 | nblocks | Flag bitmask |
@@ -223,7 +348,8 @@ no longer produces these exact bytes (regenerate them with
 ### `tiles/<build_id>/{z}/{x}/{y}.pbf`
 
 Mapbox Vector Tiles from tippecanoe, uncompressed, up to zoom 12. The vector layer
-`track` has one feature per block and way name: the block's segments with that name,
+`track` has one feature per block, way name and train protection: the block's segments
+with that name and protection,
 joined end to end where exactly two of them meet (a `LineString`, or a
 `MultiLineString` when they do not form one line). Tiles split features at their
 edges. Each feature has these properties:
@@ -236,9 +362,17 @@ edges. Each feature has these properties:
 | `flags` | integer | As in `graph.bin` |
 | `multi_gauge` | integer | `1` when the block has more than one gauge key, else `0`; the dual-gauge overlay layer filters on it |
 | `name` | string | The way's name as described under [names](#names); absent when the way has none |
+| `protection` | string | Train protection from the way's `railway:atc`, `railway:ats` and `railway:atacs`, for display only: `;`-separated items, `atc` for `yes`, `atc:DS` for a named system, none for `no`; absent when the way has none |
 
-The web app colours features by network through feature state. The directory also
-holds tippecanoe's `metadata.json`.
+The vector layer `boundary` has one `Point` per [boundary](#boundaries) candidate: a
+node where two blocks that differ in gauge keys, electrification keys or flag
+linear_motor meet, one point per link and node. Its one property is `link`, the
+index of the link in `graph.bin` (the MapLibre `promoteId` of this layer). tippecanoe
+runs with `--drop-rate=1`, so no point is dropped at lower zooms (dropping applies to
+points only; the `track` lines are not affected).
+
+The web app colours features by network, and shows boundaries, through feature state.
+The directory also holds tippecanoe's `metadata.json`.
 
 tippecanoe runs with `--maximum-tile-bytes=2097152` (2 MiB, uncompressed; Workers
 compresses tiles in transit) and `--coalesce-densest-as-needed`: below zoom 12, a tile

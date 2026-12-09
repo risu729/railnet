@@ -3,7 +3,7 @@
 import pytest
 from conftest import block_of_way
 
-from railnet_pipeline.model import FLAG_FREIGHT_ONLY, FLAG_SIDING, FLAG_TOW_ONLY, STATUS_SUSPENDED
+from railnet_pipeline.model import FLAG_FREIGHT_ONLY, FLAG_LINEAR_MOTOR, FLAG_SIDING, STATUS_SUSPENDED
 from railnet_pipeline.rules import Rules, compute_networks
 
 SEIKAN_WAYS = (101, 120, 102, 110, 103, 130)
@@ -114,13 +114,59 @@ def test_force_join(mini):
     assert block_of_way(mini, 601) == block_of_way(mini, 602)
 
 
-def test_tow_only(mini):
-    connector = block_of_way(mini, 502)
-    assert mini.graph.block_flags[connector] == FLAG_TOW_ONLY
-    left, right = block_of_way(mini, 501), block_of_way(mini, 503)
-    assert compute_networks(mini.graph).primary[left] == compute_networks(mini.graph).primary[right]
-    without = compute_networks(mini.graph, Rules(includeTowOnly=False))
-    assert without.primary[left] != without.primary[right]
+def test_linear_motor(mini):
+    graph = mini.graph
+    linear, depot = block_of_way(mini, 501), block_of_way(mini, 504)
+    connector, conventional = block_of_way(mini, 502), block_of_way(mini, 503)
+    crossover = block_of_way(mini, 505)
+    # 501 by the name override, its depot track 504 inferred, the crossover 505 by the
+    # name of its route relation; the connector touches both kinds of track, so it
+    # stays conventional.
+    assert graph.block_flags[linear] & FLAG_LINEAR_MOTOR
+    assert graph.block_flags[crossover] == FLAG_SIDING | FLAG_LINEAR_MOTOR
+    assert graph.block_flags[depot] == FLAG_SIDING | FLAG_LINEAR_MOTOR
+    assert not graph.block_flags[connector] & FLAG_LINEAR_MOTOR
+    assert not graph.block_flags[conventional] & FLAG_LINEAR_MOTOR
+    default = compute_networks(graph)
+    assert default.primary[linear] == default.primary[conventional]
+    split = compute_networks(graph, Rules(splitLinear=True))
+    assert split.primary[linear] == split.primary[depot] == split.primary[crossover]
+    assert split.primary[connector] == split.primary[conventional] != split.primary[linear]
+
+
+def power_of(build, way: int) -> list[str]:
+    return build.graph.power_keys(block_of_way(build, way))
+
+
+def test_electrification(mini):
+    assert power_of(mini, 801) == ["dc:1500:contact_line"]
+    assert power_of(mini, 802) == ["ac:20000:50:contact_line"]
+    assert power_of(mini, 803) == ["none"]
+    assert power_of(mini, 804) == ["dc:600:rail"]
+    # electrified=yes is unreadable; its only neighbours are 802 (AC) and 803 (none).
+    assert power_of(mini, 805) == ["unknown"]
+    # The connector has no tags; both neighbours are 1500 V DC.
+    assert power_of(mini, 502) == ["dc:1500:contact_line"]
+    sources = {s.way: s.power_source for s in mini.segments}
+    assert (sources[801], sources[502], sources[805]) == ("tag", "inferred", "unknown")
+    assert [(o.way, o.value) for o in mini.odd_powers] == [(805, "electrified=yes")]
+
+
+@pytest.mark.parametrize(
+    ("mode", "groups"),
+    [
+        ("any", [{801, 802, 803, 804}]),
+        ("current", [{801, 804}, {802}, {803}]),
+        ("system", [{801}, {802}, {803}, {804}]),
+    ],
+)
+def test_power_modes(mini, mode, groups):
+    result = compute_networks(mini.graph, Rules(powerMode=mode))
+    nets = {way: result.primary[block_of_way(mini, way)] for way in (801, 802, 803, 804)}
+    found = {}
+    for way, net in nets.items():
+        found.setdefault(net, set()).add(way)
+    assert sorted(found.values(), key=min) == groups
 
 
 def test_near_miss_reported(mini):
@@ -150,8 +196,33 @@ def test_blocks_are_maximal_and_links_distinct(mini):
     for a, b in graph.links:
         same = (
             graph.block_gauges[a] == graph.block_gauges[b]
+            and graph.block_power[a] == graph.block_power[b]
             and graph.block_kind[a] == graph.block_kind[b]
             and graph.block_status[a] == graph.block_status[b]
             and graph.block_flags[a] == graph.block_flags[b]
         )
         assert not same, f"linked blocks {a} and {b} have one attribute tuple"
+
+
+def boundaries_between(build, a: int, b: int) -> list[tuple[float, float]]:
+    link = build.graph.links.index(tuple(sorted((block_of_way(build, a), block_of_way(build, b)))))
+    return [(p.lon, p.lat) for p in build.boundaries if p.link == link]
+
+
+def test_boundaries(mini):
+    # Linear-motor track meets the conventional connector at node 52; 1500 V DC meets
+    # 20 kV AC at node 82.
+    assert boundaries_between(mini, 501, 502) == [(139.92, 40.70)]
+    assert boundaries_between(mini, 801, 802) == [(139.92, 40.65)]
+    # Blocks that differ only in kind, status or flags other than the drive are not a
+    # boundary: 501 and its depot track 504 are both linear-motor 1500 V DC.
+    assert boundaries_between(mini, 501, 504) == []
+    # Exactly the links whose blocks differ in gauge, electrification or drive have a
+    # point: a link the rules can cut is never without one.
+    graph = mini.graph
+
+    def vehicle(block: int) -> tuple[int, int, int]:
+        return graph.block_gauges[block], graph.block_power[block], graph.block_flags[block] & FLAG_LINEAR_MOTOR
+
+    differ = {i for i, (a, b) in enumerate(graph.links) if vehicle(a) != vehicle(b)}
+    assert {p.link for p in mini.boundaries} == differ

@@ -4,7 +4,7 @@ import pytest
 from conftest import block_of_way, build_osm, rail
 
 from railnet_pipeline.graph import NEAR_MISS_M
-from railnet_pipeline.model import FLAG_FREIGHT_ONLY, MAX_GAUGES
+from railnet_pipeline.model import FLAG_FREIGHT_ONLY, FLAG_LINEAR_MOTOR, MAX_GAUGES, MAX_POWERS
 
 LAT = 40.0
 C = 100  # the node where the lines meet or cross
@@ -167,6 +167,54 @@ def test_more_gauge_keys_than_the_bitmask_holds(tmp_path):
     assert len(folded) == 10
     assert {o.value for o in folded} == {str(600 + i) for i in range(30, 40)}
     assert build.graph.gauge_keys(block_of_way(build, 1039)) == ["unknown"]
+
+
+def test_more_power_keys_than_the_bitmask_holds(tmp_path):
+    nodes, ways = {}, {}
+    for i in range(40):
+        nodes[2 * i + 1] = (140.0, LAT + i * 0.001)
+        nodes[2 * i + 2] = (140.01 + i * 0.0001, LAT + i * 0.001)
+        ways[1000 + i] = ([2 * i + 1, 2 * i + 2], rail(electrified="contact_line", voltage=str(100 + 10 * i)))
+    nodes[100], nodes[101] = (141.0, LAT), (141.01, LAT)
+    ways[2000] = ([100, 101], rail(electrified="no"))
+    build = build_osm(tmp_path / "a.osm.pbf", nodes, ways)
+    assert len(build.graph.powers) == MAX_POWERS
+    assert build.graph.powers[-2:] == ["none", "unknown"]
+    folded = [o for o in build.odd_powers if o.reason == "folded"]
+    # 40 systems and "none", 30 bits for the systems: the ten shortest are folded.
+    assert {o.value for o in folded} == {f"dc:{100 + 10 * i}:contact_line" for i in range(10)}
+    assert build.graph.power_keys(block_of_way(build, 1000)) == ["unknown"]
+    assert build.graph.power_keys(block_of_way(build, 1039)) == ["dc:490:contact_line"]
+
+
+def test_linear_motor_overrides(tmp_path):
+    nodes = {i: (140.0 + i * 0.01, LAT) for i in range(1, 6)}
+    named = rail("1435", name="リニア線")
+    ways = {11: ([1, 2], named), 12: ([2, 3], named), 13: ([3, 4], rail("1435")), 14: ([4, 5], rail("1435"))}
+    source = "https://example.com/x"
+    entries = [{"name": "リニア線", "linear_motor": True, "source": source}]
+    # A way that has the name but is not part of the line can be cleared.
+    build = build_osm(
+        tmp_path / "a.osm.pbf", nodes, ways, [*entries, {"way": 12, "linear_motor": False, "source": source}]
+    )
+    flags = build.graph.block_flags
+    assert flags[block_of_way(build, 11)] & FLAG_LINEAR_MOTOR
+    assert not flags[block_of_way(build, 12)] & FLAG_LINEAR_MOTOR
+    assert build.override_problems == []
+    # Setting what the name entry already gives changes nothing; a way in no passenger
+    # route (inferred) can be set either way.
+    build = build_osm(
+        tmp_path / "b.osm.pbf",
+        nodes,
+        ways,
+        [
+            *entries,
+            {"way": 11, "linear_motor": True, "source": source},
+            {"way": 14, "linear_motor": True, "source": source},
+        ],
+    )
+    assert build.override_problems == ["way 11: linear_motor is already true without the override"]
+    assert build.graph.block_flags[block_of_way(build, 14)] & FLAG_LINEAR_MOTOR
 
 
 def test_freight_only_override(tmp_path):

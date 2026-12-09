@@ -22,8 +22,10 @@ def encode_graph(graph: Graph) -> bytes:
     n = graph.nblocks
     columns = [
         graph.block_gauges,
+        graph.block_power,
         graph.block_name,
         graph.block_length,
+        graph.block_bbox,
         graph.block_kind,
         graph.block_status,
         graph.block_flags,
@@ -33,8 +35,10 @@ def encode_graph(graph: Graph) -> bytes:
     parts = [
         HEADER.pack(GRAPH_MAGIC, GRAPH_VERSION, n, len(graph.links)),
         _le(array("I", graph.block_gauges)),
+        _le(array("I", graph.block_power)),
         _le(array("I", graph.block_name)),
         _le(array("f", graph.block_length)),
+        _le(array("f", [v for box in graph.block_bbox for v in box])),
         bytes(graph.block_kind),
         bytes(graph.block_status),
         bytes(graph.block_flags),
@@ -50,6 +54,7 @@ def graph_meta(graph: Graph, build_id: str, osm_timestamp: str) -> dict[str, Any
         "build_id": build_id,
         "osm_timestamp": osm_timestamp,
         "gauges": graph.gauges,
+        "powers": graph.powers,
         "kinds": graph.kinds,
         "names": graph.names,
         "nblocks": graph.nblocks,
@@ -71,7 +76,7 @@ def decode_graph(meta: dict[str, Any], data: bytes) -> Graph:
     if meta["version"] != version or meta["nblocks"] != n or meta["nlinks"] != nlinks:
         raise ValueError("graph.meta.json does not match graph.bin")
     padding = -3 * n % 4
-    expected = HEADER.size + 12 * n + 3 * n + padding + 8 * nlinks
+    expected = HEADER.size + 32 * n + 3 * n + padding + 8 * nlinks
     if len(data) != expected:
         raise ValueError(f"graph.bin has {len(data)} bytes, expected {expected}")
     offset = HEADER.size
@@ -86,10 +91,15 @@ def decode_graph(meta: dict[str, Any], data: bytes) -> Graph:
         offset += size
         return values.tolist()
 
-    graph = Graph(gauges=list(meta["gauges"]), kinds=list(meta["kinds"]), names=list(meta["names"]))
+    graph = Graph(
+        gauges=list(meta["gauges"]), powers=list(meta["powers"]), kinds=list(meta["kinds"]), names=list(meta["names"])
+    )
     graph.block_gauges = take("I", n)
+    graph.block_power = take("I", n)
     graph.block_name = take("I", n)
     graph.block_length = take("f", n)
+    flat_bbox = take("f", 4 * n)
+    graph.block_bbox = [tuple(flat_bbox[i : i + 4]) for i in range(0, 4 * n, 4)]
     graph.block_kind = take("B", n)
     graph.block_status = take("B", n)
     graph.block_flags = take("B", n)

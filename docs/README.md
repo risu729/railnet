@@ -21,6 +21,8 @@ Architecture decision records live in [`adr/`](adr/):
   the viewer and computed in the browser.
 - [ADR 0003](adr/0003-static-tiles-on-workers-assets.md): static vector tiles served as
   Cloudflare Workers static assets.
+- [ADR 0004](adr/0004-vehicle-compatibility.md): electrification and linear-motor track
+  instead of tow-only connections.
 
 Smaller owner decisions:
 
@@ -36,3 +38,35 @@ Smaller owner decisions:
   Applied only to the station reference 秋田港, split into its own
   `unverified` check in
   [`data/expected/hokkaido-tohoku.yaml`](../data/expected/hokkaido-tohoku.yaml).
+- 2026-12-09 18:28 UTC (03:28 JST on 12-10): the owner chose to ignore fragments under
+  1 km in the comparison with the previous build: a fragment under 1 km that appears
+  or goes away next to a long network that is still there no longer fails the build
+  ([data](data.md#validation)).
+- 2026-12-09 18:55 UTC (03:55 JST on 12-10): the owner approved replacing the tow-only
+  switch with the reasons a car cannot run on: electrification in three levels
+  (`powerMode`, default `any`) and linear-motor track (`splitLinear`, default off), map
+  markers where a car cannot go on, and train protection shown only where OSM has it,
+  never as a rule ([ADR 0004](adr/0004-vehicle-compatibility.md)). The markers show only
+  the boundaries the current rules cut ([connectivity](connectivity.md#boundaries)); the
+  panel shows train protection for a clicked track from the tiles' `protection`
+  property.
+- 2026-12-09 19:17 UTC (04:17 JST on 12-10): to remove the small fragments on the map,
+  the owner approved joining the tracks that end on a turntable or traverser and the
+  dangling way ends within 2 m of other track on the same level
+  ([connectivity](connectivity.md#automatic-joins)), and hiding by default the track
+  that reaches no route relation and no main, branch, industrial, freight or military
+  track.
+- 2026-12-09 19:32 UTC (04:32 JST on 12-10): the owner pointed out that 桜通線 has a
+  link to another line and asked that connections be checked against outside sources
+  even where OSM does not show them. The junctions between JR and other operators are
+  now checked region by region against track diagrams, operator pages and news reports
+  ([data](data.md#validation)), and where OSM disagrees with them an override fixes it
+  ([overrides](data.md#overrides)).
+- 2026-12-09 20:23 UTC (05:23 JST on 12-10): the owner asked that the networks under
+  1 km, which are mostly wrong, be checked and left out "not all by distance". All 119
+  were checked: rails of lines left elsewhere, stubs with another gauge than their line,
+  track reached only through a suspended section, and track that reaches no line. The
+  isolated flag now covers all four by rule, without a length limit
+  ([connectivity](connectivity.md#isolated-track)). At 2026-12-09 20:53 UTC (05:53 JST
+  on 12-10) the owner chose to keep a private railway that joins no other track (such
+  as a steelworks' network) as a network, as before.

@@ -4,10 +4,12 @@
 
 import {
   FLAG_FREIGHT_ONLY,
+  FLAG_ISOLATED,
+  FLAG_LINEAR_MOTOR,
   FLAG_SIDING,
-  FLAG_TOW_ONLY,
   NO_NAME,
   STATUS_SUSPENDED,
+  powerCurrent,
   type Graph,
 } from "../graph/format.ts";
 import type { Rules } from "./rules.ts";
@@ -37,13 +39,49 @@ export function blockFilter(graph: Graph, rules: Rules): (block: number) => bool
   const excludedFlags =
     (rules.includeFreight ? 0 : FLAG_FREIGHT_ONLY) |
     (rules.includeSidings ? 0 : FLAG_SIDING) |
-    (rules.includeTowOnly ? 0 : FLAG_TOW_ONLY);
+    (rules.includeIsolated ? 0 : FLAG_ISOLATED);
   const tram = rules.includeTram ? -1 : graph.meta.kinds.indexOf("tram");
   const { status, flags, kind } = graph;
   return (b) =>
     (rules.includeSuspended || status[b] !== STATUS_SUSPENDED) &&
     (flags[b]! & excludedFlags) === 0 &&
     kind[b] !== tram;
+}
+
+/**
+ * Per block, the bitmask two linked blocks must share for a car to run on: the
+ * electrification keys ("system"), their currents ("current"), or undefined ("any").
+ */
+export function powerMasks(graph: Graph, rules: Rules): Uint32Array | undefined {
+  if (rules.powerMode === "any") return undefined;
+  if (rules.powerMode === "system") return graph.power;
+  const currents = [...new Set(graph.meta.powers.map(powerCurrent))].sort();
+  const bitOf = graph.meta.powers.map((key) => 1 << currents.indexOf(powerCurrent(key)));
+  const masks = new Uint32Array(graph.nblocks);
+  for (let b = 0; b < graph.nblocks; b++) {
+    let mask = 0;
+    let remaining = graph.power[b]!;
+    while (remaining !== 0) {
+      const low = remaining & -remaining;
+      mask |= bitOf[31 - Math.clz32(low)]!;
+      remaining ^= low;
+    }
+    masks[b] = mask;
+  }
+  return masks;
+}
+
+/**
+ * Whether a link lets the same car run on: the electrification and the drive match as
+ * far as the rules require (docs/connectivity.md, "Rules").
+ */
+export function linkFilter(graph: Graph, rules: Rules): (a: number, b: number) => boolean {
+  const power = powerMasks(graph, rules);
+  const linear = rules.splitLinear ? FLAG_LINEAR_MOTOR : 0;
+  const { flags } = graph;
+  return (a, b) =>
+    (power === undefined || (power[a]! & power[b]!) !== 0) &&
+    ((flags[a]! ^ flags[b]!) & linear) === 0;
 }
 
 export function popcount32(value: number): number {
@@ -75,6 +113,7 @@ export function computeNetworks(graph: Graph, rules: Rules): NetworkResult {
   const { nblocks, nlinks, gauges, links } = graph;
   const perGauge = rules.gaugeMode === "per";
   const enabled = blockFilter(graph, rules);
+  const passable = linkFilter(graph, rules);
 
   // Nodes: one per enabled block, or one per gauge bit of an enabled block in "per"
   // mode (a block without gauge bits still gets one node, which joins nothing there).
@@ -95,6 +134,7 @@ export function computeNetworks(graph: Graph, rules: Rules): NetworkResult {
     const b = links[2 * i + 1]!;
     // A block without nodes is disabled.
     if (nodeStart[a] === nodeStart[a + 1] || nodeStart[b] === nodeStart[b + 1]) continue;
+    if (!passable(a, b)) continue;
     const ga = gauges[a]!;
     const gb = gauges[b]!;
     if (rules.gaugeMode === "any") {

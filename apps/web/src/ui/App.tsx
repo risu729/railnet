@@ -2,13 +2,21 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { loadBuild, watchLatest, type LoadedBuild } from "../graph/load.ts";
 import { loadBasemap, type Basemap } from "../map/basemap.ts";
 import { TrackMap } from "../map/track-map.ts";
+import { boundaryCuts, boundaryReasons } from "../networks/boundaries.ts";
 import { NetworkClient, type Computed } from "../networks/client.ts";
 import { encodeRulesHash, type Rules } from "../networks/rules.ts";
 import { BuildInfo } from "./BuildInfo.tsx";
 import { NetworkList } from "./NetworkList.tsx";
 import { RulePanel } from "./RulePanel.tsx";
 import { SelectionPanel } from "./SelectionPanel.tsx";
-import { initialRules, rulesFromHash, storeRules } from "./stored-rules.ts";
+import { BOUNDARY_TITLE, cutReasonLabel } from "./labels.ts";
+import {
+  initialRules,
+  initialShowBoundaries,
+  rulesFromHash,
+  storeRules,
+  storeShowBoundaries,
+} from "./stored-rules.ts";
 
 type Loaded = { build: LoadedBuild; basemap: Basemap };
 
@@ -22,6 +30,8 @@ interface Selection {
   block: number;
   secondary: boolean;
   from: "map" | "list";
+  /** The clicked track's train protection (tile property `protection`), if any. */
+  protection?: string | null;
 }
 
 /** Timings for scripts/bench-browser.ts; only in a `--mode bench` build. */
@@ -43,6 +53,7 @@ export function App() {
   const [loaded, setLoaded] = useState<Loaded>();
   const [error, setError] = useState<string>();
   const [rules, setRules] = useState<Rules>(initialRules);
+  const [showBoundaries, setShowBoundaries] = useState(initialShowBoundaries);
   const [computed, setComputed] = useState<Computed>();
   const [computing, setComputing] = useState(false);
   const [selection, setSelection] = useState<Selection | null>(null);
@@ -76,8 +87,8 @@ export function App() {
       basemap,
       source: build.source,
       graph: build.graph,
-      onClickBlock: (block) =>
-        setSelection(block === null ? null : { block, secondary: false, from: "map" }),
+      onClickBlock: (block, protection) =>
+        setSelection(block === null ? null : { block, secondary: false, from: "map", protection }),
     });
     if (import.meta.env.MODE === "bench") {
       window.railnetBench = { map: trackMap.current.map, shown: [] };
@@ -149,6 +160,18 @@ export function App() {
     });
   }, [result, selectedNet]);
 
+  // Boundary markers follow the rules directly: one pass over the links, no worker.
+  useEffect(() => {
+    storeShowBoundaries(showBoundaries);
+    if (!loaded) return;
+    const { graph } = loaded.build;
+    void trackMap.current?.showBoundaries(showBoundaries ? boundaryCuts(graph, rules) : null, {
+      title: BOUNDARY_TITLE,
+      reasons: (link) =>
+        boundaryReasons(graph, rules, link).map((reason) => cutReasonLabel(graph.meta, reason)),
+    });
+  }, [loaded, rules, showBoundaries]);
+
   const padding = useCallback(() => {
     const narrow = matchMedia(NARROW).matches;
     const width = panel.current?.offsetWidth ?? 0;
@@ -210,7 +233,12 @@ export function App() {
           <p className="lead">
             物理的に繋がっている線路を1つの「網」として色分けします。繋がりの決め方を選べます。
           </p>
-          <RulePanel rules={rules} onChange={setRules} />
+          <RulePanel
+            rules={rules}
+            onChange={setRules}
+            showBoundaries={showBoundaries}
+            onShowBoundaries={setShowBoundaries}
+          />
           {newBuild && (
             <p className="notice update">
               新しいデータが公開されました。{" "}
@@ -235,6 +263,7 @@ export function App() {
                 result={result}
                 net={selectedNet}
                 block={selection?.from === "map" ? selection.block : null}
+                protection={selection?.protection ?? null}
                 onSelectNetwork={selectOfBlock}
                 onZoom={(net) => trackMap.current?.fitNetwork(net, result, padding())}
                 onClose={() => setSelection(null)}
