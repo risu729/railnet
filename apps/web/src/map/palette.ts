@@ -1,0 +1,54 @@
+// Deterministic network colours: by length rank, so the same rules always give the
+// same colours, and the largest networks get the most distinct ones.
+
+/** Hand-picked, mutually distinct colours that read on the light Positron basemap. */
+const DISTINCT = [
+  "#e6194b",
+  "#1f77b4",
+  "#2ca02c",
+  "#ff7f0e",
+  "#9467bd",
+  "#00a0a0",
+  "#d62f9b",
+  "#8c564b",
+  "#b8a000",
+  "#3f51b5",
+  "#6b8e23",
+  "#c2185b",
+  "#0097e6",
+  "#e65100",
+  "#5d4037",
+  "#7cb342",
+] as const;
+
+/** Colour of networks too small to be told apart, and of disabled blocks. */
+export const SMALL_NETWORK_COLOR = "#9e9e9e";
+export const DISABLED_COLOR = "#c8c8c8";
+/** Networks shorter than this are drawn grey. */
+export const SMALL_NETWORK_M = 2_000;
+
+const GOLDEN_ANGLE = 137.507_764;
+
+function hslToHex(h: number, s: number, l: number): string {
+  const a = s * Math.min(l, 1 - l);
+  const channel = (n: number) => {
+    const k = (n + h / 30) % 12;
+    const value = l - a * Math.max(-1, Math.min(k - 3, 9 - k, 1));
+    return Math.round(value * 255)
+      .toString(16)
+      .padStart(2, "0");
+  };
+  return `#${channel(0)}${channel(8)}${channel(4)}`;
+}
+
+/** Colour of the network at `rank` (0 = longest) with total length `lengthM`. */
+export function networkColor(rank: number, lengthM: number): string {
+  if (lengthM < SMALL_NETWORK_M) return SMALL_NETWORK_COLOR;
+  const distinct = DISTINCT[rank];
+  if (distinct !== undefined) return distinct;
+  // Golden-angle hues, alternating lightness, all dark enough for a light basemap.
+  const i = rank - DISTINCT.length;
+  const hue = (i * GOLDEN_ANGLE + 15) % 360;
+  const lightness = [0.38, 0.5, 0.3][i % 3]!;
+  return hslToHex(hue, 0.75, lightness);
+}
