@@ -9,10 +9,11 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
-from .build import BUILD_FILE, SEGMENTS_FILE, BuildPaths
+from .build import BOUNDARIES_FILE, BUILD_FILE, SEGMENTS_FILE, BuildPaths
 
 MAX_ZOOM = 12
 LAYER = "track"
+BOUNDARY_LAYER = "boundary"
 # Uncompressed, since the tiles are written with --no-tile-compression; Workers
 # compresses them in transit.
 MAX_TILE_BYTES = 2 * 1024 * 1024
@@ -51,14 +52,17 @@ class Budget:
 
 
 def tippecanoe_command(
-    segments: Path, out_dir: Path, tippecanoe: str = "tippecanoe", max_tile_bytes: int = MAX_TILE_BYTES
+    work: Path, out_dir: Path, tippecanoe: str = "tippecanoe", max_tile_bytes: int = MAX_TILE_BYTES
 ) -> list[str]:
     return [
         tippecanoe,
         f"--output-to-directory={out_dir}",
         "--no-tile-compression",
         f"--maximum-zoom={MAX_ZOOM}",
-        f"--layer={LAYER}",
+        f"--named-layer={LAYER}:{work / SEGMENTS_FILE}",
+        f"--named-layer={BOUNDARY_LAYER}:{work / BOUNDARIES_FILE}",
+        # Keep every boundary point at every zoom; dropping applies to points only.
+        "--drop-rate=1",
         f"--maximum-tile-bytes={max_tile_bytes}",
         # Below the maximum zoom, a tile that is still too large keeps every line's
         # geometry but merges some features into their neighbours.
@@ -67,7 +71,6 @@ def tippecanoe_command(
         "--no-progress-indicator",
         "--name=railnet track",
         "--attribution=© OpenStreetMap contributors",
-        str(segments),
     ]
 
 
@@ -88,7 +91,7 @@ def run_tippecanoe(
     if out_dir.exists():
         shutil.rmtree(out_dir)
     out_dir.parent.mkdir(parents=True, exist_ok=True)
-    command = tippecanoe_command(paths.work / SEGMENTS_FILE, out_dir, tippecanoe, max_tile_bytes)
+    command = tippecanoe_command(paths.work, out_dir, tippecanoe, max_tile_bytes)
     process = subprocess.run(command, stderr=subprocess.PIPE, text=True, check=False)
     sys.stderr.write(process.stderr)
     if process.returncode != 0:

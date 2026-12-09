@@ -49,7 +49,8 @@ is linear when all its known neighbours are. The model is in
 [connectivity](../connectivity.md#electrification-and-drive).
 
 Train protection is not part of the rules; showing it where OSM has it is follow-up
-work with the map markers for the places where a car cannot go on.
+work. The map marks the places where a car cannot go on under the current rules
+([boundaries](../connectivity.md#boundaries)).
 
 ## Consequences
 

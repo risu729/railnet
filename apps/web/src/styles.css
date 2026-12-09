@@ -385,3 +385,13 @@ dd {
     transition: none;
   }
 }
+
+.boundary-popup strong {
+  display: block;
+  margin-bottom: 4px;
+}
+
+.boundary-popup ul {
+  margin: 0;
+  padding-left: 1.1rem;
+}
