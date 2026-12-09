@@ -279,16 +279,13 @@ checks:
     source: https://www.city.sapporo.jp/st/s110/94244.html
     same:
       - {line: [札幌市営地下鉄南北線, 南北線], bbox: [141.25, 42.95, 141.5, 43.15]}
-      - {line: [札幌市営地下鉄南北線, 南北線], bbox: [141.25, 42.95, 141.5, 43.15]}
   - name: Sapporo subway 東西線 is one network (its tracks meet at the terminals)
     source: https://www.city.sapporo.jp/st/subway/route_time/h26/t01.html
     same:
       - {line: [札幌市営地下鉄東西線, 東西線], bbox: [141.25, 42.95, 141.5, 43.15]}
-      - {line: [札幌市営地下鉄東西線, 東西線], bbox: [141.25, 42.95, 141.5, 43.15]}
   - name: Sapporo subway 東豊線 is one network (its tracks meet at the terminals)
     source: https://www.city.sapporo.jp/st/s110/94290.html
     same:
-      - {line: [札幌市営地下鉄東豊線, 東豊線], bbox: [141.25, 42.95, 141.5, 43.15]}
       - {line: [札幌市営地下鉄東豊線, 東豊線], bbox: [141.25, 42.95, 141.5, 43.15]}
   - name: Sapporo subway 東西線 and 東豊線 are connected
     unverified: true
