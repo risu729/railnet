@@ -24,8 +24,8 @@ actions are pinned to full commit SHAs and checked by pinact, ghalint and zizmor
 Code scanning needs a public repository or GitHub Advanced Security. The repository is
 private as of 2026-12-09, so the analysis cannot upload its results and the CodeQL jobs
 are expected to fail until the repository is made public or Advanced Security is
-enabled. Until the pipeline and the web app land, the `javascript-typescript` and
-`python` jobs also have no source code to analyze.
+enabled. Until the pipeline lands, the `python` job also has no source code to
+analyze.
 
 ## Repository configuration
 
@@ -39,7 +39,10 @@ describes the reference. Changing them needs the owner's approval.
 
 The planned deployment serves the web app and the generated data as Cloudflare Workers
 static assets ([ADR 0003](adr/0003-static-tiles-on-workers-assets.md)), deployed with
-`risu729/wrangler-deploy-action` v4. It is not wired yet:
+`risu729/wrangler-deploy-action` v4. The Worker configuration
+([`apps/web/wrangler.jsonc`](../apps/web/wrangler.jsonc)) and the asset assembly
+(`mise run //apps/web:assets`, [web](web.md#hosting)) exist, but deployment is not
+wired yet:
 
 - a Cloudflare API token is needed; the owner adds it through risu729/infra;
 - the token and the account ID have to be stored as repository secrets;

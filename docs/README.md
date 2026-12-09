@@ -5,6 +5,7 @@
 | [Connectivity](connectivity.md) | Segments, blocks, links, rules and the graph files the pipeline publishes |
 | [Data](data.md) | Data sources, licences, overrides and validation |
 | [Development](development.md) | Layout, tools, local checks and dependency updates |
+| [Web app](web.md) | The web app: data loading, network computation, map, interface and hosting |
 | [Delivery](delivery.md) | GitHub Actions, deployment status and merging |
 
 Documents describe implemented behavior or explicitly label pending work. Keep changes

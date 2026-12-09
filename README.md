@@ -10,9 +10,10 @@ corrected by a reviewed overrides file in which every entry cites its source.
 
 ## Status
 
-Under construction. The repository holds the development tooling and the approved
-design (owner approval 2026-12-09 13:44 UTC (22:44 JST)); the data pipeline and the web
-app have not landed yet, and nothing is deployed.
+Under construction. The repository holds the development tooling, the approved design
+(owner approval 2026-12-09 13:44 UTC (22:44 JST)) and the web app
+([web](docs/web.md)), which runs locally on a synthetic sample. The data pipeline has
+not landed yet, and nothing is deployed.
 
 ## Documentation
 
@@ -20,6 +21,7 @@ app have not landed yet, and nothing is deployed.
 - [Connectivity model and graph format](docs/connectivity.md)
 - [Data sources and licences](docs/data.md)
 - [Development](docs/development.md)
+- [Web app](docs/web.md)
 - [Delivery](docs/delivery.md)
 - [Agent instructions](AGENTS.md)
 
