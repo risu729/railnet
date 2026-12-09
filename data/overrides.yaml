@@ -44,3 +44,50 @@
   source: https://www.mlit.go.jp/common/000219689.pdf
   note: >-
     The other six lines of the MLIT list. Way and route relation names read from the OpenStreetMap API on 2026-12-09.
+# Sapporo Municipal Subway: OSM draws each line's two tracks as separate ways that end
+# side by side at both terminals with no crossover between them (read from the OSM API
+# on 2026-12-09), so each line fell apart into two networks. Trains from the other end
+# depart again from each terminal (its timetable lists departures in one direction
+# only), so the tracks meet there; each entry joins the two buffer-end nodes, about 5 to
+# 8 m apart.
+- nodes: [5808071283, 7656575903]
+  force_join: true
+  source: https://www.city.sapporo.jp/st/s110/94244.html
+  note: 南北線 麻生 (N01), ways 836252562 and 836252563.
+- nodes: [353677554, 7656575901]
+  force_join: true
+  source: https://www.city.sapporo.jp/st/s110/94289.html
+  note: 南北線 真駒内 (N16), ways 836252560 and 836252561.
+- nodes: [7656576056, 5808113703]
+  force_join: true
+  source: https://www.city.sapporo.jp/st/subway/route_time/h26/t01.html
+  note: 東西線 宮の沢 (T01), ways 836754968 and 836754969.
+- nodes: [7656576055, 5808113710]
+  force_join: true
+  source: https://www.city.sapporo.jp/st/s110/94302.html
+  note: 東西線 新さっぽろ (T19), ways 836754966 and 836754967.
+- nodes: [353689699, 7656576153]
+  force_join: true
+  source: https://www.city.sapporo.jp/st/s110/94290.html
+  note: 東豊線 栄町 (H01), ways 1121226329 and 1121226330.
+- nodes: [7656576151, 5808094118]
+  force_join: true
+  source: https://www.city.sapporo.jp/st/s110/94306.html
+  note: 東豊線 福住 (H14), ways 1121226331 and 1121226332.
+# Two linear-motor lines drawn the same way: each track a separate way, ending side by
+# side at a terminal with no crossover (read from the OSM API on 2026-12-09), so each
+# line was two networks. Each source is the terminal's timetable or station guide,
+# which lists trains in one direction only.
+- nodes: [8032279789, 2748880469]
+  force_join: true
+  source: https://www.kotsu.city.sendai.jp/touzaisen/pdf/01_yagiyama11.pdf
+  note: >-
+    仙台市地下鉄東西線 八木山動物公園 (T01), ways 862066434 and 269749961, 4.8 m apart; the station guide lists only trains for 荒井. At 荒井 the track of way 862066440 stops 40 m from the other one (node 11278967085), so this join alone makes the line one network.
+- nodes: [7948033416, 538721423]
+  force_join: true
+  source: https://kensaku.osakametro.co.jp/timetable/ja/subway/dia/station/26011/1025/1/
+  note: Osaka Metro長堀鶴見緑地線 大正, ways 852064265 and 852064266, 5.9 m apart.
+- nodes: [538722362, 7948033417]
+  force_join: true
+  source: https://kensaku.osakametro.co.jp/timetable/subway/dia/station/29193/1025/2
+  note: Osaka Metro長堀鶴見緑地線 門真南, ways 852064263 and 852064264, 4.4 m apart.
