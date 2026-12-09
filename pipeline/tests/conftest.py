@@ -1,10 +1,12 @@
+from datetime import UTC, datetime
 from pathlib import Path
 
+import osmium
 import pytest
 
 from senro_pipeline.extract import extract
 from senro_pipeline.graph import BuildResult, build_graph
-from senro_pipeline.overrides import load_overrides
+from senro_pipeline.overrides import load_overrides, parse_overrides
 
 FIXTURES = Path(__file__).resolve().parents[2] / "tests" / "fixtures"
 MINI = FIXTURES / "mini.osm"
@@ -23,3 +25,37 @@ def block_of_way(build: BuildResult, way: int) -> int:
     blocks = {s.block for s in build.segments if s.way == way}
     assert len(blocks) == 1, f"way {way} spans blocks {blocks}"
     return blocks.pop()
+
+
+Node = tuple[float, float] | tuple[float, float, dict[str, str]]
+STAMP = datetime(2026, 12, 1, tzinfo=UTC)
+
+
+def write_osm(path: Path, nodes: dict[int, Node], ways: dict[int, tuple[list[int], dict[str, str]]]) -> Path:
+    """Write a small OSM file: nodes are (lon, lat[, tags]), ways (node IDs, tags)."""
+    writer = osmium.SimpleWriter(str(path), overwrite=True)
+    try:
+        for node_id, (lon, lat, *rest) in sorted(nodes.items()):
+            tags = rest[0] if rest else {}
+            writer.add_node(
+                osmium.osm.mutable.Node(id=node_id, version=1, timestamp=STAMP, location=(lon, lat), tags=tags)
+            )
+        for way_id, (refs, tags) in sorted(ways.items()):
+            writer.add_way(osmium.osm.mutable.Way(id=way_id, version=1, timestamp=STAMP, nodes=refs, tags=tags))
+    finally:
+        writer.close()
+    return path
+
+
+def build_osm(
+    path: Path,
+    nodes: dict[int, Node],
+    ways: dict[int, tuple[list[int], dict[str, str]]],
+    overrides: list[dict] | None = None,
+) -> BuildResult:
+    parsed = parse_overrides(overrides or [])
+    return build_graph(extract(write_osm(path, nodes, ways), set(parsed.ways)), parsed)
+
+
+def rail(gauge: str | None = "1067", **tags: str) -> dict[str, str]:
+    return {"railway": "rail", **({"gauge": gauge} if gauge else {}), **tags}

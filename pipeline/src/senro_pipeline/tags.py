@@ -60,17 +60,28 @@ def kind_for_override(tags: Mapping[str, str]) -> str:
     return "rail"
 
 
-def parse_gauge(value: str) -> frozenset[str] | None:
-    """Parse a `gauge` value such as `1067;1435`; None when nothing is usable."""
+def parse_gauge_items(value: str) -> tuple[frozenset[str], bool]:
+    """Parse a `gauge` value such as `1067;1435`.
+
+    Returns the gauges read and whether every item could be read.
+    """
     gauges: set[str] = set()
+    readable = True
     for item in value.split(";"):
         if item.strip().lower() == "standard":
             gauges.add("1435")
             continue
         match = _GAUGE_ITEM.match(item)
-        if match:
+        if match and int(match.group(1)) > 0:
             gauges.add(str(int(match.group(1))))
-    return frozenset(gauges) or None
+        else:
+            readable = False
+    return frozenset(gauges), readable
+
+
+def parse_gauge(value: str) -> frozenset[str] | None:
+    """Parse a `gauge` value such as `1067;1435`; None when nothing is usable."""
+    return parse_gauge_items(value)[0] or None
 
 
 def gauges_from_tags(tags: Mapping[str, str], kind: str) -> frozenset[str] | None:
@@ -81,6 +92,14 @@ def gauges_from_tags(tags: Mapping[str, str], kind: str) -> frozenset[str] | Non
         return frozenset({GAUGE_AGT})
     value = tags.get("gauge")
     return parse_gauge(value) if value else None
+
+
+def unreadable_gauge(tags: Mapping[str, str], kind: str) -> str | None:
+    """The raw `gauge` value when the pipeline reads it only in part or not at all."""
+    value = tags.get("gauge")
+    if not value or gauges_from_tags(tags, kind) in (frozenset({GAUGE_MONORAIL}), frozenset({GAUGE_AGT})):
+        return None
+    return None if parse_gauge_items(value)[1] else value
 
 
 def flags_from_tags(tags: Mapping[str, str], passenger_route: bool) -> int:

@@ -1,28 +1,56 @@
-from senro_pipeline.model import KINDS, NO_NAME, Graph
-from senro_pipeline.report import UNNAMED, DiffLimits, diff_networks, network_lengths
+from senro_pipeline.report import DiffLimits, diff_networks, network_snapshot
 
 
-def graph(lengths_km, names=("東北本線",)):
-    g = Graph(gauges=["1067"], kinds=list(KINDS), names=list(names))
-    for name, km in lengths_km:
-        g.block_gauges.append(1)
-        g.block_name.append(NO_NAME if name is None else name)
-        g.block_length.append(km * 1000)
-        g.block_kind.append(0)
-        g.block_status.append(0)
-        g.block_flags.append(0)
-    return g
+def snapshot(*networks):
+    """Networks as (name, km, way IDs)."""
+    return {
+        "version": 1,
+        "build_id": "x",
+        "rules": "default",
+        "networks": [{"name": n, "km": km, "ways": sorted(ways)} for n, km, ways in networks],
+    }
 
 
-def test_network_lengths():
-    assert network_lengths(graph([(0, 100), (None, 30)])) == {"東北本線": 100, UNNAMED: 30}
+def test_snapshot_lists_the_ways_of_each_network(mini):
+    data = network_snapshot(mini, "b")
+    assert data["build_id"] == "b"
+    ways = [set(n["ways"]) for n in data["networks"]]
+    # The dual-gauge tunnel (way 110) is in both the Shinkansen and the 1067 mm network,
+    # and both networks take its line name, so names cannot tell them apart.
+    assert {101, 110, 120, 130} <= ways[0] and ways[1] == {102, 103, 110}
+    assert data["networks"][0]["name"] == data["networks"][1]["name"] == "海峡線"
 
 
-def test_diff_limits():
-    previous = graph([(0, 100), (None, 100)])
-    assert not diff_networks(previous, graph([(0, 105), (None, 100)]), DiffLimits())["failed"]
-    grown = diff_networks(previous, graph([(0, 120), (None, 100)]), DiffLimits())
-    assert grown["failed"] and grown["changes"][0]["name"] == "東北本線"
-    assert not diff_networks(previous, graph([(0, 100), (None, 10)]), DiffLimits())["failed"]
-    small = diff_networks(graph([(0, 10)]), graph([(0, 19)]), DiffLimits())
+def test_unchanged_and_renamed_networks_pass():
+    previous = snapshot(("東北本線", 100.0, range(1, 11)), (None, 50.0, range(20, 25)))
+    assert diff_networks(previous, previous, DiffLimits())["changes"] == []
+    renamed = snapshot(("東北線", 101.0, range(1, 11)), ("新線", 50.0, range(20, 25)))
+    diff = diff_networks(previous, renamed, DiffLimits())
+    assert not diff["failed"]
+    assert [(c["previous"], c["current"]) for c in diff["changes"]] == [("東北本線", "東北線")]
+
+
+def test_growth_split_merge_and_loss_fail():
+    previous = snapshot(("A", 100.0, range(1, 11)), ("B", 30.0, range(20, 25)), (None, 25.0, [30]))
+    grown = diff_networks(previous, snapshot(("A", 120.0, range(1, 12)), ("B", 30.0, range(20, 25))), DiffLimits())
+    failing = {(c["previous"], c["current"]) for c in grown["changes"] if c["fail"]}
+    # A grew by 20%, and the unnamed 25 km network (way 30) is gone.
+    assert failing == {("A", "A"), (None, None)}
+    split = diff_networks(
+        previous,
+        snapshot(("A", 70.0, range(1, 8)), ("A2", 30.0, range(8, 11)), ("B", 30.0, range(20, 25)), (None, 25.0, [30])),
+        DiffLimits(),
+    )
+    assert {(c["previous"], c["current"]) for c in split["changes"] if c["fail"]} == {("A", "A"), ("A", "A2")}
+    merged = diff_networks(
+        previous, snapshot(("A", 130.0, [*range(1, 11), *range(20, 25)]), (None, 25.0, [30])), DiffLimits()
+    )
+    assert {(c["previous"], c["current"]) for c in merged["changes"] if c["fail"]} == {("A", "A"), ("B", "A")}
+
+
+def test_small_networks_and_accepted_changes():
+    previous = snapshot(("A", 10.0, [1]))
+    small = diff_networks(previous, snapshot(("A", 19.0, [1])), DiffLimits())
     assert not small["failed"] and small["changes"]
+    accepted = diff_networks(snapshot(("A", 100.0, [1])), snapshot(("A", 200.0, [1])), DiffLimits(), accepted=True)
+    assert accepted["failed"] and accepted["accepted"]

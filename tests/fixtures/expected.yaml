@@ -43,7 +43,8 @@ checks:
   - name: Overridden suspended track is absent by default
     absent:
       - {line: 先端線, bbox: [140.265, 40.99, 140.29, 41.01]}
-  - name: A line that does not exist is absent
+  - name: A line that does not exist is absent when missing names are allowed
+    allow_missing: true
     absent:
       - 存在しない線
   - name: Unverified expectation that does not hold

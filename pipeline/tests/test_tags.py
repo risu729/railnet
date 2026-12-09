@@ -1,7 +1,15 @@
 import pytest
 
 from senro_pipeline.model import FLAG_FREIGHT_ONLY, FLAG_SIDING, STATUS_ACTIVE, STATUS_SUSPENDED
-from senro_pipeline.tags import WayClass, classify_way, flags_from_tags, gauges_from_tags, is_station, parse_gauge
+from senro_pipeline.tags import (
+    WayClass,
+    classify_way,
+    flags_from_tags,
+    gauges_from_tags,
+    is_station,
+    parse_gauge,
+    unreadable_gauge,
+)
 
 
 @pytest.mark.parametrize(
@@ -39,6 +47,9 @@ def test_classify_way(tags, expected):
         (" 1435 mm ", {"1435"}),
         ("standard", {"1435"}),
         ("narrow", None),
+        ("0", None),
+        ("1,067", None),
+        ("1067;foo", {"1067"}),
         ("", None),
     ],
 )
@@ -67,3 +78,13 @@ def test_is_station():
     assert is_station({"public_transport": "station", "train": "yes", "name": "青森"})
     assert not is_station({"public_transport": "station", "bus": "yes", "name": "青森駅前"})
     assert not is_station({"railway": "station"})
+
+
+def test_unreadable_gauge():
+    assert unreadable_gauge({"gauge": "1067;foo"}, "rail") == "1067;foo"
+    assert unreadable_gauge({"gauge": "1,067"}, "rail") == "1,067"
+    assert unreadable_gauge({"gauge": "1067 mm"}, "rail") is None
+    assert unreadable_gauge({}, "rail") is None
+    # A monorail's or a rubber-tyred line's gauge tag is not used.
+    assert unreadable_gauge({"gauge": "straddle"}, "monorail") is None
+    assert unreadable_gauge({"gauge": "x", "rubber_tyres": "yes"}, "subway") is None

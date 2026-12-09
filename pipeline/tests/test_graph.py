@@ -124,8 +124,8 @@ def test_tow_only(mini):
 
 
 def test_near_miss_reported(mini):
-    pairs = [(m.node, m.other) for m in mini.near_misses]
-    assert pairs == [(66, 67)]  # 62 and 63 are joined by the override
+    # 62 and 63 are joined by the override; 66 and 67 are not.
+    assert [({m.way, m.other_way}, m.node) for m in mini.near_misses] in ([({603, 604}, 66)], [({603, 604}, 67)])
     assert mini.near_misses[0].distance == pytest.approx(2.53, abs=0.05)
 
 

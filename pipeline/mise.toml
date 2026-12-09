@@ -19,6 +19,11 @@ description = "Tile the last build with tippecanoe, check the asset budget and w
 dir = "{{config_root}}/.."
 run = "uv run --locked --project pipeline senro-pipeline tiles"
 
+[tasks.update-extract]
+description = "Update an OSM extract with pyosmium-up-to-date, downloading it only when needed: //pipeline:update-extract -- <extract.osm.pbf>."
+dir = "{{config_root}}/.."
+run = "uv run --locked --project pipeline senro-pipeline update-extract"
+
 [tasks.fixture]
 description = "Regenerate tests/fixtures/expected-graph from tests/fixtures/mini.osm."
 dir = "{{config_root}}/.."
