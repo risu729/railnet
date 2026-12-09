@@ -323,13 +323,13 @@ def _infer_gauges(
     return result
 
 
-def _infer_powers(
-    powers: list[frozenset[str] | None], groups: list[list[int]]
-) -> list[tuple[frozenset[str], str]]:
+def _infer_powers(powers: list[frozenset[str] | None], groups: list[list[int]]) -> list[tuple[frozenset[str], str]]:
     """Electrification keys and their source; missing ones are inferred like gauges."""
     inferred = _infer_from_neighbours(powers, groups, lambda p: POWER_UNKNOWN not in p)
     return [
-        (value, "tag") if value is not None else ((found, "inferred") if found is not None else (frozenset({POWER_UNKNOWN}), "unknown"))
+        (value, "tag")
+        if value is not None
+        else ((found, "inferred") if found is not None else (frozenset({POWER_UNKNOWN}), "unknown"))
         for value, found in zip(powers, inferred, strict=True)
     ]
 

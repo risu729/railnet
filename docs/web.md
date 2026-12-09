@@ -125,9 +125,10 @@ is set; that includes the `querySourceFeatures` call that finds where to zoom.
   grey and translucent.
 - Clicking a track selects its network (the primary one; the panel offers both for a
   dual-gauge block), highlights it and dims the rest, and the panel shows the clicked
-  track. Choosing a network in the list selects and zooms to it without showing a
-  clicked track; one of its blocks holds the selection, so it follows the network
-  when the rules change.
+  track: name, kind, gauge, electrification (such as 直流 1500 V・架線), state and flags
+  (such as リニアモーター), and length. Choosing a network in the list selects and zooms
+  to it without showing a clicked track; one of its blocks holds the selection, so it
+  follows the network when the rules change.
 
 Known limit: the graph carries no geometry, so zooming to a network uses the features
 of the tiles that are loaded. From the initial view of all of Japan the low-zoom tiles
@@ -136,14 +137,18 @@ tile is highlighted but not zoomed to.
 
 ## Interface
 
-The panel (a bottom sheet below 720 px width) has the rules (軌間の扱い and the five
-switches), the selected network (only its title is an `aria-live` region), the network
-list sorted by length (50 at a time; a selected network further down is shown on its own
-below the list instead of growing it), and the build information: OSM timestamp in Japan
-time, build ID, block and link counts and the computation time. Rule choices are kept in
-`localStorage` (`railnet:rules:v1`) and in the URL hash (`#rules=per-01111`: gauge mode,
-then suspended, freight, sidings, tow-only and tram as 0 or 1), so a view can be shared;
-the hash wins over the stored choice, and a `hashchange` (for example the browser's back
+The panel (a bottom sheet below 720 px width) has the rules (軌間の扱い, the four
+switches, and under 同じ車両が自分で走れる範囲 the 電化 choice and the
+リニアモーターの線を分ける switch with a one-line explanation), the selected network
+(only its title is an `aria-live` region), the network list sorted by length (50 at a
+time; a selected network further down is shown on its own below the list instead of
+growing it), and the build information: OSM timestamp in Japan time, build ID, block and
+link counts and the computation time. Rule choices are kept in `localStorage`
+(`railnet:rules:v1`) and in the URL hash (`#rules=per-0111-any-0`: gauge mode;
+suspended, freight, sidings and tram as 0 or 1; power mode; splitLinear as 0 or 1), so a
+view can be shared. A hash of the form used before 2026-12-10 (`per-01111`, with the
+removed tow-only switch fourth) still opens, with the new rules at their defaults; the
+hash wins over the stored choice, and a `hashchange` (for example the browser's back
 button, or a shared link opened in the same tab) applies the rules it holds.
 
 ## Hosting
@@ -192,10 +197,10 @@ For local work with real data, the dev and preview servers serve `latest.json`,
 
 - `test/expected-graph.test.ts` reads the pipeline's fixture graph from
   `tests/fixtures/expected-graph/` and checks every rule combination for consistent
-  networks; with a `partitions.json` there (`{"per-01111": [[block, ...], ...], ...}`,
-  the networks of each listed combination) it also compares the networks. The pipeline
-  writes the fixture graph but no `partitions.json` yet, so the comparison is skipped
-  with a message
+  networks; with a `partitions.json` there
+  (`{"per-0111-any-0": [[block, ...], ...], ...}`, the networks of each listed
+  combination) it also compares the networks. The pipeline writes the fixture graph but
+  no `partitions.json` yet, so the comparison is skipped with a message
   ([ADR 0002](adr/0002-client-side-connectivity-rules.md#verification)).
 - No browser tests run in CI; the map was checked by hand in headless Chromium with the
   sample, and with the browser benchmark.

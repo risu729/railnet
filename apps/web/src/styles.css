@@ -136,6 +136,12 @@ legend {
   cursor: pointer;
 }
 
+.hint {
+  margin: 0 0 4px calc(1.1rem + 8px);
+  font-size: 0.8rem;
+  color: var(--muted);
+}
+
 .check input {
   width: 1.1rem;
   height: 1.1rem;

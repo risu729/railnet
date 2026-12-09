@@ -1,7 +1,7 @@
 // The pipeline's graph of its synthetic OSM fixture (docs/connectivity.md,
 // "graph.bin"): tests/fixtures/expected-graph/ holds graph.meta.json and graph.bin, and
 // may hold partitions.json, the networks for each rule combination:
-// { "<rules hash, e.g. per-01111>": [[block, ...], ...] } with each network's blocks in
+// { "<rules hash, e.g. per-0111-any-0>": [[block, ...], ...] } with each network's blocks in
 // ascending order. Until the pipeline has written the fixture, the tests are skipped.
 
 import { describe, expect, test } from "bun:test";
@@ -11,6 +11,7 @@ import { parseGraph, parseMeta, type Graph } from "../src/graph/format.ts";
 import { computeNetworks, popcount32, type NetworkResult } from "../src/networks/compute.ts";
 import {
   GAUGE_MODES,
+  POWER_MODES,
   decodeRulesHash,
   encodeRulesHash,
   type Rules,
@@ -34,13 +35,14 @@ function loadGraph(): Graph {
   return parseGraph(meta, bin as ArrayBuffer);
 }
 
-/** Every rule combination: 3 gauge modes × 32 switch settings. */
+/** Every rule combination: 3 gauge modes × 16 switch settings × 3 power modes × 2. */
 const everyRules = (): Rules[] =>
   GAUGE_MODES.flatMap((mode) =>
-    Array.from({ length: 32 }, (_, bits) => {
-      const switches = bits.toString(2).padStart(5, "0");
-      return decodeRulesHash(`${mode}-${switches}`)!;
-    }),
+    Array.from({ length: 16 }, (_, bits) => bits.toString(2).padStart(4, "0")).flatMap((switches) =>
+      POWER_MODES.flatMap((power) =>
+        ["0", "1"].map((linear) => decodeRulesHash(`${mode}-${switches}-${power}-${linear}`)!),
+      ),
+    ),
   );
 
 /** The networks as sorted block lists, in a canonical order. */
@@ -81,6 +83,26 @@ describe.skipIf(!present)("the pipeline's fixture graph", () => {
         expect(result.lengthM[net - 1]!).toBeGreaterThanOrEqual(result.lengthM[net]!);
       }
     }
+  });
+
+  test("splits linear-motor track and electrification as the pipeline's tests expect", () => {
+    const graph = loadGraph();
+    const block = (name: string): number => {
+      const index = graph.meta.names.indexOf(name);
+      const found = graph.name.indexOf(index);
+      if (index < 0 || found < 0) throw new Error(`no block named ${name}`);
+      return found;
+    };
+    const net = (rules: Partial<Rules>, name: string): number =>
+      computeNetworks(graph, { ...decodeRulesHash("per-0111-any-0")!, ...rules }).primary[
+        block(name)
+      ]!;
+    expect(net({}, "大江戸線")).toBe(net({}, "浅草線"));
+    expect(net({ splitLinear: true }, "大江戸線")).not.toBe(net({ splitLinear: true }, "浅草線"));
+    const lines = ["直流線", "第三軌条線", "交流線", "非電化線"];
+    const groups = (powerMode: Rules["powerMode"]): number =>
+      new Set(lines.map((name) => net({ powerMode }, name))).size;
+    expect([groups("any"), groups("current"), groups("system")]).toEqual([1, 3, 4]);
   });
 
   test.skipIf(!hasPartitions)("matches partitions.json for every listed combination", () => {

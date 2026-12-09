@@ -47,7 +47,8 @@ def test_failures_are_reported(mini):
     [
         {},
         {"checks": [{"same": ["a", "b"]}]},
-        {"checks": [{"name": "x", "same": ["a"]}]},
+        {"checks": [{"name": "x", "same": [{"station": "s"}]}]},
+        {"checks": [{"name": "x", "different": ["a"]}]},
         {"checks": [{"name": "x", "same": ["a", "b"], "different": ["a", "b"]}]},
         {"checks": [{"name": "x", "same": ["a", {"gauge": "1067"}]}]},
         {"checks": [{"name": "x", "same": ["a", "b"], "rules": {"gaugeMode": "x"}}]},
@@ -72,6 +73,19 @@ def test_failures_are_reported(mini):
 def test_reject_invalid(data):
     with pytest.raises(ExpectedError):
         parse_expected(data, "inline")
+
+
+def test_same_with_one_line(mini):
+    expected = parse_expected(
+        {
+            "checks": [
+                {"name": "whole", "same": ["函館本線"]},
+                {"name": "subway", "same": ["浅草線"]},
+            ]
+        },
+        "inline",
+    )
+    assert [r.status for r in evaluate(mini, expected)] == ["pass", "pass"]
 
 
 def test_normalize():

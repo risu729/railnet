@@ -29,11 +29,7 @@
   linear_motor: true
   source: https://www.mlit.go.jp/common/000219689.pdf
   note: >-
-    The MLIT page on linear metros lists the seven linear-motor subway lines in Japan (大阪, 東京, 神戸, 福岡,
-    横浜 and 仙台). 大江戸線 cars cannot run on 浅草線, so an E5000 electric locomotive tows them over the
-    汐留連絡線 to 馬込車両検修場 (https://www.kotsu.metro.tokyo.jp/initiatives/safety/measures_safety/subway/maintenance/).
-    OSM names the connector (way 858821674) 都営地下鉄大江戸線 too, so it counts as linear-motor track and
-    the boundary is where it meets 浅草線 (way 843583537 at node 8005875031).
+    The MLIT page on linear metros lists the seven linear-motor subway lines in Japan (大阪, 東京, 神戸, 福岡, 横浜 and 仙台). 大江戸線 cars cannot run on 浅草線, so an E5000 electric locomotive tows them over the 汐留連絡線 to 馬込車両検修場 (https://www.kotsu.metro.tokyo.jp/initiatives/safety/measures_safety/subway/maintenance/). OSM names the connector (way 858821674) 都営地下鉄大江戸線 too, so it counts as linear-motor track and the boundary is where it meets 浅草線 (way 843583537 at node 8005875031).
 - name:
     - Osaka Metro長堀鶴見緑地線
     - Osaka Metro今里筋線

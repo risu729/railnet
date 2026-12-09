@@ -1,7 +1,12 @@
 // Japanese labels shown in the UI.
 
-import { FLAG_FREIGHT_ONLY, FLAG_SIDING, FLAG_TOW_ONLY, type GraphMeta } from "../graph/format.ts";
-import type { GaugeMode, IncludeRule } from "../networks/rules.ts";
+import {
+  FLAG_FREIGHT_ONLY,
+  FLAG_LINEAR_MOTOR,
+  FLAG_SIDING,
+  type GraphMeta,
+} from "../graph/format.ts";
+import type { GaugeMode, IncludeRule, PowerMode } from "../networks/rules.ts";
 
 export const GAUGE_MODE_LABEL: Record<GaugeMode, string> = {
   per: "軌間ごとに分ける",
@@ -13,9 +18,49 @@ export const INCLUDE_LABEL: Record<IncludeRule, string> = {
   includeSuspended: "休止区間",
   includeFreight: "貨物専用線",
   includeSidings: "側線・車両基地・専用線",
-  includeTowOnly: "牽引でしか通れない所",
   includeTram: "路面電車",
 };
+
+export const POWER_MODE_LABEL: Record<PowerMode, string> = {
+  any: "問わない",
+  current: "直流・交流・非電化で分ける",
+  system: "電圧・周波数・集電方式まで分ける",
+};
+
+export const SPLIT_LINEAR_LABEL = "リニアモーターの線を分ける";
+export const SPLIT_LINEAR_HINT =
+  "大江戸線などリニアモーターで走る車両は、普通の線路を自分で走れない";
+
+const SUPPLY_LABEL: Record<string, string> = {
+  contact_line: "架線",
+  rail: "第三軌条",
+  "4th_rail": "第四軌条",
+  "ground-level_power_supply": "地表集電",
+};
+
+const formatVolts = (volts: number): string =>
+  volts >= 1000 && volts % 1000 === 0 ? `${volts / 1000} kV` : `${volts} V`;
+
+/** An electrification key (`meta.powers`) in Japanese, such as 直流 1500 V・架線. */
+export function powerLabel(key: string): string {
+  if (key === "none") return "非電化";
+  if (key === "unknown") return "電化不明";
+  const parts = key.split(":");
+  const supply = (value: string | undefined): string =>
+    value === undefined ? "" : `・${SUPPLY_LABEL[value] ?? value}`;
+  if (parts[0] === "dc" && parts.length === 3) {
+    return `直流 ${formatVolts(Number(parts[1]))}${supply(parts[2])}`;
+  }
+  if (parts[0] === "ac" && parts.length === 4) {
+    return `交流 ${formatVolts(Number(parts[1]))} ${parts[2]} Hz${supply(parts[3])}`;
+  }
+  return key;
+}
+
+/** Labels of the electrification keys in a bitmask over `meta.powers`. */
+export function powerLabels(meta: GraphMeta, mask: number): string[] {
+  return meta.powers.filter((_, bit) => ((mask >>> bit) & 1) === 1).map(powerLabel);
+}
 
 const KIND_LABEL: Record<string, string> = {
   rail: "普通鉄道",
@@ -47,7 +92,7 @@ export function flagLabels(flags: number): string[] {
   const labels: string[] = [];
   if (flags & FLAG_FREIGHT_ONLY) labels.push("貨物専用");
   if (flags & FLAG_SIDING) labels.push("側線・車両基地・専用線");
-  if (flags & FLAG_TOW_ONLY) labels.push("牽引でのみ通行");
+  if (flags & FLAG_LINEAR_MOTOR) labels.push("リニアモーター");
   return labels;
 }
 

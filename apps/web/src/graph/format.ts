@@ -3,15 +3,18 @@
 // pipeline bug shows up as a load error instead of wrong networks.
 
 export const GRAPH_MAGIC = "SNRG";
-export const GRAPH_VERSION = 1;
+export const GRAPH_VERSION = 2;
 export const HEADER_BYTES = 16;
 /** `name[i]` value for a block without a name. */
 export const NO_NAME = 0xff_ff_ff_ff;
 
 export const FLAG_FREIGHT_ONLY = 1;
 export const FLAG_SIDING = 2;
-export const FLAG_TOW_ONLY = 4;
-const KNOWN_FLAGS = FLAG_FREIGHT_ONLY | FLAG_SIDING | FLAG_TOW_ONLY;
+export const FLAG_LINEAR_MOTOR = 4;
+const KNOWN_FLAGS = FLAG_FREIGHT_ONLY | FLAG_SIDING | FLAG_LINEAR_MOTOR;
+
+/** The current of an electrification key in `meta.powers`: dc, ac, none or unknown. */
+export const powerCurrent = (key: string): string => key.split(":", 1)[0]!;
 
 export const STATUS_ACTIVE = 0;
 export const STATUS_SUSPENDED = 1;
@@ -28,6 +31,8 @@ export interface GraphMeta {
   build_id: string;
   osm_timestamp: string;
   gauges: string[];
+  /** Electrification keys, such as `dc:1500:contact_line` (docs/connectivity.md). */
+  powers: string[];
   kinds: string[];
   names: string[];
   nblocks: number;
@@ -41,6 +46,8 @@ export interface Graph {
   nlinks: number;
   /** Bit i set = `meta.gauges[i]`. */
   gauges: Uint32Array;
+  /** Bit i set = `meta.powers[i]`. */
+  power: Uint32Array;
   /** Index into `meta.names`, or `NO_NAME`. */
   name: Uint32Array;
   lengthM: Float32Array;
@@ -96,7 +103,7 @@ export function parseMeta(value: unknown): GraphMeta {
       fail(`graph.meta.json ${key} is not a string`);
     }
   }
-  for (const key of ["gauges", "kinds", "names"]) {
+  for (const key of ["gauges", "powers", "kinds", "names"]) {
     if (!isStringArray(meta[key])) {
       fail(`graph.meta.json ${key} is not a list of strings`);
     }
@@ -110,6 +117,11 @@ export function parseMeta(value: unknown): GraphMeta {
   if (parsed.gauges.length > 32) {
     fail(`graph.meta.json lists ${parsed.gauges.length} gauges; the bitmask holds 32`);
   }
+  if (parsed.powers.length > 32) {
+    fail(
+      `graph.meta.json lists ${parsed.powers.length} electrification keys; the bitmask holds 32`,
+    );
+  }
   if (parsed.kinds.length > 256) {
     fail(`graph.meta.json lists ${parsed.kinds.length} kinds; a u8 holds 256`);
   }
@@ -118,7 +130,7 @@ export function parseMeta(value: unknown): GraphMeta {
 
 /** Byte length of `graph.bin` for the given counts. */
 export function graphByteLength(nblocks: number, nlinks: number): number {
-  const attributes = HEADER_BYTES + nblocks * 12 + nblocks * 3;
+  const attributes = HEADER_BYTES + nblocks * 16 + nblocks * 3;
   return align4(attributes) + nlinks * 8;
 }
 
@@ -183,6 +195,8 @@ export function parseGraph(meta: GraphMeta, buffer: ArrayBuffer): Graph {
   let offset = HEADER_BYTES;
   const gauges = u32Array(view, offset, nblocks);
   offset += nblocks * 4;
+  const power = u32Array(view, offset, nblocks);
+  offset += nblocks * 4;
   const name = u32Array(view, offset, nblocks);
   offset += nblocks * 4;
   const lengthM = f32Array(view, offset, nblocks);
@@ -199,10 +213,14 @@ export function parseGraph(meta: GraphMeta, buffer: ArrayBuffer): Graph {
   offset = align4(offset);
   const links = u32Array(view, offset, nlinks * 2);
 
-  const gaugeMask = meta.gauges.length === 32 ? 0xff_ff_ff_ff : (1 << meta.gauges.length) - 1;
+  const fullMask = (count: number): number => (count === 32 ? 0xff_ff_ff_ff : (1 << count) - 1);
+  const gaugeMask = fullMask(meta.gauges.length);
+  const powerMask = fullMask(meta.powers.length);
   for (let b = 0; b < nblocks; b++) {
     if ((gauges[b]! & ~gaugeMask) !== 0) fail(`block ${b} has a gauge bit outside meta.gauges`);
     if (gauges[b] === 0) fail(`block ${b} has no gauge`);
+    if ((power[b]! & ~powerMask) !== 0) fail(`block ${b} has a power bit outside meta.powers`);
+    if (power[b] === 0) fail(`block ${b} has no electrification key`);
     const nameIndex = name[b]!;
     if (nameIndex !== NO_NAME && nameIndex >= meta.names.length) {
       fail(`block ${b} name index ${nameIndex} is outside meta.names`);
@@ -220,5 +238,5 @@ export function parseGraph(meta: GraphMeta, buffer: ArrayBuffer): Graph {
     if (a === b) fail(`link ${i} joins block ${a} to itself`);
   }
 
-  return { meta, nblocks, nlinks, gauges, name, lengthM, kind, status, flags, links };
+  return { meta, nblocks, nlinks, gauges, power, name, lengthM, kind, status, flags, links };
 }

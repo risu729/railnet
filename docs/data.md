@@ -53,37 +53,44 @@ copied.
 ## Overrides
 
 `data/overrides.yaml` corrects OSM where it is wrong or incomplete. Entries are keyed
-by OSM way ID, or by node ID for joins, and every entry carries a `source:` URL
-(an operator press release, a 配線略図.net page and the like). An entry can set:
+by OSM way ID, by way `name` for linear-motor lines, or by node ID for joins, and every
+entry carries a `source:` URL (an operator press release, a 配線略図.net page and the
+like). An entry can set:
 
 - `gauge`;
 - `status`: `active` or `suspended`;
-- `tow_only`: the connection is usable only by towed movements;
+- `linear_motor`: on a way entry, `true` or `false` sets or clears flag linear_motor;
+  a `name` entry takes `linear_motor: true` only and marks every way with that `name`
+  tag ([connectivity](connectivity.md#electrification-and-drive));
 - `freight_only`: `true` sets flag freight_only, `false` clears it;
 - `force_join`: two node IDs that are one physical join;
 - `force_split`: a shared node that is not a physical join. Nothing connects at it; a
   way that passes through it stays continuous unless `split_ways` lists it
   ([connectivity](connectivity.md#segments)).
 
-The file is a YAML list. Each entry has exactly one target and a `source:` that must
-be an `http` or `https` URL; the build stops on an invalid entry, and on two entries
-that set one field of a way to different values or a node that is both force-joined
-and force-split. The build report lists every entry that matches nothing or changes
-nothing, and such an entry fails the build: a way that is not in the extract or is not
-included track (an override adds such a way only with `status`), a value OSM already
-has, a `force_join` node that no included way uses, a `force_split` node that no
-included way uses or that only one way reaches without `split_ways`, and a
-`split_ways` way that does not pass through its node. An override that OSM has caught
-up with is removed this way.
+The file is a YAML list. Each entry has exactly one target and a `source:` that must be
+an `http` or `https` URL; the build stops on an invalid entry, and on two entries that
+set one field of a way to different values or a node that is both force-joined and
+force-split. The build report lists every entry that matches nothing or changes nothing,
+and such an entry fails the build: a way that is not in the extract or is not included
+track, a `name` that no included way has or whose ways all have
+`propulsion=linear_motor` already (an override adds such a way only with `status`), a
+value OSM already has, a `force_join` node that no included way uses, a `force_split`
+node that no included way uses or that only one way reaches without `split_ways`, and a
+`split_ways` way that does not pass through its node. An override that OSM has caught up
+with is removed this way.
 
 ```yaml
 - way: 123456789 # or a list of way IDs
   gauge: "1067;1435" # millimetres, or monorail, agt, unknown
   status: suspended # active or suspended
-  tow_only: true
+  linear_motor: true
   freight_only: true
   source: https://example.com/press-release
   note: optional free text
+- name: [都営地下鉄大江戸線] # or one name
+  linear_motor: true
+  source: https://example.com/linear-metro
 - nodes: [111, 222]
   force_join: true
   source: https://example.com/track-diagram
@@ -93,12 +100,15 @@ up with is removed this way.
   source: https://example.com/track-diagram
 ```
 
-The first entry marks the 汐留連絡線 between 大江戸線 and 浅草線 as `tow_only`. Further
-entries are chosen from the build reports; for example, OSM tags the 1067 mm side of the
-Seikan Tunnel as one passenger line, so it stays connected when freight track is
-excluded until an override sets `freight_only: true` on the 1067 mm-only ways that lead
-into the dual-gauge section. Flags apply to whole blocks, so the dual-gauge ways
-themselves must not get the flag: that would also disable their 1435 mm side. The
+The first entries name the seven linear-motor subway lines that the MLIT lists
+(<https://www.mlit.go.jp/common/000219689.pdf>), by their way names read from the OSM
+API on 2026-12-09; OSM also names the 汐留連絡線 (way 858821674) 都営地下鉄大江戸線, so
+it is linear-motor track too, and 大江戸線 meets other track where it meets 浅草線.
+Further entries are chosen from the build reports; for example, OSM tags the 1067 mm
+side of the Seikan Tunnel as one passenger line, so it stays connected when freight
+track is excluded until an override sets `freight_only: true` on the 1067 mm-only ways
+that lead into the dual-gauge section. Flags apply to whole blocks, so the dual-gauge
+ways themselves must not get the flag: that would also disable their 1435 mm side. The
 expected-connectivity check for this case is unverified until then.
 
 ## Validation
@@ -111,8 +121,12 @@ expected-connectivity check for this case is unverified until then.
   (`same`), in different networks (`different`) or reach no enabled track (`absent`)
   under the default rules or the rules a check names.
   [`data/expected/kanto.yaml`](../data/expected/kanto.yaml) checks that 大江戸線 joins
-  浅草線 only through the tow-only 汐留連絡線: one network by default, separate without
-  tow-only connections. The connections the table lists
+  浅草線 through the 汐留連絡線 by default and is separate with `splitLinear`, and that
+  the 東北本線 at 宇都宮 (DC) and 白河 (AC) are separate with `powerMode: current`.
+  [`data/expected/linear-motor.yaml`](../data/expected/linear-motor.yaml) checks that
+  each linear-motor line stays one network with `splitLinear`; 長堀鶴見緑地線,
+  グリーンライン and 仙台's 東西線 are `unverified: true` because their two tracks are
+  not joined in OSM. The connections the table lists
   but nobody has verified (津軽鉄道, 弘南鉄道, 福島交通, 岩手開発鉄道, 秋田内陸縦貫鉄道
   at 鷹巣, and others noted in the file) are `unverified: true`, and so is the JR
   Freight station 秋田港, whose nearby tracks reach no network under the default rules
