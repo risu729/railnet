@@ -110,6 +110,7 @@ def test_unreadable_gauge():
         # Missing or unreadable: inferred from the neighbours.
         ({}, None),
         ({"electrified": "yes", "voltage": "1500"}, None),
+        ({"electrified": "", "voltage": "1500"}, None),
         ({"electrified": "contact_line"}, None),
         ({"electrified": "contact_line", "voltage": "20000"}, None),
         ({"electrified": "contact_line", "voltage": "1.5kV"}, None),
@@ -124,6 +125,7 @@ def test_powers_from_tags(tags, expected):
 def test_unreadable_power():
     assert unreadable_power({"electrified": "yes", "voltage": "1500"}) == "electrified=yes voltage=1500"
     assert unreadable_power({"electrified": "no"}) is None
+    assert unreadable_power({"electrified": "", "voltage": "1500"}) == "electrified= voltage=1500"
     assert unreadable_power({}) is None
 
 

@@ -83,8 +83,9 @@ export function decodeRulesHash(text: string): Rules | undefined {
     return rules;
   }
   // Links shared before 2026-12-10 (`per-01111`): suspended, freight, sidings, the
-  // removed tow-only switch, tram.
-  const old = /^(per|dual|any)-([01])([01])([01])[01]([01])$/.exec(text);
+  // removed tow-only switch, tram. Leaving out tow-only track split 大江戸線 from 浅草線,
+  // which splitLinear now does.
+  const old = /^(per|dual|any)-([01])([01])([01])([01])([01])$/.exec(text);
   if (!old) return undefined;
   return {
     ...DEFAULT_RULES,
@@ -92,6 +93,7 @@ export function decodeRulesHash(text: string): Rules | undefined {
     includeSuspended: old[2] === "1",
     includeFreight: old[3] === "1",
     includeSidings: old[4] === "1",
-    includeTram: old[5] === "1",
+    splitLinear: old[5] === "0",
+    includeTram: old[6] === "1",
   };
 }

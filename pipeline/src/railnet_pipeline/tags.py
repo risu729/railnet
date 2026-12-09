@@ -130,7 +130,7 @@ def powers_from_tags(tags: Mapping[str, str]) -> frozenset[str] | None:
     supplies = _items(electrified)
     volts = _items(tags.get("voltage"))
     hertz = _items(tags.get("frequency"))
-    if not volts or any(s not in POWER_SUPPLIES for s in supplies):
+    if not supplies or not volts or any(s not in POWER_SUPPLIES for s in supplies):
         return None
     count = max(len(supplies), len(volts), len(hertz))
     if any(len(items) not in (0, 1, count) for items in (supplies, volts, hertz)):
@@ -157,7 +157,7 @@ def powers_from_tags(tags: Mapping[str, str]) -> frozenset[str] | None:
 
 def unreadable_power(tags: Mapping[str, str]) -> str | None:
     """The raw electrification tags when the way has `electrified` but the pipeline
-    cannot read a key from them, as `electrified=...;voltage=...;frequency=...`."""
+    cannot read a key from them, as `electrified=... voltage=... frequency=...`."""
     if "electrified" not in tags or powers_from_tags(tags) is not None:
         return None
     return " ".join(f"{key}={tags[key]}" for key in ("electrified", "voltage", "frequency") if key in tags)

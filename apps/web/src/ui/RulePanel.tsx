@@ -12,6 +12,7 @@ import {
   GAUGE_MODE_LABEL,
   INCLUDE_LABEL,
   POWER_MODE_LABEL,
+  POWER_MODE_HINT,
   SPLIT_LINEAR_HINT,
   SPLIT_LINEAR_LABEL,
 } from "./labels.ts";
@@ -24,6 +25,7 @@ interface Props {
 export function RulePanel({ rules, onChange }: Props) {
   const selectId = useId();
   const powerId = useId();
+  const powerHintId = useId();
   const hintId = useId();
   const isDefault = JSON.stringify(rules) === JSON.stringify(DEFAULT_RULES);
   return (
@@ -63,6 +65,7 @@ export function RulePanel({ rules, onChange }: Props) {
           <select
             id={powerId}
             value={rules.powerMode}
+            aria-describedby={powerHintId}
             onChange={(event) => onChange({ ...rules, powerMode: event.target.value as PowerMode })}
           >
             {POWER_MODES.map((mode) => (
@@ -72,6 +75,9 @@ export function RulePanel({ rules, onChange }: Props) {
             ))}
           </select>
         </label>
+        <p id={powerHintId} className="hint">
+          {POWER_MODE_HINT}
+        </p>
         <label className="check">
           <input
             type="checkbox"

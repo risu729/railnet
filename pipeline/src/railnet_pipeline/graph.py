@@ -207,7 +207,9 @@ def _prepare_ways(
             linear_names[name] = linear_names.get(name, False) or not tagged_linear
             linear = True
         if override is not None and override.linear_motor is not None:
-            if tagged_linear == override.linear_motor:
+            # Compare with what the tags and name entries give; an inferred value is not
+            # known yet, so an override of track in no passenger route always counts.
+            if linear is not None and linear == override.linear_motor:
                 problems.append(
                     f"way {way_id}: linear_motor is already {str(override.linear_motor).lower()} without the override"
                 )

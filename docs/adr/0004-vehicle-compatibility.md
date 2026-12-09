@@ -66,7 +66,7 @@ work with the map markers for the places where a car cannot go on.
 ## Verification
 
 - The pipeline and the web app test the drive and the three power modes on
-  `tests/fixtures/mini.osm` (ways 501 to 504 and 801 to 805).
+  `tests/fixtures/mini.osm` (ways 501 to 505 and 801 to 805).
 - [`data/expected/kanto.yaml`](../../data/expected/kanto.yaml) checks that 大江戸線
   joins 浅草線 by default and is separate with `splitLinear`, and that 宇都宮 (DC) and
   白河 (AC) are separate with `powerMode: current`.

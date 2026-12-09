@@ -74,9 +74,10 @@ an `http` or `https` URL; the build stops on an invalid entry, and on two entrie
 set one field of a way to different values or a node that is both force-joined and
 force-split. The build report lists every entry that matches nothing or changes nothing,
 and such an entry fails the build: a way that is not in the extract or is not included
-track, a `name` that no included way or its route relation has, or whose ways all have
-`propulsion=linear_motor` already (an override adds such a way only with `status`), a
-value OSM already has, a `force_join` node that no included way uses, a `force_split`
+track (an override adds such a way only with `status`), a `name` that no included way
+or its route relation has, or whose ways all have `propulsion=linear_motor` already, a
+value OSM already has (for `linear_motor`, the value the tags and `name` entries already
+give), a `force_join` node that no included way uses, a `force_split`
 node that no included way uses or that only one way reaches without `split_ways`, and a
 `split_ways` way that does not pass through its node. An override that OSM has caught up
 with is removed this way.
@@ -125,21 +126,21 @@ expected-connectivity check for this case is unverified until then.
   浅草線 through the 汐留連絡線 by default and is separate with `splitLinear`, and that
   the 東北本線 at 宇都宮 (DC) and 白河 (AC) are separate with `powerMode: current`.
   [`data/expected/linear-motor.yaml`](../data/expected/linear-motor.yaml) checks that
-  each linear-motor line stays one network with `splitLinear`; 長堀鶴見緑地線,
-  グリーンライン and 仙台's 東西線 are `unverified: true` because their two tracks are
-  not joined in OSM. The connections the table lists
-  but nobody has verified (津軽鉄道, 弘南鉄道, 福島交通, 岩手開発鉄道, 秋田内陸縦貫鉄道
-  at 鷹巣, and others noted in the file) are `unverified: true`, and so is the JR
-  Freight station 秋田港, whose nearby tracks reach no network under the default rules
-  (owner, 2026-12-09 17:02 UTC, 02:02 JST on 12-10: station names are not that
-  important): they appear in the report but never fail the build. A `same` check also
-  needs at least 95% of each line reference's enabled length in the common network, so a
-  break inside a line fails it even when the line's ends share a network; pieces of the
-  line shorter than 1 km in total per other network are ignored, and the longer ones are
-  reported. Station references need only one of their nearby tracks in the network,
-  since other lines often pass within the station radius. An `absent` check fails when a
-  reference is not found at all (a misspelt name would otherwise pass), unless it sets
-  `allow_missing: true`, as the checks of abolished sections do.
+  each linear-motor line stays one network with `splitLinear`; 長堀鶴見緑地線 and 仙台's
+  東西線 are `unverified: true` because their two tracks are not joined in OSM. The
+  connections the table lists but nobody has verified (津軽鉄道, 弘南鉄道, 福島交通,
+  岩手開発鉄道, 秋田内陸縦貫鉄道 at 鷹巣, and others noted in the file) are
+  `unverified: true`, and so is the JR Freight station 秋田港, whose nearby tracks reach
+  no network under the default rules (owner, 2026-12-09 17:02 UTC, 02:02 JST on 12-10:
+  station names are not that important): they appear in the report but never fail the
+  build. A `same` check also needs at least 95% of each line reference's enabled length
+  in the common network, so a break inside a line fails it even when the line's ends
+  share a network; pieces of the line shorter than 1 km in total per other network are
+  ignored, and the longer ones are reported. Station references need only one of their
+  nearby tracks in the network, since other lines often pass within the station radius.
+  An `absent` check fails when a reference is not found at all (a misspelt name would
+  otherwise pass), unless it sets `allow_missing: true`, as the checks of abolished
+  sections do.
 - A station reference is located at points, and its tracks are the tracks within
   `station_radius_m` of them. The points are the first of these that the
   reference's bbox holds for the name: the station's OSM nodes; else the centroids of
@@ -166,7 +167,10 @@ expected-connectivity check for this case is unverified until then.
 - Every build writes `work/report.md` and `work/report.json`: segment, block and link
   counts; length by kind and status; the length of track without `gauge` (split into
   inferred and unknown, with the unknown ways); `gauge` values that could not be read
-  and gauge keys beyond the 32 that fit, with their ways; rail ends within 5 m of an
+  and gauge keys beyond the 32 that fit, with their ways; electrification length by
+  source (tag, inferred, unknown) and by key, the unknown ways, electrification tags
+  that could not be read and keys beyond the 32 that fit, with their ways, and the
+  length of linear-motor track by name; rail ends within 5 m of an
   edge of another track that they do not share a node with (ways that already share a
   node are skipped; closest first); shared nodes where two ways pass through each other
   without `railway=railway_crossing`; ways that end at a diamond crossing without a

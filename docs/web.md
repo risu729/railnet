@@ -139,7 +139,9 @@ tile is highlighted but not zoomed to.
 
 The panel (a bottom sheet below 720 px width) has the rules (軌間の扱い, the four
 switches, and under 同じ車両が自分で走れる範囲 the 電化 choice and the
-リニアモーターの線を分ける switch with a one-line explanation), the selected network
+リニアモーターの線を分ける switch, each with a one-line explanation: the 電化 one says
+that an electric car keeps to one supply and that track whose electrification is
+unknown is split off), the selected network
 (only its title is an `aria-live` region), the network list sorted by length (50 at a
 time; a selected network further down is shown on its own below the list instead of
 growing it), and the build information: OSM timestamp in Japan time, build ID, block and
@@ -147,7 +149,8 @@ link counts and the computation time. Rule choices are kept in `localStorage`
 (`railnet:rules:v1`) and in the URL hash (`#rules=per-0111-any-0`: gauge mode;
 suspended, freight, sidings and tram as 0 or 1; power mode; splitLinear as 0 or 1), so a
 view can be shared. A hash of the form used before 2026-12-10 (`per-01111`, with the
-removed tow-only switch fourth) still opens, with the new rules at their defaults; the
+removed tow-only switch fourth) still opens: a 0 there becomes splitLinear, which keeps
+大江戸線 apart from 浅草線 as before, and the power mode is `any`; the
 hash wins over the stored choice, and a `hashchange` (for example the browser's back
 button, or a shared link opened in the same tab) applies the rules it holds.
 

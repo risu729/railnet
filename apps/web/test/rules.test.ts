@@ -43,6 +43,7 @@ test("links shared before the tow-only switch was removed still open", () => {
     includeFreight: false,
     includeSidings: true,
     includeTram: false,
+    splitLinear: true,
   });
 });
 

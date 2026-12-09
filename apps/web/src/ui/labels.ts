@@ -27,6 +27,9 @@ export const POWER_MODE_LABEL: Record<PowerMode, string> = {
   system: "電圧・周波数・集電方式まで分ける",
 };
 
+export const POWER_MODE_HINT =
+  "電車が同じ電気のまま走れる線路だけをつなぐ（気動車なら電化を問わない）。電化が分からない線路は切り離す";
+
 export const SPLIT_LINEAR_LABEL = "リニアモーターの線を分ける";
 export const SPLIT_LINEAR_HINT =
   "大江戸線などリニアモーターで走る車両は、普通の線路を自分で走れない";
