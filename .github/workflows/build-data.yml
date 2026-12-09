@@ -5,8 +5,14 @@ on:
     # Mondays 19:23 UTC (Tuesdays 04:23 JST), after Geofabrik's daily extract.
     - cron: "23 19 * * 1"
   workflow_dispatch:
+    inputs:
+      accept_changes:
+        description: Accept large network changes against the previous build (still reported, never failing)
+        type: boolean
+        default: false
 
-# One build at a time; a queued run waits instead of cancelling a running one.
+# One build or extract refresh (refresh-osm.yml) at a time; a queued run waits instead
+# of cancelling a running one.
 concurrency:
   group: build-data
   cancel-in-progress: false
@@ -27,7 +33,7 @@ jobs:
     timeout-minutes: 180
     permissions:
       contents: read
-      actions: read # Download the graph artifact of the previous successful run.
+      actions: read # Download the network snapshot of the previous successful run.
     steps:
       - name: Check out source
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -41,59 +47,54 @@ jobs:
       - name: Restore the Japan extract
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
-          path: work/osm
-          key: osm-japan-${{ github.run_id }}
+          path: ${{ env.EXTRACT }}
+          key: osm-japan-${{ github.run_id }}-${{ github.run_attempt }}
           restore-keys: osm-japan-
       - name: Update or download the Japan extract
+        id: extract
         # Geofabrik asks for updates with replication diffs instead of repeated
-        # downloads (docs/data.md); a full download happens only without a cached file.
+        # downloads (docs/data.md); update-extract downloads only when it has to.
         run: |
-          mkdir -p work/osm
-          if [[ -f "${EXTRACT}" ]]; then
-            for _ in 1 2 3 4 5; do
-              status=0
-              uv run --locked --project pipeline pyosmium-up-to-date -v "${EXTRACT}" || status=${?}
-              # 0: up to date; 1: more diffs are waiting; anything else: the file is unchanged.
-              if [[ ${status} -eq 0 ]]; then
-                break
-              elif [[ ${status} -ne 1 ]]; then
-                echo "::warning::pyosmium-up-to-date failed with status ${status}; downloading the extract again"
-                rm -f "${EXTRACT}"
-                break
-              fi
-            done
-          fi
-          if [[ ! -f "${EXTRACT}" ]]; then
-            curl --fail --location --silent --show-error --retry 3 --output "${EXTRACT}" \
-              https://download.geofabrik.de/asia/japan-latest.osm.pbf
-          fi
+          result=$(uv run --locked --project pipeline senro-pipeline update-extract "${EXTRACT}")
+          echo "Extract: ${result}"
+          echo "result=${result}" >>"${GITHUB_OUTPUT}"
           ls -l "${EXTRACT}"
       - name: Save the Japan extract
+        # An unchanged file is already in the cache under the key it was restored from.
+        if: ${{ steps.extract.outputs.result != 'unchanged' }}
         uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
-          path: work/osm
-          key: osm-japan-${{ github.run_id }}
-      - name: Download the previous graph
+          path: ${{ env.EXTRACT }}
+          key: osm-japan-${{ github.run_id }}-${{ github.run_attempt }}
+      - name: Download the previous network snapshot
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
+        # A missing baseline only skips the comparison: the first run, or an expired or
+        # missing artifact.
         run: |
-          run_id=$(gh run list --workflow build-data.yml --status success --limit 1 --json databaseId --jq '.[0].databaseId // empty')
-          if [[ -n "${run_id}" ]]; then
-            gh run download "${run_id}" --name graph --dir work/previous
-          else
-            echo "No previous successful run; the report skips the network comparison."
+          run_id=$(gh run list --workflow build-data.yml --branch main --status success --limit 1 \
+            --json databaseId --jq '.[0].databaseId // empty') || run_id=""
+          if [[ -z "${run_id}" ]]; then
+            echo "::warning::No baseline: no successful run on main was found; the report skips the network comparison."
+          elif ! gh run download "${run_id}" --name networks --dir work/previous; then
+            echo "::warning::No baseline: run ${run_id} has no networks artifact (missing or expired); the report skips the network comparison."
           fi
       - name: Build the graph and validate it
+        env:
+          ACCEPT_CHANGES: ${{ inputs.accept_changes }}
         run: |
-          previous=()
-          meta=$(find work/previous -name graph.meta.json -print -quit 2>/dev/null || true)
-          if [[ -n "${meta}" ]]; then
-            previous=(--previous "$(dirname "${meta}")")
+          args=()
+          if [[ -f work/previous/networks.json ]]; then
+            args+=(--previous work/previous/networks.json)
           fi
-          mise run //pipeline:build -- "${EXTRACT}" "${previous[@]}"
+          if [[ "${ACCEPT_CHANGES}" == true ]]; then
+            args+=(--accept-changes)
+          fi
+          # GNU time logs the peak memory (Maximum resident set size).
+          /usr/bin/time -v mise run //pipeline:build -- "${EXTRACT}" "${args[@]}"
       - name: Build the tiles and check the asset budget
-        run: mise run //pipeline:tiles
+        run: /usr/bin/time -v mise run //pipeline:tiles
       - name: Upload the report
         if: ${{ always() }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -105,11 +106,11 @@ jobs:
             work/build.json
             work/budget.json
           if-no-files-found: ignore
-      - name: Upload the graph
+      - name: Upload the network snapshot
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: graph
-          path: dist/graph/
+          name: networks
+          path: work/networks.json
           if-no-files-found: error
       - name: Upload the published files
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -121,7 +122,8 @@ jobs:
   report-failure:
     name: Report a failed build
     needs: build
-    if: ${{ failure() }}
+    # Also after a timeout or a cancelled run.
+    if: ${{ always() && needs.build.result != 'success' }}
     runs-on: ubuntu-26.04
     timeout-minutes: 10
     permissions:
@@ -142,10 +144,11 @@ jobs:
           title="Data build failed"
           body=$(mktemp)
           {
-            echo "The [data build run](${RUN_URL}) failed, so nothing was published."
+            echo "The [data build run](${RUN_URL}) did not succeed, so nothing was published."
             echo
             if [[ -f report/report.md ]]; then
-              head -c 60000 report/report.md
+              # OSM names may contain "@"; keep them from mentioning anyone.
+              head -c 60000 report/report.md | sed 's/@/\&#64;/g'
             else
               echo "The build wrote no report; see the run log."
             fi
