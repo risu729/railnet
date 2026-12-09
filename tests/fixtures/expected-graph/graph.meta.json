@@ -1,0 +1,42 @@
+{
+  "version": 1,
+  "build_id": "20261208T120000Z-cb7dd6e9",
+  "osm_timestamp": "2026-12-08T12:00:00Z",
+  "gauges": [
+    "1067",
+    "1435",
+    "monorail",
+    "agt",
+    "unknown"
+  ],
+  "kinds": [
+    "rail",
+    "narrow_gauge",
+    "subway",
+    "light_rail",
+    "tram",
+    "monorail"
+  ],
+  "names": [
+    "U線",
+    "W線",
+    "X線",
+    "モノレール線",
+    "不明線",
+    "休止線",
+    "先端線",
+    "函館本線",
+    "北海道新幹線",
+    "南北線",
+    "城南線",
+    "大江戸線",
+    "汐留連絡線",
+    "津軽線",
+    "浅草線",
+    "海峡線",
+    "臨港線",
+    "高浜線"
+  ],
+  "nblocks": 23,
+  "nlinks": 15
+}
