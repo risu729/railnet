@@ -10,6 +10,8 @@ from .model import (
     GAUGE_AGT,
     GAUGE_MONORAIL,
     KINDS,
+    POWER_NONE,
+    POWER_SUPPLIES,
     STATUS_ACTIVE,
     STATUS_SUSPENDED,
 )
@@ -24,6 +26,10 @@ TURNTABLE_RAILWAY = frozenset({"turntable", "traverser"})
 STATION_MODES = ("train", "subway", "light_rail", "tram", "monorail")
 
 _GAUGE_ITEM = re.compile(r"^\s*(\d+)\s*(mm)?\s*$")
+_NUMBER = re.compile(r"^\s*(\d+)\s*$")
+# A `voltage` without `frequency` is read as direct current up to this value: Japanese
+# DC systems use 600 to 1500 V and AC systems 20 kV or 25 kV.
+DC_MAX_VOLTS = 3000
 
 
 @dataclass(frozen=True)
@@ -103,8 +109,68 @@ def unreadable_gauge(tags: Mapping[str, str], kind: str) -> str | None:
     return None if parse_gauge_items(value)[1] else value
 
 
+def _items(value: str | None) -> list[str]:
+    return [item.strip() for item in value.split(";")] if value else []
+
+
+def powers_from_tags(tags: Mapping[str, str]) -> frozenset[str] | None:
+    """Electrification keys of a way (docs/connectivity.md#electrification), or None
+    when `electrified`, `voltage` or `frequency` is missing or unreadable and the
+    electrification has to be inferred.
+
+    `electrified=no` is `none`. Otherwise each `;`-separated item of `electrified`,
+    `voltage` and `frequency` gives one key; a tag with one item applies to all items
+    of the others, and lists of different lengths are unreadable. A `voltage` without
+    `frequency` is direct current up to DC_MAX_VOLTS and unreadable above it.
+    """
+    electrified = tags.get("electrified")
+    if electrified is None:
+        return None
+    if electrified.strip() == "no":
+        return frozenset({POWER_NONE})
+    supplies = _items(electrified)
+    volts = _items(tags.get("voltage"))
+    hertz = _items(tags.get("frequency"))
+    if not supplies or not volts or any(s not in POWER_SUPPLIES for s in supplies):
+        return None
+    count = max(len(supplies), len(volts), len(hertz))
+    if any(len(items) not in (0, 1, count) for items in (supplies, volts, hertz)):
+        return None
+    keys: set[str] = set()
+    for i in range(count):
+        supply = supplies[0 if len(supplies) == 1 else i]
+        volt_match = _NUMBER.match(volts[0 if len(volts) == 1 else i])
+        if volt_match is None or int(volt_match.group(1)) == 0:
+            return None
+        volt = int(volt_match.group(1))
+        if hertz:
+            hertz_match = _NUMBER.match(hertz[0 if len(hertz) == 1 else i])
+            if hertz_match is None:
+                return None
+            frequency = int(hertz_match.group(1))
+        elif volt <= DC_MAX_VOLTS:
+            frequency = 0
+        else:
+            return None
+        keys.add(f"dc:{volt}:{supply}" if frequency == 0 else f"ac:{volt}:{frequency}:{supply}")
+    return frozenset(keys)
+
+
+def unreadable_power(tags: Mapping[str, str]) -> str | None:
+    """The raw electrification tags when the way has `electrified` but the pipeline
+    cannot read a key from them, as `electrified=... voltage=... frequency=...`."""
+    if "electrified" not in tags or powers_from_tags(tags) is not None:
+        return None
+    return " ".join(f"{key}={tags[key]}" for key in ("electrified", "voltage", "frequency") if key in tags)
+
+
+def is_linear_motor(tags: Mapping[str, str]) -> bool:
+    """`propulsion=linear_motor`: track for cars driven by linear motors."""
+    return tags.get("propulsion") == "linear_motor"
+
+
 def flags_from_tags(tags: Mapping[str, str], passenger_route: bool) -> int:
-    """Flags freight_only and siding; tow_only comes from overrides only.
+    """Flags freight_only and siding; linear_motor is set in graph.py.
 
     `passenger_route` is True when the way is a member of a passenger route relation
     (route=train|subway|tram|light_rail|monorail): such a way is never freight_only.

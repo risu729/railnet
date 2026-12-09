@@ -80,6 +80,7 @@ export const SAMPLE_BLOCKS: SampleBlock[] = [
     gauges: ["1067"],
     kind: "rail",
     status: STATUS_SUSPENDED,
+    powers: ["none"],
     line: [P.nakaoguni, [140.53, 41.12], P.minmaya],
   },
   {
@@ -158,12 +159,33 @@ function lineLength(line: Coordinates): number {
   return total;
 }
 
+// Simplified electrification: Shinkansen 25 kV AC, conventional lines 20 kV AC, the
+// tram 600 V DC; a block that sets `powers` keeps it.
+const SAMPLE_POWERS = [
+  "dc:600:contact_line",
+  "ac:20000:50:contact_line",
+  "ac:25000:50:contact_line",
+  "none",
+];
+const samplePowers = (block: SampleBlock): readonly string[] =>
+  block.powers ??
+  (block.kind === "tram"
+    ? ["dc:600:contact_line"]
+    : block.gauges.includes("1435")
+      ? ["ac:25000:50:contact_line"]
+      : ["ac:20000:50:contact_line"]);
+
 export const sampleGraph = (): GraphInput => ({
   buildId: "sample",
   osmTimestamp: "2026-12-09T00:00:00Z",
   gauges: ["1067", "1435", "1372"],
+  powers: SAMPLE_POWERS,
   kinds: ["rail", "tram"],
-  blocks: SAMPLE_BLOCKS.map(({ line, ...block }) => ({ ...block, lengthM: lineLength(line) })),
+  blocks: SAMPLE_BLOCKS.map(({ line, ...block }) => ({
+    ...block,
+    powers: samplePowers({ line, ...block }),
+    lengthM: lineLength(line),
+  })),
   links: SAMPLE_LINKS,
 });
 
