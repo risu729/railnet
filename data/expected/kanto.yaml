@@ -22,4 +22,115 @@ checks:
     rules: {powerMode: current}
     different:
       - {station: 宇都宮, gauge: "1067"}
-      - {station: 白河}
+      - station: 白河
+
+  # Private and third-sector railways and JR, checked against outside sources on
+  # 2026-12-09 and 2026-12-10. A link used only for deliveries counts as a join.
+  # `unverified: true` marks the ones whose evidence is weak.
+  - name: 上毛電気鉄道 joins 東武桐生線 at 赤城
+    source: https://www.haisenryakuzu.net/documents/pr/jomo/
+    same:
+      - 上毛電気鉄道上毛線
+      - 東武鉄道桐生線
+  - name: 銚子電気鉄道 joins JR at 銚子
+    source: https://www.haisenryakuzu.net/documents/pr/choshi/
+    note: The rails join at the east end of JR platforms 2 and 3; the overhead wire does not.
+    same:
+      - 銚子電気鉄道線
+      - 総武本線
+  - name: 流鉄流山線 joins JR 常磐線 at 馬橋
+    source: https://tetsudo-ch.com/13005331.html
+    note: >-
+      流鉄 bought ex-JR 211系 cars in 2025 and connects with JR at 馬橋; the 馬橋 diagram draws the link at the 日暮里 end (https://www.haisenryakuzu.net/documents/pr/ryutetsu/).
+    same:
+      - 流鉄流山線
+      - 常磐線
+  - name: 関東鉄道常総線 joins JR 水戸線 at 下館
+    source: https://www.haisenryakuzu.net/documents/pr/kanto/joso/
+    same:
+      - 関東鉄道常総線
+      - 水戸線
+  - name: 関東鉄道竜ヶ崎線 is separate from JR at 佐貫
+    source: https://www.haisenryakuzu.net/documents/pr/kanto/ryugasaki/
+    different:
+      - 関東鉄道竜ヶ崎線
+      - 常磐線
+  - name: つくばエクスプレス is separate from every other railway
+    unverified: true
+    source: https://ja.wikipedia.org/wiki/%E9%A6%96%E9%83%BD%E5%9C%8F%E6%96%B0%E9%83%BD%E5%B8%82%E9%89%84%E9%81%93%E3%81%A4%E3%81%8F%E3%81%B0%E3%82%A8%E3%82%AF%E3%82%B9%E3%83%97%E3%83%AC%E3%82%B9
+    note: ja.wikipedia only (its cars arrive by road).
+    different:
+      - つくばエクスプレス
+      - 常磐線
+  - name: 西武多摩川線 joins JR 中央線 at 武蔵境
+    source: https://tetsudo-ch.com/8760481.html
+    same:
+      - 西武多摩川線
+      - 中央本線
+  - name: 京王井の頭線 is separate from JR, 東急 and 小田急
+    source: https://www.haisenryakuzu.net/documents/pr/keio/inokashira/
+    different:
+      - 京王電鉄井の頭線
+      - 中央本線
+  - name: 江ノ島電鉄 is separate from JR and 小田急
+    source: https://www.haisenryakuzu.net/documents/pr/enoshima/
+    different:
+      - 江ノ島電鉄
+      - 東海道本線
+  - name: 宇都宮ライトレール is separate from JR
+    source: https://tetsudo-ch.com/11500243.html
+    note: Its cars came to the 平石 depot by road.
+    different:
+      - 宇都宮芳賀ライトレール線
+      - 宇都宮線
+  - name: The 1067 mm side of 京急逗子線 joins JR 横須賀線 at 逗子 through the 総合車両製作所 line
+    source: https://www.haisenryakuzu.net/documents/pr/keikyu/zushi/
+    note: >-
+      The 1067 mm 専用線 leaves the dual-gauge track at the north end of 神武寺 and joins the JR tracks next to 逗子 platform 3.
+    same:
+      - {station: 神武寺, gauge: "1067"}
+      - 横須賀線
+  - name: いすみ鉄道 joins JR 外房線 at 大原 and 小湊鐵道 at 上総中野 when suspended track is included
+    source: https://www.haisenryakuzu.net/documents/pr/isumi/
+    note: >-
+      いすみ鉄道 has run no trains since 2024-10 and an override marks it suspended (https://www.isumirail.co.jp/).
+    rules: {includeSuspended: true}
+    same:
+      - {line: [いすみ線, いすみ鉄道いすみ線]}
+      - {line: [小湊鉄道線, 小湊鐵道]}
+      - 外房線
+  - name: 東京メトロ 銀座線 and 丸ノ内線 join at 赤坂見附
+    unverified: true
+    source: https://ja.wikipedia.org/wiki/%E8%B5%A4%E5%9D%82%E8%A6%8B%E9%99%84%E9%A7%85
+    note: ja.wikipedia only.
+    same:
+      - 東京メトロ銀座線
+      - 東京メトロ丸ノ内線
+  - name: 東京メトロ 銀座線 is separate from 都営浅草線
+    unverified: true
+    source: https://ja.wikipedia.org/wiki/%E6%9D%B1%E4%BA%AC%E3%83%A1%E3%83%88%E3%83%AD%E4%B8%B8%E3%83%8E%E5%86%85%E7%B7%9A
+    note: ja.wikipedia only; new 丸ノ内線 cars came by road from 横浜本牧.
+    different:
+      - 東京メトロ銀座線
+      - 都営地下鉄浅草線
+  - name: 横浜市営地下鉄 ブルーライン is separate from グリーンライン
+    unverified: true
+    note: No source describes a link; グリーンライン cars were craned onto the viaduct near センター北.
+    different:
+      - 横浜市営地下鉄ブルーライン
+      - 横浜市営地下鉄グリーンライン
+  - name: 東北新幹線 and 東海道新幹線 do not join at 東京
+    unverified: true
+    source: https://ja.wikipedia.org/wiki/%E6%9D%B1%E5%8C%97%E6%96%B0%E5%B9%B9%E7%B7%9A
+    note: ja.wikipedia only.
+    different:
+      - {line: 東北新幹線, gauge: "1435"}
+      - {line: 東海道新幹線, gauge: "1435"}
+  - name: With いすみ鉄道 suspended, 小湊鐵道 is separate from JR
+    unverified: true
+    source: https://www.haisenryakuzu.net/documents/pr/kominato/
+    note: >-
+      Neither the 小湊鐵道 nor the JR 内房線 diagram of 五井 draws a link (https://www.haisenryakuzu.net/documents/jr/east/uchibo/); new cars have come to 小湊鐵道 by road.
+    different:
+      - {line: [小湊鉄道線, 小湊鐵道]}
+      - 内房線
