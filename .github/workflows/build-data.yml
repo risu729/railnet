@@ -100,7 +100,11 @@ jobs:
         run: |
           if [[ -f work/report.md ]]; then
             head -c 1000000 work/report.md >> "${GITHUB_STEP_SUMMARY}"
+            # OSM names could start a line with `::`; stop workflow commands around them.
+            token="$(uuidgen)"
+            echo "::stop-commands::${token}"
             cat work/report.md
+            echo "::${token}::"
           fi
       - name: Build the tiles and check the asset budget
         run: /usr/bin/time -v mise run //pipeline:tiles

@@ -75,7 +75,7 @@ def test_report_lists_industrial_lines_with_their_networks(mini):
     siding = next(s for s in build.segments if s.way == 120)
     siding.attrs = dataclasses.replace(siding.attrs, flags=siding.attrs.flags | FLAG_SIDING | FLAG_FREIGHT_ONLY)
     siding.name = "テスト専用線"
-    industrial = build_report(build, "b", [], None)["industrial_lines"]
+    industrial = build_report(build, "b", [], None)["freight_sidings"]
     item = next(i for i in industrial["items"] if i["name"] == "テスト専用線")
     # Way 120 is the freight connector between the Honshu line and the tunnel.
     assert item["km"] > 0 and item["networks"][0]["name"] == "海峡線"
