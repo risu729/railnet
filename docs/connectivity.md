@@ -277,7 +277,7 @@ The web app reads it first to find the current build.
 
 ```json
 {
-  "version": 1,
+  "version": 3,
   "build_id": "...",
   "osm_timestamp": "2026-12-09T00:00:00Z",
   "gauges": ["1067", "..."],

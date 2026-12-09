@@ -24,13 +24,14 @@
 
 1. `latest.json` (fetched with `cache: "no-cache"`) gives the build ID.
 2. `graph/<build_id>/graph.meta.json` and `graph.bin` are fetched together. The reader
-   checks that the build ID is a single path segment (word characters, dots and
-   hyphens, not starting with a dot), the magic `SNRG`, the version, that the counts
-   match the metadata, the exact byte length, zero padding, that every block has at
-   least one gauge bit and no bit outside `meta.gauges`, every name, kind, status and
-   flag value, that every length is finite and not negative, and that every link joins
-   two distinct existing blocks. Any mismatch is an error shown in the panel, not a
-   partly drawn map.
+   checks that the build ID is a single path segment (word characters, dots and hyphens,
+   not starting with a dot), the magic `SNRG`, the version, that the counts match the
+   metadata, the exact byte length, zero padding, that every block has at least one
+   gauge bit and no bit outside `meta.gauges`, every name, kind, status and flag value,
+   that every length is finite and not negative, that every bounding box is one (finite,
+   west not east of east, south not north of north, within ±180° and ±90°), and that
+   every link joins two distinct existing blocks. Any mismatch is an error shown in the
+   panel, not a partly drawn map.
 3. The tracks come from the vector tiles `tiles/<build_id>/{z}/{x}/{y}.pbf` (layers
    `track` and `boundary`, source `maxzoom` 12 so that MapLibre overzooms beyond it,
    `promoteId: { track: "block", boundary: "link" }`).
@@ -68,8 +69,8 @@ message that cannot be read, the waiting request and every later one fail with t
 error, which the panel shows.
 
 Benchmark (`mise run //apps/web:bench`, not run in CI): a random graph of 200,000
-blocks and 300,000 links (5.4 MB `graph.bin`), bun 1.4.5 on a 4-core 2.1 GHz Xeon
-cloud VM, 2026-12-09: parsing and validation 7 to 9 ms; one computation 44 to 110 ms
+blocks and 300,000 links (9.4 MB `graph.bin`, with the bounding boxes), bun 1.4.5 on
+a cloud VM, 2026-12-10: parsing and validation 11 ms; one computation 49 to 84 ms
 (median per rule set over 7 runs, after warm-up) with 11,000 to 67,000 networks.
 WebAssembly is not needed at this size.
 

@@ -191,7 +191,7 @@ export class TrackMap {
     this.map.addLayer(boundaryLayer(this.boundarySource.source, this.boundarySource.sourceLayer));
     if (source.kind === "sample") {
       this.map.once("idle", () =>
-        this.fitLoadedFeatures(() => true, { top: 40, bottom: 40, left: 40, right: 40 }),
+        this.fitLoadedFeatures({ top: 40, bottom: 40, left: 40, right: 40 }),
       );
     }
   }
@@ -257,7 +257,8 @@ export class TrackMap {
     return true;
   }
 
-  private fitLoadedFeatures(include: (block: number) => boolean, padding: PaddingOptions): boolean {
+  /** Zooms to every loaded track feature; used for the development sample at start-up. */
+  private fitLoadedFeatures(padding: PaddingOptions): boolean {
     const features = this.map.querySourceFeatures(TRACK_SOURCE, {
       ...(this.sourceLayer === undefined ? {} : { sourceLayer: this.sourceLayer }),
     });
@@ -265,7 +266,7 @@ export class TrackMap {
     let found = false;
     for (const feature of features) {
       const block = blockOf(feature);
-      if (block === null || !include(block)) continue;
+      if (block === null) continue;
       found = extendBounds(bounds, feature.geometry) || found;
     }
     if (found) this.map.fitBounds(bounds, { padding, maxZoom: 13, duration: 600 });

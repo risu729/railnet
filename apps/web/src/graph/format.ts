@@ -235,15 +235,18 @@ export function parseGraph(meta: GraphMeta, buffer: ArrayBuffer): Graph {
     if ((flags[b]! & ~KNOWN_FLAGS) !== 0) fail(`block ${b} has unknown flags ${flags[b]}`);
     const length = lengthM[b]!;
     if (!Number.isFinite(length) || length < 0) fail(`block ${b} length ${length} is not a length`);
-    const [west, south, east, north] = bbox.subarray(4 * b, 4 * b + 4);
+    const west = bbox[4 * b]!;
+    const south = bbox[4 * b + 1]!;
+    const east = bbox[4 * b + 2]!;
+    const north = bbox[4 * b + 3]!;
     if (
       !(
-        west! >= -180 &&
-        east! <= 180 &&
-        west! <= east! &&
-        south! >= -90 &&
-        north! <= 90 &&
-        south! <= north!
+        west >= -180 &&
+        east <= 180 &&
+        west <= east &&
+        south >= -90 &&
+        north <= 90 &&
+        south <= north
       )
     ) {
       fail(`block ${b} bounding box ${west} ${south} ${east} ${north} is not a box`);
