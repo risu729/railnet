@@ -1,0 +1,55 @@
+# Expected connectivity of the synthetic fixture mini.osm, in the format of
+# data/expected/*.yaml. The last check is unverified and fails on purpose.
+bbox: [139.0, 40.0, 141.0, 42.0]
+station_radius_m: 200
+checks:
+  - name: Conventional lines on both sides of the tunnel connect through the freight connector
+    same:
+      - {station: 青森, gauge: "1067"}
+      - {station: 函館, line: 函館本線}
+      - 臨港線
+  - name: Without freight track the conventional lines split
+    rules: {includeFreight: false}
+    different:
+      - 津軽線
+      - 函館本線
+  - name: Shinkansen on both sides connect through the dual-gauge tunnel
+    same:
+      - {station: 新青森}
+      - {station: 新函館北斗, gauge: "1435"}
+  - name: Shinkansen and conventional lines are separate networks per gauge
+    different:
+      - {line: 北海道新幹線, gauge: "1435"}
+      - {line: 津軽線}
+  - name: Dual-gauge track bridges the gauges
+    rules: {gaugeMode: dual}
+    same:
+      - 津軽線
+      - {station: 新函館北斗, gauge: "1435"}
+  - name: Diamond crossing does not connect
+    rules: {gaugeMode: any}
+    different:
+      - 高浜線
+      - 城南線
+  - name: The suspended section is not counted by default
+    different:
+      - 函館本線
+      - 先端線
+  - name: The suspended section counts when suspended track is included
+    rules: {includeSuspended: true}
+    same:
+      - 函館本線
+      - 先端線
+  - name: Overridden suspended track is absent by default
+    absent:
+      - {line: 先端線, bbox: [140.265, 40.99, 140.29, 41.01]}
+  - name: A line that does not exist is absent when missing names are allowed
+    allow_missing: true
+    absent:
+      - 存在しない線
+  - name: Unverified expectation that does not hold
+    unverified: true
+    note: Fails on purpose to test that unverified checks never fail a build.
+    same:
+      - 南北線
+      - モノレール線

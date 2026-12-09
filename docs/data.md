@@ -25,6 +25,13 @@ from 1372 mm or 762 mm.
 - The first build downloads the extract; later builds update it with
   `pyosmium-up-to-date`, following Geofabrik's
   [guidance on responsible downloads](https://blog.geofabrik.de/index.php/2025/09/10/download-responsibly/).
+  `senro-pipeline update-extract`
+  ([`osmfile.py`](../pipeline/src/senro_pipeline/osmfile.py)) does this: it repeats
+  the update while more diffs are waiting (status 1), retries a failed update (such as
+  status 3, a download problem) once, and downloads the whole file again only when it
+  is missing or unreadable, or when the update keeps failing and the file's data is
+  more than 90 days old (pyosmium-up-to-date refuses to update older files). Otherwise
+  a failed update leaves the cached file as it is, with a warning.
 - The OSM replication timestamp of the input is recorded in the output
   (`osm_timestamp` in `graph.meta.json` and `latest.json`).
 - The extract, its replication state and the generated output are never committed, and
@@ -52,18 +59,96 @@ by OSM way ID, or by node ID for joins, and every entry carries a `source:` URL
 - `gauge`;
 - `status`: `active` or `suspended`;
 - `tow_only`: the connection is usable only by towed movements;
+- `freight_only`: `true` sets flag freight_only, `false` clears it;
 - `force_join`: two node IDs that are one physical join;
-- `force_split`: a shared node that is not a physical join.
+- `force_split`: a shared node that is not a physical join. Nothing connects at it; a
+  way that passes through it stays continuous unless `split_ways` lists it
+  ([connectivity](connectivity.md#segments)).
+
+The file is a YAML list. Each entry has exactly one target and a `source:` that must
+be an `http` or `https` URL; the build stops on an invalid entry, and on two entries
+that set one field of a way to different values or a node that is both force-joined
+and force-split. The build report lists every entry that matches nothing or changes
+nothing, and such an entry fails the build: a way that is not in the extract or is not
+included track (an override adds such a way only with `status`), a value OSM already
+has, a `force_join` node that no included way uses, a `force_split` node that no
+included way uses or that only one way reaches without `split_ways`, and a
+`split_ways` way that does not pass through its node. An override that OSM has caught
+up with is removed this way.
+
+```yaml
+- way: 123456789 # or a list of way IDs
+  gauge: "1067;1435" # millimetres, or monorail, agt, unknown
+  status: suspended # active or suspended
+  tow_only: true
+  freight_only: true
+  source: https://example.com/press-release
+  note: optional free text
+- nodes: [111, 222]
+  force_join: true
+  source: https://example.com/track-diagram
+- node: 333
+  force_split: true
+  split_ways: [444] # optional
+  source: https://example.com/track-diagram
+```
+
+The file has no entries yet: way and node IDs are chosen from the report of the first
+real build. OSM tags the 1067 mm side of the Seikan Tunnel as one passenger line, so it
+stays connected when freight track is excluded until an override sets
+`freight_only: true` on the 1067 mm-only ways that lead into the dual-gauge section.
+Flags apply to whole blocks, so the dual-gauge ways themselves must not get the flag:
+that would also disable their 1435 mm side. The expected-connectivity check for this
+case is unverified until then.
 
 ## Validation
 
-- An expected-connectivity file under `data/expected/`, built from the owner's table of
-  networks updated to the current state, is checked against the real build in the
-  scheduled data build.
-- CI runs the pipeline on the small synthetic OSM fixtures in `tests/fixtures/` only.
-- Every build writes a report: the length of track without `gauge`; rail ends within
-  5 m of each other that do not share a node; the per-network length difference from
-  the previous build. A large change fails the build and nothing is published.
+- [`data/expected/hokkaido-tohoku.yaml`](../data/expected/hokkaido-tohoku.yaml),
+  built from the owner's 2022 table of networks updated to 2026-12-09 (留萌本線 gone,
+  日高本線 苫小牧–鵡川 only, 根室本線 滝川–富良野 and 新得–根室, 北陸新幹線 to 敦賀,
+  suspended sections of 津軽線 and 米坂線), is checked against every real build in the
+  scheduled data build. Its checks say that named lines and stations are in one network
+  (`same`), in different networks (`different`) or reach no enabled track (`absent`)
+  under the default rules or the rules a check names. The connections the table lists
+  but nobody has verified (津軽鉄道, 弘南鉄道, 福島交通, 岩手開発鉄道, 秋田内陸縦貫鉄道
+  at 鷹巣, and others noted in the file) are `unverified: true`: they appear in the
+  report but never fail the build. A `same` check also needs at least 95% of each line
+  reference's enabled length in the common network, so a break inside a line fails it
+  even when the line's ends share a network; pieces of the line shorter than 1 km in
+  total per other network are ignored, and the longer ones are reported. Station
+  references need only one of their nearby tracks in the network, since other lines
+  often pass within the station radius. An `absent` check fails when a reference is not
+  found at all (a misspelt name would otherwise pass), unless it sets
+  `allow_missing: true`, as the checks of abolished sections do. The format is
+  documented in [`expected.py`](../pipeline/src/senro_pipeline/expected.py); a Python
+  reference implementation of the viewer's rules
+  ([`rules.py`](../pipeline/src/senro_pipeline/rules.py)) evaluates it.
+- CI runs the pipeline on the small synthetic OSM fixtures in `tests/fixtures/` only:
+  `mini.osm` with `overrides.yaml` and `expected.yaml`.
+- Every build writes `work/report.md` and `work/report.json`: segment, block and link
+  counts; length by kind and status; the length of track without `gauge` (split into
+  inferred and unknown, with the unknown ways); `gauge` values that could not be read
+  and gauge keys beyond the 32 that fit, with their ways; rail ends within 5 m of an
+  edge of another track that they do not share a node with (ways that already share a
+  node are skipped; closest first); shared nodes where two ways pass through each other
+  without `railway=railway_crossing`; ways that end at a diamond crossing without a
+  straight continuation; overrides that match or change nothing; the largest networks
+  under the default rules; the expected-connectivity results; and the per-network
+  length difference from the previous build.
+- Every build also writes `work/networks.json`: each network under the default rules
+  with its name, length and the IDs of the OSM ways in it. The next build compares
+  against it (`--previous <networks.json>`), pairing each network with the network of
+  the other build that shares the most ways, so a renamed network is still the same
+  network and two networks with one name stay apart. A pair whose longer side has at
+  least 20 km and whose length changes by more than 10% fails the build
+  (`--min-network-km`, `--max-network-change`); a split or a merge fails through the
+  smaller part, which pairs with the whole network on the other side, and a network
+  of 20 km or more without any shared way pairs with nothing (0 km). With
+  `--accept-changes` the changes are still reported but do not fail the build; this is
+  how an expected large change (a new line, a fixed join) is accepted, and the
+  accepted build becomes the next baseline. A failed check, comparison or override
+  makes the build exit with status 1; `tiles` then refuses to write `latest.json`, and
+  nothing is published.
 
 ## Unverified as of 2026-12-09
 
@@ -71,6 +156,11 @@ OSM data could not be read from the environment the design was written in, so th
 are checked on the first real build:
 
 - the share of track without `gauge`, mostly expected on sidings;
+- how rubber-tyred systems (Sapporo Municipal Subway, AGT lines) are tagged, and
+  whether `rubber_tyres=yes`, `tyres=rubber` or `wheels=rubber` finds them, or overrides
+  have to set `gauge: agt`;
+- whether the station and line names in `data/expected/hokkaido-tohoku.yaml` match the
+  OSM names, and whether freight stations such as 秋田港 are mapped as stations;
 - whether dual-gauge track (Seikan Tunnel, Ou Main Line) is tagged
   `gauge=1067;1435`;
 - whether the Tohoku and Tokaido Shinkansen tracks are connected at Tokyo Station;

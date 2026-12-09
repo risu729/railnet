@@ -1,0 +1,264 @@
+# Expected connectivity in Hokkaido and Tohoku (docs/data.md#validation).
+#
+# Built from the owner's 2022 table of connected networks, updated to the state of
+# 2026-12-09: the rows that changed since 2022 cite their source. The scheduled data
+# build checks it against every real build; a failing check that is not
+# `unverified: true` fails the build. References are OSM names: line names match route
+# relation and way names (a leading "JR" and a trailing "(...)" are ignored), stations
+# match railway=station|halt nodes and the tracks within `station_radius_m` of them.
+# `gauge` picks that gauge's network in the per-gauge mode, for stations that also have
+# Shinkansen tracks. The `absent` checks of abolished sections set `allow_missing: true`:
+# once the tracks are removed or retagged as abandoned in OSM, their line and station
+# names may disappear too. The format is described in
+# pipeline/src/senro_pipeline/expected.py.
+bbox: [135.9, 35.0, 146.0, 45.7]
+station_radius_m: 300
+checks:
+  # Hokkaido, 1067 mm (JR Hokkaido and 道南いさりび鉄道).
+  - name: JR Hokkaido lines form one network
+    same:
+      - 函館本線
+      - 宗谷本線
+      - 石北本線
+      - 釧網本線
+      - 富良野線
+      - 根室本線
+      - 札沼線
+      - 室蘭本線
+      - 石勝線
+      - 千歳線
+      - {station: 稚内}
+      - {station: 網走}
+      - {station: 根室}
+      - {station: 北海道医療大学}
+      - {station: 新千歳空港}
+      - {station: 室蘭}
+      - {station: 大沼, line: 函館本線}
+  - name: 根室本線 runs 滝川-富良野 and 新得-根室 only
+    source: https://trafficnews.jp/post/125163
+    same:
+      - {station: 滝川, line: 根室本線}
+      - {station: 富良野, line: 根室本線}
+      - {station: 新得, line: 根室本線}
+      - {station: 根室, line: 根室本線}
+  - name: 根室本線 富良野-新得 was abolished on 2024-04-01
+    source: https://trafficnews.jp/post/125163
+    allow_missing: true
+    absent:
+      - {station: 東鹿越}
+      - {station: 幾寅}
+  - name: 日高本線 runs 苫小牧-鵡川 only
+    source: https://trafficnews.jp/post/103359
+    same:
+      - {station: 苫小牧, line: 日高本線}
+      - {station: 鵡川}
+  - name: 日高本線 鵡川-様似 was abolished on 2021-04-01
+    source: https://trafficnews.jp/post/103359
+    allow_missing: true
+    absent:
+      - {station: 様似}
+      - {station: 静内}
+  - name: 留萌本線 has been abolished entirely (深川-石狩沼田 closed after 2026-03-31)
+    source: https://trafficnews.jp/post/653310
+    allow_missing: true
+    absent:
+      - 留萌本線
+      - {station: 留萌}
+      - {station: 石狩沼田}
+  - name: Abolished branches stay absent (札沼線 beyond 北海道医療大学, 石勝線 夕張支線)
+    allow_missing: true
+    absent:
+      - {station: 新十津川}
+      - {station: 夕張}
+  - name: 道南いさりび鉄道 joins 函館本線 at 五稜郭 and the Seikan line at 木古内
+    same:
+      - {station: 五稜郭, gauge: "1067"}
+      - {station: 木古内, gauge: "1067"}
+      - 函館本線
+
+  # Hokkaido and Honshu through the Seikan Tunnel.
+  - name: Hokkaido and Honshu 1067 mm lines connect through the Seikan Tunnel (freight included)
+    same:
+      - {station: 函館, gauge: "1067"}
+      - {station: 木古内, gauge: "1067"}
+      - {station: 青森, gauge: "1067"}
+  - name: Without freight track, Hokkaido and Honshu 1067 mm lines are separate
+    unverified: true
+    note: >-
+      The 1067 mm side of the dual-gauge Seikan section carries only JR Freight trains, but OSM tags it as one passenger line. Holds once data/overrides.yaml sets `freight_only: true` on the 1067 mm-only ways that lead into the dual-gauge section (flags apply to whole blocks, so the dual-gauge ways themselves must stay unflagged).
+    rules: {includeFreight: false}
+    different:
+      - 函館本線
+      - 東北本線
+
+  # Tohoku, 1067 mm: JR East, the former JR lines and the private lines connected to them.
+  - name: JR East lines in northern Tohoku form one network with 東北本線
+    same:
+      - 東北本線
+      - {station: 青森, gauge: "1067"}
+      - {station: 蟹田}
+      - {station: 大湊}
+      - 五能線
+      - 花輪線
+      - {station: 久慈, line: 八戸線}
+      - {station: 男鹿}
+      - 羽越本線
+      - {station: 宮古, line: 山田線}
+      - 釜石線
+      - 北上線
+      - {station: 気仙沼, line: 大船渡線}
+      - {station: 女川}
+      - {station: 柳津, line: 気仙沼線}
+      - {station: あおば通}
+      - 陸羽東線
+      - {station: 秋田, gauge: "1067"}
+      - {station: 新庄, gauge: "1067"}
+  - name: JR East lines in southern Tohoku form one network with 東北本線
+    same:
+      - 東北本線
+      - {station: 利府}
+      - {station: 左沢}
+      - 仙山線
+      - {station: 山形, gauge: "1067"}
+      - 常磐線
+      - 磐越西線
+      - 磐越東線
+      - {station: 小出, line: 只見線}
+      - 水郡線
+      - {station: 坂町, line: 羽越本線}
+  - name: Third-sector lines connected to JR in Tohoku
+    same:
+      - 東北本線
+      - {station: 目時}
+      - {station: 好摩}
+      - {station: 盛, gauge: "1067"}
+      - {station: 矢島}
+      - {station: 仙台空港}
+      - {station: 保原}
+      - {station: 会津高原尾瀬口}
+      - {station: 新藤原}
+  - name: JR Freight branches and port railways connected to JR in Tohoku
+    same:
+      - 東北本線
+      - {station: 秋田港}
+      - {station: 酒田港}
+      - {station: 石巻港}
+      - {station: 北沼}
+      - {station: 仙台北港}
+      - {station: 仙台埠頭}
+  - name: 津軽線 蟹田-三厩 is suspended (since 2022; 新中小国信号場-三厩 to be abolished on 2027-04-01)
+    unverified: true
+    note: Holds only once OSM or an override marks the suspended section.
+    source: https://www.pref.aomori.lg.jp/soshiki/kotsu/tetsudo/kouji_260324-1.html
+    absent:
+      - {station: 三厩}
+  - name: 津軽線 reaches 三厩 when suspended track is included
+    unverified: true
+    note: Depends on the rails of the suspended section still being mapped.
+    source: https://www.pref.aomori.lg.jp/soshiki/kotsu/tetsudo/kouji_260324-1.html
+    rules: {includeSuspended: true}
+    same:
+      - {station: 三厩}
+      - {station: 青森, gauge: "1067"}
+  - name: 米坂線 今泉-坂町 is suspended, so 米沢-今泉 and 山形鉄道 are cut off from JR
+    unverified: true
+    note: >-
+      Suspended since 2022-08 with its future undecided. At 米沢 the 奥羽本線 is 1435 mm, so the 1067 mm 米坂線 reaches the JR network only through 坂町. Holds once OSM or an override marks 今泉-坂町 suspended; the 今泉 connection to 山形鉄道 is not verified.
+    source: https://tabiris.com/archives/yonesakasen202610/
+    different:
+      - {station: 米沢, line: 米坂線}
+      - {station: 坂町, line: 羽越本線}
+  - name: 山形鉄道 joins 米坂線 at 今泉
+    unverified: true
+    same:
+      - {station: 荒砥}
+      - {station: 今泉, line: 米坂線}
+  - name: 陸羽西線 connects 新庄 and 余目
+    unverified: true
+    note: Suspended from 2022-05 for road tunnel works; the current state is not verified.
+    same:
+      - {station: 新庄, gauge: "1067"}
+      - {station: 余目, line: 陸羽西線}
+      - 陸羽西線
+
+  # Connections to JR that the owner's table lists but that are not verified.
+  - name: 津軽鉄道 connects to JR at 津軽五所川原
+    unverified: true
+    same:
+      - {station: 津軽中里}
+      - 五能線
+  - name: 弘南鉄道 弘南線 connects to JR at 弘前
+    unverified: true
+    same:
+      - {station: 黒石}
+      - {station: 弘前, gauge: "1067"}
+  - name: 弘南鉄道 大鰐線 connects to JR at 大鰐温泉
+    unverified: true
+    note: The line is to be suspended from 2028-04-01 (https://trafficnews.jp/post/592513).
+    same:
+      - {station: 中央弘前}
+      - 奥羽本線
+  - name: 福島交通 飯坂線 connects to JR at 福島
+    unverified: true
+    same:
+      - {station: 飯坂温泉}
+      - 東北本線
+  - name: 岩手開発鉄道 connects to 三陸鉄道 and JR at 盛
+    unverified: true
+    same:
+      - {station: 赤崎}
+      - {station: 岩手石橋}
+      - 釜石線
+  - name: 秋田内陸縦貫鉄道 connects to JR at 鷹巣
+    unverified: true
+    same:
+      - {station: 阿仁合}
+      - {station: 鷹ノ巣, line: 奥羽本線}
+  - name: 福島臨海鉄道 connects to 常磐線 at 泉 (not in the 2022 table)
+    unverified: true
+    note: Added to the owner's table; the current freight operation is not verified.
+    same:
+      - {station: 小名浜}
+      - 常磐線
+
+  # Shinkansen, 1435 mm, including the 1435 mm sections of 奥羽本線 and 田沢湖線.
+  - name: Shinkansen and mini-Shinkansen lines form one network
+    same:
+      - {line: 東北新幹線, gauge: "1435"}
+      - {line: 北海道新幹線, gauge: "1435"}
+      - {line: 上越新幹線, gauge: "1435"}
+      - {line: 北陸新幹線, gauge: "1435"}
+      - {line: 田沢湖線, gauge: "1435"}
+      - {station: 新函館北斗, gauge: "1435"}
+      - {station: 秋田, gauge: "1435"}
+      - {station: 山形, gauge: "1435"}
+      - {station: 新庄, gauge: "1435"}
+      - {station: 新潟, gauge: "1435"}
+  - name: 北陸新幹線 reaches 敦賀 (extended on 2024-03-16)
+    source: https://travel.watch.impress.co.jp/docs/news/1575492.html
+    same:
+      - {station: 敦賀, gauge: "1435"}
+      - {station: 金沢, gauge: "1435"}
+      - {line: 東北新幹線, gauge: "1435"}
+  - name: Dual-gauge track joins the Shinkansen and 1067 mm networks in the dual mode
+    rules: {gaugeMode: dual}
+    same:
+      - 東北新幹線
+      - 東北本線
+      - 函館本線
+
+  # Sapporo Municipal Subway: rubber-tyred, not connected to JR.
+  - name: Sapporo subway is separate from JR
+    different:
+      - {line: [札幌市営地下鉄南北線, 南北線], bbox: [141.25, 42.95, 141.5, 43.15]}
+      - 函館本線
+  - name: Sapporo subway 南北線 is separate from 東西線
+    unverified: true
+    different:
+      - {line: [札幌市営地下鉄南北線, 南北線], bbox: [141.25, 42.95, 141.5, 43.15]}
+      - {line: [札幌市営地下鉄東西線, 東西線], bbox: [141.25, 42.95, 141.5, 43.15]}
+  - name: Sapporo subway 東西線 and 東豊線 are connected
+    unverified: true
+    same:
+      - {line: [札幌市営地下鉄東西線, 東西線], bbox: [141.25, 42.95, 141.5, 43.15]}
+      - {line: [札幌市営地下鉄東豊線, 東豊線], bbox: [141.25, 42.95, 141.5, 43.15]}

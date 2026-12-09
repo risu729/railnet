@@ -1,0 +1,25 @@
+[project]
+name = "senro-pipeline"
+version = "0.1.0"
+description = "Builds senro's track graph and vector tiles from OpenStreetMap."
+requires-python = ">=3.14"
+license = "MIT"
+dependencies = ["osmium==4.3.2", "pyyaml==6.0.4"]
+
+[project.scripts]
+senro-pipeline = "senro_pipeline.cli:main"
+
+[dependency-groups]
+dev = ["pytest==9.2.0"]
+
+[build-system]
+requires = ["uv_build>=0.13,<0.14"]
+build-backend = "uv_build"
+
+[tool.ruff]
+line-length = 120
+
+[tool.ruff.lint]
+extend-select = ["B", "I", "RUF", "SIM", "UP", "W"]
+# Japanese line names in the data use full-width parentheses.
+allowed-confusables = ["（", "）"]

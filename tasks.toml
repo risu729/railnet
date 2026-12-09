@@ -13,5 +13,5 @@ description = "Install the shared pre-commit checks."
 run = "hk install --mise"
 
 [checks]
-description = "Run every project's tests and builds; called by hk's check hook."
-depends = ["//apps/...:ci"]
+description = "Run every project's CI task (//pipeline:ci, //apps/web:ci); hk check calls it."
+depends = ["//...:ci"]

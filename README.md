@@ -11,9 +11,9 @@ corrected by a reviewed overrides file in which every entry cites its source.
 ## Status
 
 Under construction. The repository holds the development tooling, the approved design
-(owner approval 2026-12-09 13:44 UTC (22:44 JST)) and the web app
-([web](docs/web.md)), which runs locally on a synthetic sample. The data pipeline has
-not landed yet, and nothing is deployed.
+(owner approval 2026-12-09 13:44 UTC (22:44 JST)), the data pipeline (`pipeline/`)
+and the web app ([web](docs/web.md)), both tested on synthetic fixtures only. Nothing
+is deployed.
 
 ## Documentation
 

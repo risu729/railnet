@@ -35,8 +35,8 @@ steps = (
   }
 }
 
-// The projects' tests and builds belong only to check. No glob means the step also
-// runs when no file changed.
+// The projects' tests and builds (`mise run checks`, risu729/kogane's pattern) belong
+// only to check. With no glob they also run when no file changed.
 hooks {
   ["check"] {
     steps {

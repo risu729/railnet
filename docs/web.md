@@ -193,9 +193,9 @@ For local work with real data, the dev and preview servers serve `latest.json`,
 - `test/expected-graph.test.ts` reads the pipeline's fixture graph from
   `tests/fixtures/expected-graph/` and checks every rule combination for consistent
   networks; with a `partitions.json` there (`{"per-01111": [[block, ...], ...], ...}`,
-  the networks of each listed combination) it also compares the networks. Until the
-  pipeline has added the fixture, both tests are skipped with a message, and no
-  `partitions.json` is written yet
+  the networks of each listed combination) it also compares the networks. The pipeline
+  writes the fixture graph but no `partitions.json` yet, so the comparison is skipped
+  with a message
   ([ADR 0002](adr/0002-client-side-connectivity-rules.md#verification)).
 - No browser tests run in CI; the map was checked by hand in headless Chromium with the
   sample, and with the browser benchmark.
