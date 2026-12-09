@@ -73,7 +73,7 @@ Each segment has these attributes:
 | gauges | Set of gauge keys, stored as a bitmask over `meta.gauges` |
 | kind | `rail`, `narrow_gauge`, `subway`, `light_rail`, `tram`, `monorail` |
 | status | `0` active, `1` suspended |
-| flags | Bitmask: `1` freight_only, `2` siding, `4` tow_only |
+| flags | Bitmask: `1` freight_only, `2` siding, `4` tow_only, `8` isolated |
 
 ### Gauge keys
 
@@ -114,6 +114,20 @@ rail never takes a pseudo-gauge from a monorail or a rubber-tyred line.
   both siding and freight_only.
 - `4` tow_only: set from `data/overrides.yaml` only, for connections that only towed
   movements use (for example the Toei Oedo Line's Shiodome connector).
+- `8` isolated: see [isolated track](#isolated-track).
+
+### Isolated track
+
+OSM draws museum and display track, amusement rides and the rails left of closed lines
+as ordinary `railway=rail`, with nothing on the track that tells them apart. The
+pipeline therefore looks at whole pieces: it joins every included segment at every join,
+whatever its gauge, status or flags, and flags every segment of a piece as isolated
+when no way in the piece is a member of a route relation (`route=railway`, `train`,
+`subway`, `light_rail`, `tram` or `monorail`, with a name) and none has `usage=main`,
+`branch`, `industrial`, `freight` or `military`. A piece of a working railway reaches
+at least one such way; a private siding that joins nothing else keeps its
+`usage=industrial`. The build report lists the isolated pieces with their length, so a
+real line that loses its route relation and `usage` shows up there.
 
 ## Blocks and links
 
@@ -147,12 +161,13 @@ The viewer controls these rules; the defaults are in parentheses.
 | `includeSidings` | `true` |
 | `includeTowOnly` | `true` |
 | `includeTram` | `true` |
+| `includeIsolated` | `false` |
 
 A block is enabled when it passes every `include*` switch: status suspended needs
 `includeSuspended`, flag freight_only needs `includeFreight`, flag siding needs
-`includeSidings`, flag tow_only needs `includeTowOnly`, and kind `tram` needs
-`includeTram`. Links between enabled blocks are then joined in a Web Worker with
-union-find:
+`includeSidings`, flag tow_only needs `includeTowOnly`, kind `tram` needs `includeTram`,
+and flag isolated needs `includeIsolated`. Links between enabled blocks are then joined
+in a Web Worker with union-find:
 
 - `per`: the nodes are (block, gauge key) pairs. A link joins (A, g) with (B, g) for
   each g in gauges(A) ∩ gauges(B). A dual-gauge block yields two nodes that are not

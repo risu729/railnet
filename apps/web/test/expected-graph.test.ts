@@ -1,7 +1,7 @@
 // The pipeline's graph of its synthetic OSM fixture (docs/connectivity.md,
 // "graph.bin"): tests/fixtures/expected-graph/ holds graph.meta.json and graph.bin, and
 // may hold partitions.json, the networks for each rule combination:
-// { "<rules hash, e.g. per-01111>": [[block, ...], ...] } with each network's blocks in
+// { "<rules hash, e.g. per-011110>": [[block, ...], ...] } with each network's blocks in
 // ascending order. Until the pipeline has written the fixture, the tests are skipped.
 
 import { describe, expect, test } from "bun:test";
@@ -34,11 +34,11 @@ function loadGraph(): Graph {
   return parseGraph(meta, bin as ArrayBuffer);
 }
 
-/** Every rule combination: 3 gauge modes × 32 switch settings. */
+/** Every rule combination: 3 gauge modes × 64 switch settings. */
 const everyRules = (): Rules[] =>
   GAUGE_MODES.flatMap((mode) =>
-    Array.from({ length: 32 }, (_, bits) => {
-      const switches = bits.toString(2).padStart(5, "0");
+    Array.from({ length: 64 }, (_, bits) => {
+      const switches = bits.toString(2).padStart(6, "0");
       return decodeRulesHash(`${mode}-${switches}`)!;
     }),
   );

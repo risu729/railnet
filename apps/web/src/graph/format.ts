@@ -11,7 +11,8 @@ export const NO_NAME = 0xff_ff_ff_ff;
 export const FLAG_FREIGHT_ONLY = 1;
 export const FLAG_SIDING = 2;
 export const FLAG_TOW_ONLY = 4;
-const KNOWN_FLAGS = FLAG_FREIGHT_ONLY | FLAG_SIDING | FLAG_TOW_ONLY;
+export const FLAG_ISOLATED = 8;
+const KNOWN_FLAGS = FLAG_FREIGHT_ONLY | FLAG_SIDING | FLAG_TOW_ONLY | FLAG_ISOLATED;
 
 export const STATUS_ACTIVE = 0;
 export const STATUS_SUSPENDED = 1;

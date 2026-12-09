@@ -136,15 +136,17 @@ tile is highlighted but not zoomed to.
 
 ## Interface
 
-The panel (a bottom sheet below 720 px width) has the rules (軌間の扱い and the five
+The panel (a bottom sheet below 720 px width) has the rules (軌間の扱い and the six
 switches), the selected network (only its title is an `aria-live` region), the network
 list sorted by length (50 at a time; a selected network further down is shown on its own
 below the list instead of growing it), and the build information: OSM timestamp in Japan
 time, build ID, block and link counts and the computation time. Rule choices are kept in
-`localStorage` (`railnet:rules:v1`) and in the URL hash (`#rules=per-01111`: gauge mode,
-then suspended, freight, sidings, tow-only and tram as 0 or 1), so a view can be shared;
-the hash wins over the stored choice, and a `hashchange` (for example the browser's back
-button, or a shared link opened in the same tab) applies the rules it holds.
+`localStorage` (`railnet:rules:v1`) and in the URL hash (`#rules=per-011110`: gauge
+mode, then suspended, freight, sidings, tow-only, tram and isolated (展示・孤立した線路)
+as 0 or 1; a hash with five switches, from before the isolated switch, keeps its
+default), so a view can be shared; the hash wins over the stored choice, and a
+`hashchange` (for example the browser's back button, or a shared link opened in the same
+tab) applies the rules it holds.
 
 ## Hosting
 
@@ -192,7 +194,7 @@ For local work with real data, the dev and preview servers serve `latest.json`,
 
 - `test/expected-graph.test.ts` reads the pipeline's fixture graph from
   `tests/fixtures/expected-graph/` and checks every rule combination for consistent
-  networks; with a `partitions.json` there (`{"per-01111": [[block, ...], ...], ...}`,
+  networks; with a `partitions.json` there (`{"per-011110": [[block, ...], ...], ...}`,
   the networks of each listed combination) it also compares the networks. The pipeline
   writes the fixture graph but no `partitions.json` yet, so the comparison is skipped
   with a message

@@ -4,6 +4,7 @@
 
 import {
   FLAG_FREIGHT_ONLY,
+  FLAG_ISOLATED,
   FLAG_SIDING,
   FLAG_TOW_ONLY,
   NO_NAME,
@@ -37,7 +38,8 @@ export function blockFilter(graph: Graph, rules: Rules): (block: number) => bool
   const excludedFlags =
     (rules.includeFreight ? 0 : FLAG_FREIGHT_ONLY) |
     (rules.includeSidings ? 0 : FLAG_SIDING) |
-    (rules.includeTowOnly ? 0 : FLAG_TOW_ONLY);
+    (rules.includeTowOnly ? 0 : FLAG_TOW_ONLY) |
+    (rules.includeIsolated ? 0 : FLAG_ISOLATED);
   const tram = rules.includeTram ? -1 : graph.meta.kinds.indexOf("tram");
   const { status, flags, kind } = graph;
   return (b) =>

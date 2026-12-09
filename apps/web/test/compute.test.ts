@@ -1,6 +1,12 @@
 import { describe, expect, test } from "bun:test";
 import { encodeGraph, type GraphInput } from "../src/graph/encode.ts";
-import { FLAG_SIDING, FLAG_TOW_ONLY, STATUS_SUSPENDED, parseGraph } from "../src/graph/format.ts";
+import {
+  FLAG_ISOLATED,
+  FLAG_SIDING,
+  FLAG_TOW_ONLY,
+  STATUS_SUSPENDED,
+  parseGraph,
+} from "../src/graph/format.ts";
 import { computeNetworks, popcount32 } from "../src/networks/compute.ts";
 import { DEFAULT_RULES, type Rules } from "../src/networks/rules.ts";
 import { SEIKAN_BLOCK as S, seikan } from "./seikan.ts";
@@ -110,6 +116,7 @@ describe("links and switches", () => {
     ],
     ["siding", { flags: FLAG_SIDING }, { includeSidings: false }, { includeSidings: true }],
     ["tow-only", { flags: FLAG_TOW_ONLY }, { includeTowOnly: false }, { includeTowOnly: true }],
+    ["isolated", { flags: FLAG_ISOLATED }, { includeIsolated: false }, { includeIsolated: true }],
     ["tram", { kind: "tram" }, { includeTram: false }, { includeTram: true }],
   ];
   for (const [label, attributes, off, on] of cases) {

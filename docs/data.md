@@ -153,7 +153,9 @@ expected-connectivity check for this case is unverified until then.
   inferred and unknown, with the unknown ways); `gauge` values that could not be read
   and gauge keys beyond the 32 that fit, with their ways; the way ends joined
   automatically at turntables and within 2 m of other track
-  ([connectivity](connectivity.md#automatic-joins)); rail ends within 5 m of an edge of
+  ([connectivity](connectivity.md#automatic-joins)); the pieces of isolated track,
+  hidden by default, with their name, length and longest way
+  ([connectivity](connectivity.md#isolated-track)); rail ends within 5 m of an edge of
   another track that they still do not share a node with (ways that already share a node
   are skipped; closest first); shared nodes where two ways pass through each other
   without `railway=railway_crossing`; ways that end at a diamond crossing without a

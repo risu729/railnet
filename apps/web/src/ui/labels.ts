@@ -1,6 +1,12 @@
 // Japanese labels shown in the UI.
 
-import { FLAG_FREIGHT_ONLY, FLAG_SIDING, FLAG_TOW_ONLY, type GraphMeta } from "../graph/format.ts";
+import {
+  FLAG_FREIGHT_ONLY,
+  FLAG_ISOLATED,
+  FLAG_SIDING,
+  FLAG_TOW_ONLY,
+  type GraphMeta,
+} from "../graph/format.ts";
 import type { GaugeMode, IncludeRule } from "../networks/rules.ts";
 
 export const GAUGE_MODE_LABEL: Record<GaugeMode, string> = {
@@ -15,6 +21,7 @@ export const INCLUDE_LABEL: Record<IncludeRule, string> = {
   includeSidings: "側線・車両基地・専用線",
   includeTowOnly: "牽引でしか通れない所",
   includeTram: "路面電車",
+  includeIsolated: "展示・孤立した線路",
 };
 
 const KIND_LABEL: Record<string, string> = {
@@ -48,6 +55,7 @@ export function flagLabels(flags: number): string[] {
   if (flags & FLAG_FREIGHT_ONLY) labels.push("貨物専用");
   if (flags & FLAG_SIDING) labels.push("側線・車両基地・専用線");
   if (flags & FLAG_TOW_ONLY) labels.push("牽引でのみ通行");
+  if (flags & FLAG_ISOLATED) labels.push("展示・孤立した線路");
   return labels;
 }
 

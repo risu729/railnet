@@ -11,6 +11,7 @@ from typing import Literal
 from .geo import UnionFind
 from .model import (
     FLAG_FREIGHT_ONLY,
+    FLAG_ISOLATED,
     FLAG_SIDING,
     FLAG_TOW_ONLY,
     KINDS,
@@ -31,6 +32,7 @@ class Rules:
     includeSidings: bool = True
     includeTowOnly: bool = True
     includeTram: bool = True
+    includeIsolated: bool = False
 
     @classmethod
     def from_mapping(cls, values: dict | None) -> Rules:
@@ -76,6 +78,7 @@ def enabled(graph: Graph, block: int, rules: Rules) -> bool:
         or (flags & FLAG_SIDING and not rules.includeSidings)
         or (flags & FLAG_TOW_ONLY and not rules.includeTowOnly)
         or (graph.block_kind[block] == TRAM and not rules.includeTram)
+        or (flags & FLAG_ISOLATED and not rules.includeIsolated)
     )
 
 

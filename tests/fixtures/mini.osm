@@ -199,6 +199,7 @@
     <tag k="railway" v="rail"/>
     <tag k="gauge" v="1067"/>
     <tag k="name" v="高浜線"/>
+    <tag k="usage" v="main"/>
   </way>
   <way id="302" version="1" timestamp="2026-12-01T00:00:00Z">
     <nd ref="32"/>
@@ -219,6 +220,7 @@
     <nd ref="42"/>
     <tag k="railway" v="monorail"/>
     <tag k="name" v="モノレール線"/>
+    <tag k="usage" v="main"/>
   </way>
   <way id="402" version="1" timestamp="2026-12-01T00:00:00Z">
     <nd ref="43"/>
@@ -226,6 +228,7 @@
     <tag k="railway" v="subway"/>
     <tag k="rubber_tyres" v="yes"/>
     <tag k="name" v="南北線"/>
+    <tag k="usage" v="main"/>
   </way>
   <!-- No gauge and no neighbours: unknown. -->
   <way id="403" version="1" timestamp="2026-12-01T00:00:00Z">
@@ -233,6 +236,7 @@
     <nd ref="46"/>
     <tag k="railway" v="rail"/>
     <tag k="name" v="不明線"/>
+    <tag k="usage" v="main"/>
   </way>
   <!-- Two subway lines joined only by a connector that the overrides mark tow_only. -->
   <way id="501" version="1" timestamp="2026-12-01T00:00:00Z">
@@ -241,6 +245,7 @@
     <tag k="railway" v="subway"/>
     <tag k="gauge" v="1435"/>
     <tag k="name" v="大江戸線"/>
+    <tag k="usage" v="main"/>
   </way>
   <way id="502" version="1" timestamp="2026-12-01T00:00:00Z">
     <nd ref="52"/>
@@ -264,6 +269,7 @@
     <tag k="railway" v="rail"/>
     <tag k="gauge" v="1067"/>
     <tag k="name" v="U線"/>
+    <tag k="usage" v="main"/>
   </way>
   <way id="602" version="1" timestamp="2026-12-01T00:00:00Z">
     <nd ref="63"/>
@@ -279,6 +285,7 @@
     <tag k="railway" v="rail"/>
     <tag k="gauge" v="1067"/>
     <tag k="name" v="W線"/>
+    <tag k="usage" v="main"/>
   </way>
   <way id="604" version="1" timestamp="2026-12-01T00:00:00Z">
     <nd ref="67"/>
@@ -286,6 +293,7 @@
     <tag k="railway" v="rail"/>
     <tag k="gauge" v="1067"/>
     <tag k="name" v="X線"/>
+    <tag k="usage" v="main"/>
   </way>
   <!-- Excluded: abandoned track, a road and track under construction. -->
   <way id="701" version="1" timestamp="2026-12-01T00:00:00Z">

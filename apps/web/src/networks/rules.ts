@@ -9,6 +9,7 @@ export interface Rules {
   includeSidings: boolean;
   includeTowOnly: boolean;
   includeTram: boolean;
+  includeIsolated: boolean;
 }
 
 export type IncludeRule = Exclude<keyof Rules, "gaugeMode">;
@@ -21,6 +22,7 @@ export const DEFAULT_RULES: Readonly<Rules> = {
   includeSidings: true,
   includeTowOnly: true,
   includeTram: true,
+  includeIsolated: false,
 };
 
 export const GAUGE_MODES: readonly GaugeMode[] = ["per", "dual", "any"];
@@ -32,6 +34,7 @@ export const INCLUDE_RULES: readonly IncludeRule[] = [
   "includeSidings",
   "includeTowOnly",
   "includeTram",
+  "includeIsolated",
 ];
 
 const isGaugeMode = (value: unknown): value is GaugeMode =>
@@ -50,17 +53,21 @@ export function normalizeRules(value: unknown): Rules {
   return rules;
 }
 
-/** Compact form for the URL hash: `per-01111` (gauge mode, then the switches). */
+/**
+ * Compact form for the URL hash: `per-011110` (gauge mode, then the switches). A hash
+ * from before `includeIsolated` existed has five switches and keeps its default.
+ */
 export function encodeRulesHash(rules: Rules): string {
   return `${rules.gaugeMode}-${INCLUDE_RULES.map((key) => (rules[key] ? "1" : "0")).join("")}`;
 }
 
 export function decodeRulesHash(text: string): Rules | undefined {
-  const match = /^(per|dual|any)-([01]{5})$/.exec(text);
+  const match = /^(per|dual|any)-([01]{5,6})$/.exec(text);
   if (!match) return undefined;
   const rules: Rules = { ...DEFAULT_RULES, gaugeMode: match[1] as GaugeMode };
   INCLUDE_RULES.forEach((key, i) => {
-    rules[key] = match[2]![i] === "1";
+    const digit = match[2]![i];
+    if (digit !== undefined) rules[key] = digit === "1";
   });
   return rules;
 }
