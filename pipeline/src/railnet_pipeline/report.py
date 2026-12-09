@@ -322,7 +322,10 @@ def report_markdown(report: dict[str, Any]) -> str:
     ]
     lines += [
         f"- {_cell(i['name'])}: {i['km']} km, in "
-        + ", ".join(f"{_network(n['name'])} ({n['km']} km)" for n in i["networks"])
+        + (
+            ", ".join(f"{_network(n['name'])} ({n['km']} km)" for n in i["networks"])
+            or "no network (all of it is disabled under the default rules, e.g. suspended)"
+        )
         for i in industrial["items"]
     ]
     lines += ["", "## Networks under the default rules", "", f"Count: {report['networks_default_rules']['count']}", ""]
