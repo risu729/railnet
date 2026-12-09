@@ -1,3 +1,7 @@
+import copy
+import dataclasses
+
+from railnet_pipeline.model import FLAG_FREIGHT_ONLY, FLAG_SIDING
 from railnet_pipeline.report import DiffLimits, build_report, diff_networks, network_snapshot, report_markdown
 
 
@@ -64,3 +68,15 @@ def test_report_lists_gauges_and_main_names_per_network(mini):
     assert sorted(g for n in largest[:2] for g in n["gauges"]) == ["1067", "1435"]
     assert all("海峡線" in n["main_names"] for n in largest[:2])
     assert "gauge 1067" in report_markdown(report) or "gauge 1435" in report_markdown(report)
+
+
+def test_report_lists_industrial_lines_with_their_networks(mini):
+    build = copy.deepcopy(mini)
+    siding = next(s for s in build.segments if s.way == 120)
+    siding.attrs = dataclasses.replace(siding.attrs, flags=siding.attrs.flags | FLAG_SIDING | FLAG_FREIGHT_ONLY)
+    siding.name = "テスト専用線"
+    industrial = build_report(build, "b", [], None)["industrial_lines"]
+    item = next(i for i in industrial["items"] if i["name"] == "テスト専用線")
+    # Way 120 is the freight connector between the Honshu line and the tunnel.
+    assert item["km"] > 0 and item["networks"][0]["name"] == "海峡線"
+    assert "テスト専用線" in report_markdown(build_report(build, "b", [], None))
