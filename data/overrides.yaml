@@ -27,3 +27,33 @@
   source: https://www.kotsu.metro.tokyo.jp/initiatives/safety/measures_safety/subway/maintenance/
   note: >-
     汐留連絡線 between 大江戸線 汐留 and 浅草線 (in use since 2006-04-01, https://www.kotsu.metro.tokyo.jp/about/ayumi/subway.html). 大江戸線 cars use linear motors and cannot run on 浅草線, so an E5000 electric locomotive tows them to 馬込車両検修場. OSM tags this way as 都営地下鉄大江戸線 but it is in no route relation, and it is the only track in the API map of 139.757,35.660,139.767,35.668 (read on 2026-12-09) that joins 大江戸線 to 浅草線 (way 843583537 at node 8005875031). The way is 730 m long: its first 300 m lie in the 汐留 station area, where it meets the 大江戸線 main line (way 858821675) and short crossovers (ways 858821670, 858821671), so that part is flagged too; the main line ways are not.
+# Sapporo Municipal Subway: OSM draws each line's two tracks as separate ways that end
+# side by side at both terminals with no crossover between them (read from the OSM API
+# on 2026-12-09), so each line fell apart into two networks. Trains from the other end
+# depart again from each terminal (its timetable lists departures in one direction
+# only), so the tracks meet there; each entry joins the two buffer-end nodes, about 5 to
+# 8 m apart.
+- nodes: [5808071283, 7656575903]
+  force_join: true
+  source: https://www.city.sapporo.jp/st/s110/94244.html
+  note: 南北線 麻生 (N01), ways 836252562 and 836252563.
+- nodes: [353677554, 7656575901]
+  force_join: true
+  source: https://www.city.sapporo.jp/st/s110/94289.html
+  note: 南北線 真駒内 (N16), ways 836252560 and 836252561.
+- nodes: [7656576056, 5808113703]
+  force_join: true
+  source: https://www.city.sapporo.jp/st/subway/route_time/h26/t01.html
+  note: 東西線 宮の沢 (T01), ways 836754968 and 836754969.
+- nodes: [7656576055, 5808113710]
+  force_join: true
+  source: https://www.city.sapporo.jp/st/s110/94302.html
+  note: 東西線 新さっぽろ (T19), ways 836754966 and 836754967.
+- nodes: [353689699, 7656576153]
+  force_join: true
+  source: https://www.city.sapporo.jp/st/s110/94290.html
+  note: 東豊線 栄町 (H01), ways 1121226329 and 1121226330.
+- nodes: [7656576151, 5808094118]
+  force_join: true
+  source: https://www.city.sapporo.jp/st/s110/94306.html
+  note: 東豊線 福住 (H14), ways 1121226331 and 1121226332.

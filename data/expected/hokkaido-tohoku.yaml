@@ -219,12 +219,14 @@ checks:
     same:
       - {station: 飯坂温泉}
       - 東北本線
-  - name: 岩手開発鉄道 connects to 三陸鉄道 and JR at 盛
+  - name: 岩手開発鉄道 is separate from 三陸鉄道 at 盛
     unverified: true
-    same:
-      - {station: 赤崎}
-      - {station: 岩手石橋}
-      - 釜石線
+    source: https://www.openstreetmap.org/changeset/170313293
+    note: >-
+      The 2022 table said 岩手開発鉄道 connects at 盛. In OSM the yard tracks that joined it to the 三陸鉄道 side at 盛 (ways 1421625764, 1421625765 and 1421625767) are railway=abandoned and the crossover (way 1421625766) railway=disused, since a 2025-08-11 edit that cites a survey and street-level imagery. No operator source says whether the rails are still in place.
+    different:
+      - 岩手開発鉄道赤崎線
+      - 三陸鉄道リアス線
   - name: 秋田内陸縦貫鉄道 connects to JR at 鷹巣
     unverified: true
     same:
@@ -273,6 +275,21 @@ checks:
     different:
       - {line: [札幌市営地下鉄南北線, 南北線], bbox: [141.25, 42.95, 141.5, 43.15]}
       - {line: [札幌市営地下鉄東西線, 東西線], bbox: [141.25, 42.95, 141.5, 43.15]}
+  - name: Sapporo subway 南北線 is one network (its tracks meet at the terminals)
+    source: https://www.city.sapporo.jp/st/s110/94244.html
+    same:
+      - {line: [札幌市営地下鉄南北線, 南北線], bbox: [141.25, 42.95, 141.5, 43.15]}
+      - {line: [札幌市営地下鉄南北線, 南北線], bbox: [141.25, 42.95, 141.5, 43.15]}
+  - name: Sapporo subway 東西線 is one network (its tracks meet at the terminals)
+    source: https://www.city.sapporo.jp/st/subway/route_time/h26/t01.html
+    same:
+      - {line: [札幌市営地下鉄東西線, 東西線], bbox: [141.25, 42.95, 141.5, 43.15]}
+      - {line: [札幌市営地下鉄東西線, 東西線], bbox: [141.25, 42.95, 141.5, 43.15]}
+  - name: Sapporo subway 東豊線 is one network (its tracks meet at the terminals)
+    source: https://www.city.sapporo.jp/st/s110/94290.html
+    same:
+      - {line: [札幌市営地下鉄東豊線, 東豊線], bbox: [141.25, 42.95, 141.5, 43.15]}
+      - {line: [札幌市営地下鉄東豊線, 東豊線], bbox: [141.25, 42.95, 141.5, 43.15]}
   - name: Sapporo subway 東西線 and 東豊線 are connected
     unverified: true
     same:
