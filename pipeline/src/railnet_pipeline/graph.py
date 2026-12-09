@@ -283,6 +283,8 @@ def _prepare_ways(
         if override is not None and override.label is not None:
             if way.tags.get("name"):
                 problems.append(f"way {way_id}: label is set but the way already has a name")
+            elif tiers[0] or tiers[1]:
+                problems.append(f"way {way_id}: label is set but a route relation names the way")
             else:
                 tiers = (*tiers[:2], (override.label,))
         ways.append(
@@ -720,7 +722,7 @@ def _flag_isolated(
     own_ways = {
         way.raw.id
         for way in ways
-        if way.raw.tags.get("usage") in OWN_USAGES and ("service" not in way.raw.tags or "name" in way.raw.tags)
+        if way.raw.tags.get("usage") in OWN_USAGES and ("service" not in way.raw.tags or way.raw.tags.get("name"))
     }
     pieces = UnionFind(len(segments))
     reach = UnionFind(len(segments))  # active track, whatever its gauge

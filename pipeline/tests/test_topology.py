@@ -277,3 +277,18 @@ def test_label_override_names_unnamed_track(tmp_path):
     # A way that has a name keeps it, and the label is a problem in the report.
     assert build.graph.name_of(block_of_way(build, 12)) == "臨港線"
     assert build.override_problems == ["way 12: label is set but the way already has a name"]
+
+
+def test_label_on_a_way_named_by_a_route_relation_is_a_problem(tmp_path):
+    source = "https://www.openstreetmap.org/way/64591805"
+    nodes = {1: (140.0, 40.0), 2: (140.001, 40.0)}
+    relations = {9: ([("w", 11, "")], {"type": "route", "route": "railway", "name": "A線"})}
+    build = build_osm(
+        tmp_path / "a.osm.pbf",
+        nodes,
+        {11: ([1, 2], rail())},
+        [{"way": 11, "label": "構内線", "source": source}],
+        relations=relations,
+    )
+    assert build.graph.name_of(block_of_way(build, 11)) == "A線"
+    assert build.override_problems == ["way 11: label is set but a route relation names the way"]
