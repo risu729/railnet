@@ -1,7 +1,8 @@
 # Delivery
 
-Nothing is deployed from this repository yet. This page covers the GitHub side (CI,
-CodeQL, the data build, merging) and the planned deployment.
+This page covers the GitHub side (CI, CodeQL, the data build, merging) and the
+deployment to Cloudflare. The deployment is wired but has not run: it waits for the
+credentials ([deployment](#deployment)).
 
 ## Workflows
 
@@ -20,6 +21,8 @@ CodeQL, the data build, merging) and the planned deployment.
 - [`refresh-osm.yml`](../.github/workflows/refresh-osm.yml) only refreshes the cached
   Japan extract, weekly between two data builds and on manual dispatch
   ([data build](#data-build)).
+- [`deploy.yml`](../.github/workflows/deploy.yml) deploys the tip of `main` with the
+  latest data build to the `railnet` Worker ([deployment](#deployment)).
 
 Every workflow starts with `permissions: {}` and grants each job only what it needs;
 actions are pinned to full commit SHAs and checked by pinact, ghalint and zizmor.
@@ -39,24 +42,81 @@ aligned with the owner's other repositories yet; risu729/nebus's
 [delivery document](https://github.com/risu729/nebus/blob/main/docs/delivery.md)
 describes the reference. Changing them needs the owner's approval.
 
-## Deployment (not wired)
+## Deployment
 
-The planned deployment serves the web app and the generated data as Cloudflare Workers
-static assets ([ADR 0003](adr/0003-static-tiles-on-workers-assets.md)), deployed with
-`risu729/wrangler-deploy-action` v4. The Worker configuration
-([`apps/web/wrangler.jsonc`](../apps/web/wrangler.jsonc)) and the asset assembly
-(`mise run //apps/web:assets`, [web](web.md#hosting)) exist, but deployment is not
-wired yet:
+The web app and the generated data are served as Cloudflare Workers static assets
+([ADR 0003](adr/0003-static-tiles-on-workers-assets.md)) by one Worker, `railnet`, on
+the Custom Domain `railnet.takuk.me`. The owner chose the host on 2026-12-09 at
+15:42 UTC (00:42 JST on 12-10). The Worker was created the same minute through the
+Cloudflare API as a placeholder that answers 404, with `workers.dev` and preview URLs
+off and no route or Custom Domain; the first deployment replaces it.
 
-- a Cloudflare API token is needed; the owner adds it through risu729/infra;
-- the token and the account ID have to be stored as repository secrets;
-- no deploy workflow exists.
+### What triggers a deployment
+
+[`deploy.yml`](../.github/workflows/deploy.yml) runs on:
+
+- a successful `Data build` run on `main` of this repository that a schedule, a manual
+  dispatch or a push started (new data);
+- a successful `CI` run that a push to `main` of this repository started (a merged
+  change);
+- a manual dispatch on `main`.
+
+Runs for pull requests, other branches or forks deploy nothing. Its first job,
+`Choose the commit`, reads the current tip of `main` and goes on only when that exact
+commit has a successful CI run on `main`. It always deploys the tip, never the commit
+that triggered it, so a late run cannot roll back a newer deployment; a tip whose CI
+has not passed yet is deployed when its own CI run succeeds. All runs share the
+concurrency group `deploy-production`, so deployments never overlap; a queued run waits
+instead of cancelling a running one.
+
+### What it deploys
+
+`Deploy to production` runs in the GitHub Environment `production`:
+
+1. checks out the chosen commit;
+2. downloads the `dist` artifact of the latest successful `Data build` run on `main`
+   (`actions: read`) into `dist/`. When there is no such run, or its artifact is
+   missing or expired, the job fails with a message and deploys nothing; run the data
+   build on `main` again;
+3. runs `mise run //apps/web:worker`, which assembles the assets
+   (`mise run //apps/web:assets`, [web](web.md#hosting)) and writes cf's Build Output
+   (`apps/web/.cloudflare/output/v1`) from them with a cf dry run;
+4. checks the assembled assets against the free plan's budget (20,000 files, 25 MiB per
+   file) with `railnet-pipeline budget`;
+5. validates the Build Output with `risu729/wrangler-deploy-action` v4.0.1 in `dry-run`
+   mode;
+6. fails, printing no value, when the `CLOUDFLARE_API_TOKEN` secret or the
+   `CLOUDFLARE_ACCOUNT_ID` variable is empty;
+7. deploys with the same action in `production` mode with `production-strategy: deploy`
+   and `deploy-triggers: 'true'`: `cf deploy --prebuilt` publishes the version, the
+   action checks that it serves 100% of traffic, and the Custom Domain
+   `railnet.takuk.me` is attached or checked unchanged.
+
+The app checks out the tip, but the data comes from the last data build, which may
+be older. A change to the graph format ([connectivity](connectivity.md)) therefore
+needs a data build on `main` right after it is merged; until then the deployed app
+shows the format error instead of a map.
+
+### Credentials
+
+The deploy token is created in risu729/infra
+([PR 235](https://github.com/risu729/infra/pull/235), not merged yet): Individual
+Workers Editor on the `railnet` Worker and Workers Routes Write on the `takuk.me` zone,
+which the Custom Domain needs. The owner stores it as the secret
+`CLOUDFLARE_API_TOKEN` of the Environment `production`, next to the variable
+`CLOUDFLARE_ACCOUNT_ID`, and limits the Environment to the `main` branch. Neither
+exists yet, so the deploy job fails at the credential check until then.
+
+The first upload may stop at cf's script API guard, because the placeholder Worker was
+created through the API; a one-time `cf deploy --force` run then replaces the
+placeholder and keeps the script tag that scopes the token. The workflow never passes
+`--force`.
 
 ## Data build
 
 [`build-data.yml`](../.github/workflows/build-data.yml) runs weekly (Mondays
-19:23 UTC (Tuesdays 04:23 JST)) and on manual dispatch. It has not run yet; nothing it
-builds is deployed. Its `Build and validate` job:
+19:23 UTC (Tuesdays 04:23 JST)) and on manual dispatch. It has not run yet. Its
+`Build and validate` job:
 
 1. restores the Japan extract from the Actions cache and runs
    `railnet-pipeline update-extract` on it, which updates it with `pyosmium-up-to-date`
@@ -86,11 +146,11 @@ on Thursdays at 19:23 UTC (Fridays 04:23 JST), so the cache is used every 3 to 4
 Both workflows share the concurrency group `build-data`.
 
 When the job does not succeed (a failure, a timeout or a cancelled run),
-`Report a failed build` (`issues: write`) opens an issue titled "Data build failed"
-with the report, or comments on the open one; `@` in the report is written as `&#64;`
-so that OSM names mention nobody. Deployment of `dist/` is not wired
-([above](#deployment-not-wired)). GitHub disables scheduled workflows in a public
-repository after 60 days without activity.
+`Report a failed build` (`issues: write`) opens an issue titled "Data build failed" with
+the report, or comments on the open one; `@` in the report is written as `&#64;` so that
+OSM names mention nobody. A successful run on `main` starts a [deployment](#deployment)
+of its `dist` artifact. GitHub disables scheduled workflows in a public repository after
+60 days without activity.
 
 ## Merging
 

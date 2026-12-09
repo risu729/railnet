@@ -40,6 +40,14 @@ description = "Assemble the Worker's static assets: the web build plus the pipel
 depends = ["//apps/web:build"]
 run = "bun scripts/assemble-assets.ts"
 
+[tasks."worker"]
+description = "Write the Worker's Build Output (.cloudflare/output/v1) from the assembled assets and validate it with a cf dry run."
+depends = ["//apps/web:assets"]
+# The directory form writes assets-only Build Output from dist/ without running a
+# build of its own, then validates it without uploading. The deploy action passes
+# --mode production and refuses Build Output recorded with another mode.
+run = "./node_modules/.bin/cf deploy dist --dry-run --mode production"
+
 [tasks."bench"]
 description = "Time the network computation on a random graph of Japan's size (not run in CI)."
 depends = ["//apps/web:install"]

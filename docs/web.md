@@ -18,7 +18,7 @@
 | `test/` | `bun test` unit tests |
 | `scripts/` | Development sample, benchmarks and Worker asset assembly |
 | `public/_headers` | Response headers for the Worker's static assets |
-| `wrangler.jsonc` | Cloudflare Worker configuration (not deployed) |
+| `cloudflare.config.ts` | Cloudflare Worker configuration for cf ([hosting](#hosting)) |
 
 ## Loading data
 
@@ -148,15 +148,19 @@ button, or a shared link opened in the same tab) applies the rules it holds.
 
 ## Hosting
 
-`wrangler.jsonc` describes an assets-only Worker named `railnet` with `./dist` as its
-assets directory. `not_found_handling` stays at its default, so a missing tile answers
-404 instead of `index.html`. `public/_headers` (copied into the build) sets, for
-every path, `X-Content-Type-Options: nosniff` and a Content-Security-Policy that
-allows scripts, workers and styles from the site only and fetches from the site and
+`cloudflare.config.ts` describes the Worker for cf, the Cloudflare CLI (npm `cf`, pinned
+in `package.json`): `railnet`, assets only (no entrypoint), served on the Custom Domain
+`railnet.takuk.me`. With a Custom Domain, cf turns `workers.dev` off by default;
+`previewUrls: false` turns version URLs off too: left unset, cf sends no value for it
+and the Worker keeps whatever the API decides (cf 1.0.0). `assets.notFoundHandling`
+stays at its default (`none`), so a missing tile answers 404 instead of `index.html`.
+`public/_headers` (copied into the build) sets, for every path,
+`X-Content-Type-Options: nosniff` and a Content-Security-Policy that allows scripts,
+workers and styles from the site only and fetches from the site and
 `https://tiles.openfreemap.org` (the basemap's style, tiles, glyphs and sprites);
 `Content-Type: application/x-protobuf` and a one-year immutable cache for `/tiles/*`;
-the same cache for `/graph/*` and `/assets/*` (their paths change with every build);
-and `max-age=60, must-revalidate` for `/latest.json`.
+the same cache for `/graph/*` and `/assets/*` (their paths change with every build); and
+`max-age=60, must-revalidate` for `/latest.json`.
 
 The real data is wired in like this:
 
@@ -167,8 +171,13 @@ The real data is wired in like this:
    `tiles/<build_id>/metadata.json` (unused, and `/tiles/*` is served as protobuf), and
    fails above the 20,000-file budget
    ([ADR 0003](adr/0003-static-tiles-on-workers-assets.md)).
-3. The deploy step (not wired, [delivery](delivery.md#deployment-not-wired)) uploads
-   `apps/web/dist/` with Wrangler.
+3. `mise run //apps/web:worker` runs `cf deploy dist --dry-run --mode production`,
+   which writes cf's Build Output (`.cloudflare/output/v1`, with a copy of `dist/` as
+   its assets) without running a build of its own, and validates it without uploading.
+   `--mode production` is the mode the deploy action passes; cf refuses Build Output
+   recorded with another mode.
+   The deploy workflow then publishes that Build Output
+   ([delivery](delivery.md#deployment)).
 
 For local work with real data, the dev and preview servers serve `latest.json`,
 `graph/` and `tiles/` from the repository's `dist/` when `dist/latest.json` exists
@@ -184,6 +193,7 @@ For local work with real data, the dev and preview servers serve `latest.json`,
 | `mise run //apps/web:build` | Write the sample, then `vite build` into `apps/web/dist/` |
 | `mise run //apps/web:preview` | Build, then serve the build locally |
 | `mise run //apps/web:assets` | Build and add the pipeline's output for the Worker |
+| `mise run //apps/web:worker` | Assemble the assets, then write and validate the Worker's Build Output |
 | `mise run //apps/web:bench` | Benchmark the computation (not in CI) |
 | `mise run //apps/web:bench-browser` | Benchmark the map in headless Chrome (not in CI) |
 | `mise run //apps/web:ci` | Type check, tests and build; part of `mise run check` |

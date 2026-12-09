@@ -5,7 +5,7 @@
 | Path | Contents |
 | --- | --- |
 | `pipeline/` | Python uv project (package `railnet_pipeline`): OSM extraction, graph build, tiles; pytest and ruff |
-| `apps/web/` | Vite, React and TypeScript web app (bun), the network Web Worker and the Worker config `wrangler.jsonc` ([web](web.md)) |
+| `apps/web/` | Vite, React and TypeScript web app (bun), the network Web Worker and the Worker config `cloudflare.config.ts` ([web](web.md)) |
 | `data/overrides.yaml` | Reviewed corrections to OSM, each with a `source:` URL ([data](data.md#overrides)) |
 | `data/expected/` | Expected connectivity checked against real builds ([data](data.md#validation)) |
 | `tests/fixtures/` | Small synthetic `.osm` (XML) files used by CI, their overrides and expectations, and the graph files built from them (`expected-graph/`) |

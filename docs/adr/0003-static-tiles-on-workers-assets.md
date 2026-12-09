@@ -26,9 +26,9 @@ Workers.
 Choose option 3. tippecanoe (mise `conda:tippecanoe`, conda-forge 2.79.0) writes a
 directory of tiles with `--no-tile-compression`, up to zoom 12; MapLibre overzooms
 beyond it. Paths include the build ID: `tiles/<build_id>/{z}/{x}/{y}.pbf`. The Worker
-configuration (`apps/web/wrangler.jsonc`) serves the web build together with `dist/`,
-`_headers` sets `Content-Type: application/x-protobuf` for `/tiles/*`, and the SPA
-`not_found_handling` is not used, so a missing tile answers 404 instead of
+configuration (`apps/web/cloudflare.config.ts`) serves the web build together with
+`dist/`, `_headers` sets `Content-Type: application/x-protobuf` for `/tiles/*`, and the
+SPA `notFoundHandling` is not used, so a missing tile answers 404 instead of
 `index.html`. Deployment uses `risu729/wrangler-deploy-action` v4.
 
 ## Consequences
@@ -37,8 +37,9 @@ configuration (`apps/web/wrangler.jsonc`) serves the web build together with `di
   build against that budget, and the maximum zoom is the main lever if it grows.
 - A new build ID per build lets old and new tiles coexist during a deployment and
   avoids stale caches.
-- Deployment is not wired yet: it needs a Cloudflare API token, added by the owner
-  through risu729/infra, and repository secrets ([delivery](../delivery.md)).
+- Deployment needs a Cloudflare API token, added by the owner through risu729/infra,
+  in the repository's `production` Environment
+  ([delivery](../delivery.md#deployment)).
 
 ## Verification
 

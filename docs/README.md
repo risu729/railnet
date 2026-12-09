@@ -29,3 +29,5 @@ Smaller owner decisions:
   app with `maplibre-gl`, and Cloudflare Workers static assets. Default rules: networks
   per gauge, suspended sections excluded, everything else (freight lines, sidings,
   tow-only connectors, tram lines) included.
+- 2026-12-09 15:42 UTC (00:42 JST on 12-10): the owner chose the host
+  `railnet.takuk.me` for the Worker ([delivery](delivery.md#deployment)).

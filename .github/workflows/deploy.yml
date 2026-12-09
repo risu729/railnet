@@ -1,0 +1,143 @@
+name: Deploy
+
+# Publishes the tip of main, once its CI has passed, together with the newest data
+# from a successful data build on main, to the `railnet` Worker (docs/delivery.md).
+on:
+  # zizmor: ignore[dangerous-triggers]
+  # `workflow_run` runs with this repository's credentials, which the production
+  # Environment needs. The job runs only for a successful run that a push, schedule or
+  # dispatch on main of this repository started (CI: a push), never for a pull request
+  # or a fork: `head_branch` alone is not enough, because a fork's branch can also be
+  # called main. It never checks out the triggering ref: it checks out the tip of main
+  # only after that exact commit has a successful CI run on main.
+  workflow_run:
+    workflows:
+      - Data build
+      - CI
+    types:
+      - completed
+    branches:
+      - main
+  workflow_dispatch:
+
+# One deployment at a time; a queued run waits instead of cancelling a running one.
+concurrency:
+  group: deploy-production
+  cancel-in-progress: false
+
+permissions: {}
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  target:
+    name: Choose the commit
+    if: >-
+      ${{ (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main') || (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.head_branch == 'main' && github.event.workflow_run.head_repository.full_name == github.repository && ((github.event.workflow_run.name == 'Data build' && contains(fromJSON('["push", "schedule", "workflow_dispatch"]'), github.event.workflow_run.event)) || (github.event.workflow_run.name == 'CI' && github.event.workflow_run.event == 'push'))) }}
+    runs-on: ubuntu-26.04
+    timeout-minutes: 5
+    permissions:
+      contents: read # Read the tip of main.
+      actions: read # Find the CI runs of that commit.
+    outputs:
+      sha: ${{ steps.target.outputs.sha }}
+    steps:
+      - name: Find the tip of main and its CI run
+        id: target
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        # Always the current tip of main, so that a late run never rolls back a newer
+        # deployment. A tip whose CI has not passed (yet) is left to its own CI run.
+        run: |
+          sha=$(gh api "repos/${GH_REPO}/commits/main" --jq '.sha')
+          if [[ ! ${sha} =~ ^[0-9a-f]{40}$ ]]; then
+            echo "::error::Could not read the tip of main."
+            exit 1
+          fi
+          ci_run=$(gh run list --workflow ci.yml --branch main --commit "${sha}" --status success --limit 1 \
+            --json databaseId --jq '.[0].databaseId // empty')
+          if [[ -z ${ci_run} ]]; then
+            echo "::notice::Nothing to deploy: CI has not passed on ${sha::7}, the tip of main; its successful CI run deploys it."
+            exit 0
+          fi
+          echo "Deploying ${sha::7} (CI run ${ci_run})."
+          echo "sha=${sha}" >>"${GITHUB_OUTPUT}"
+
+  deploy:
+    name: Deploy to production
+    needs: target
+    if: ${{ needs.target.outputs.sha != '' }}
+    runs-on: ubuntu-26.04
+    timeout-minutes: 30
+    environment: production
+    permissions:
+      contents: read
+      actions: read # Find the latest data build on main and download its dist artifact.
+    steps:
+      - name: Check out source
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ needs.target.outputs.sha }}
+          persist-credentials: false
+      - name: Install locked tools
+        uses: jdx/mise-action@138657d3802327733c2c415677eb495ff96a46ca # v5.6.0
+        with:
+          version: 2026.12.5
+          install_args: --locked
+      - name: Download the latest data build
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          run_id=$(gh run list --workflow build-data.yml --branch main --status success --limit 1 \
+            --json databaseId --jq '.[0].databaseId // empty')
+          if [[ -z ${run_id} ]]; then
+            echo "::error::Nothing deployed: no successful data build on main was found. Run the Data build workflow on main first."
+            exit 1
+          fi
+          if ! gh run download "${run_id}" --name dist --dir dist; then
+            echo "::error::Nothing deployed: data build run ${run_id} has no dist artifact (missing or expired). Run the Data build workflow on main again."
+            exit 1
+          fi
+          echo "Data from data build run ${run_id}: $(cat dist/latest.json)"
+      - name: Assemble the assets and write the Build Output
+        run: mise run //apps/web:worker
+      - name: Check the asset budget
+        run: uv run --locked --project pipeline railnet-pipeline budget --dist apps/web/dist
+      - name: Validate the Build Output
+        uses: risu729/wrangler-deploy-action@52b0bb0f6c0969897cb84b47f4d5ebc3650f2d0c # v4.0.1
+        with:
+          mode: dry-run
+          working-directory: apps/web
+          worker: railnet
+          production-strategy: deploy
+      - name: Check the Cloudflare credentials
+        env:
+          CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+        # A missing secret or variable is an empty string, not an error; fail before
+        # anything is uploaded, and print no value.
+        run: |
+          missing=()
+          [[ -n ${CLOUDFLARE_API_TOKEN} ]] || missing+=("the secret CLOUDFLARE_API_TOKEN")
+          [[ -n ${CLOUDFLARE_ACCOUNT_ID} ]] || missing+=("the variable CLOUDFLARE_ACCOUNT_ID")
+          if ((${#missing[@]} > 0)); then
+            for entry in "${missing[@]}"; do
+              echo "::error::Nothing deployed: ${entry} of the production Environment is empty or missing."
+            done
+            exit 1
+          fi
+          echo "The production Cloudflare credentials are set."
+      - name: Deploy
+        uses: risu729/wrangler-deploy-action@52b0bb0f6c0969897cb84b47f4d5ebc3650f2d0c # v4.0.1
+        with:
+          mode: production
+          working-directory: apps/web
+          worker: railnet
+          production-strategy: deploy
+          deploy-triggers: "true"
+          cloudflare-account-id: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
+          cloudflare-api-token: ${{ secrets.CLOUDFLARE_API_TOKEN }}
