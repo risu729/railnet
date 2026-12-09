@@ -81,18 +81,18 @@ a network in the list is timed without its zoom animation.
 
 | Step | Before | After | After: until every feature state is set |
 | --- | --- | --- | --- |
-| Switch a rule (freight, sidings, gauge mode) | 4.6 to 5.2 s | 3.6 to 4.5 s | 0.5 to 0.7 s (before: 2.8 to 3.3 s) |
-| Select the longest network (116,708 blocks) | 9.3 s | 6.3 s | 3.2 s |
-| Select a 14-block network instead | 9.2 s | 5.9 s | 2.6 s |
-| Select an 11-block network instead | 9.0 s | 1.9 s | 0.6 s |
-| Clear the selection | 6.6 s | 2.8 s | 0.01 s |
+| Switch a rule (freight, sidings, gauge mode) | 4.6 to 5.2 s | 3.7 to 4.1 s | 0.4 to 0.6 s (before: 2.8 to 3.3 s) |
+| Select the longest network (116,708 blocks) | 9.3 s | 6.9 s | 3.4 s |
+| Select a 14-block network instead | 9.2 s | 5.8 s | 2.6 s |
+| Select an 11-block network instead | 9.0 s | 1.8 s | 0.4 s |
+| Clear the selection | 6.6 s | 3.0 s | 0.01 s |
 
 "Before" is the version that set five keys on every changed block and changed
 data-driven paint properties on every selection, which made MapLibre lay out the
 whole source again. The main thread is busy for nearly all of the remaining time;
 with software WebGL much of it is drawing (clearing the selection is mostly the
 300 ms opacity transition, drawn frame by frame), so a machine with a GPU is faster.
-Choosing a network in the list takes about 0.5 s longer than clearing before any state
+Choosing a network in the list takes about 0.4 s longer than clearing before any state
 is set; that includes the `querySourceFeatures` call that finds where to zoom.
 
 ## Map
