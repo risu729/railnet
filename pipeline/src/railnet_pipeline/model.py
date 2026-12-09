@@ -40,7 +40,7 @@ ROUTE_TYPES: frozenset[str] = SERVICE_ROUTES | {LINE_ROUTE}
 
 NO_NAME = 0xFFFFFFFF
 GRAPH_MAGIC = b"SNRG"
-GRAPH_VERSION = 2
+GRAPH_VERSION = 3
 MAX_GAUGES = 32
 
 
@@ -92,6 +92,8 @@ class Graph:
     block_power: list[int] = field(default_factory=list)
     block_name: list[int] = field(default_factory=list)
     block_length: list[float] = field(default_factory=list)
+    # Per block (west, south, east, north) in degrees, as f32 like in graph.bin.
+    block_bbox: list[tuple[float, float, float, float]] = field(default_factory=list)
     block_kind: list[int] = field(default_factory=list)
     block_status: list[int] = field(default_factory=list)
     block_flags: list[int] = field(default_factory=list)

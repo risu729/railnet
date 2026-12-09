@@ -22,20 +22,31 @@ def test_round_trip(mini):
     assert graph.powers == original.powers and graph.block_power == original.block_power
     assert graph.links == original.links
     assert graph.block_length == pytest.approx(original.block_length, rel=1e-6)
+    assert graph.block_bbox == original.block_bbox
 
 
 def test_layout(mini):
     data = encode_graph(mini.graph)
     n, m = mini.graph.nblocks, len(mini.graph.links)
     assert data[:4] == b"SNRG"
-    assert struct.unpack_from("<III", data, 4) == (2, n, m)
+    assert struct.unpack_from("<III", data, 4) == (3, n, m)
     padding = -3 * n % 4
-    assert len(data) == 16 + 16 * n + 3 * n + padding + 8 * m
-    assert (16 + 19 * n + padding) % 4 == 0
-    links_at = 16 + 19 * n + padding
+    assert len(data) == 16 + 32 * n + 3 * n + padding + 8 * m
+    assert (16 + 35 * n + padding) % 4 == 0
+    links_at = 16 + 35 * n + padding
     assert struct.unpack_from("<II", data, links_at) == mini.graph.links[0]
     assert struct.unpack_from("<I", data, 16)[0] == mini.graph.block_gauges[0]
     assert struct.unpack_from("<I", data, 16 + 4 * n)[0] == mini.graph.block_power[0]
+    assert struct.unpack_from("<4f", data, 16 + 16 * n) == mini.graph.block_bbox[0]
+
+
+def test_bbox_covers_the_block(mini):
+    for block, (west, south, east, north) in enumerate(mini.graph.block_bbox):
+        points = [p for s in mini.segments if s.block == block for p in s.coords]
+        assert points
+        assert west <= east and south <= north
+        assert min(lon for lon, _ in points) == pytest.approx(west, abs=1e-5)
+        assert max(lat for _, lat in points) == pytest.approx(north, abs=1e-5)
 
 
 @pytest.mark.parametrize("nblocks", [0, 1, 2, 3, 4, 5])
@@ -46,6 +57,7 @@ def test_padding(nblocks):
         graph.block_power.append(1)
         graph.block_name.append(0xFFFFFFFF)
         graph.block_length.append(1.5)
+        graph.block_bbox.append((139.5, 35.5, 139.75, 35.75))
         graph.block_kind.append(0)
         graph.block_status.append(1)
         graph.block_flags.append(7)

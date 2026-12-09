@@ -894,6 +894,9 @@ def build_graph(raw: RawData, overrides: Overrides) -> BuildResult:
         # the validation see what the web app sees.
         length = sum(segments[s].length for s in member_list)
         graph.block_length.append(struct.unpack("<f", struct.pack("<f", length))[0])
+        lons = [lon for s in member_list for lon, _ in segments[s].coords]
+        lats = [lat for s in member_list for _, lat in segments[s].coords]
+        graph.block_bbox.append(struct.unpack("<4f", struct.pack("<4f", min(lons), min(lats), max(lons), max(lats))))
         graph.block_kind.append(KINDS.index(attrs.kind))
         graph.block_status.append(attrs.status)
         graph.block_flags.append(attrs.flags)
