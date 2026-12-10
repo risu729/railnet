@@ -93,6 +93,12 @@ checks:
       includeSuspended: true
       includeIsolated: true
     absent:
+      - line: JR札沼線
+        bbox:
+          - 141.55
+          - 43.24
+          - 141.95
+          - 43.65
       - station: 新十津川
       - station: 夕張
   - name: 道南いさりび鉄道 joins 函館本線 at 五稜郭 and the Seikan line at 木古内
