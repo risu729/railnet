@@ -52,7 +52,7 @@ coordinates), is written by `scripts/make-sample.ts` and is not committed.
 
 `src/networks/compute.ts` implements [the rules](connectivity.md#rules): a block is
 enabled when it passes every `include*` switch; union-find (path halving, union by
-size) runs over (block, gauge) nodes in `per` mode and over blocks in `dual` and `any`
+size) runs over (block, gauge) nodes in `per` mode and over blocks in `dual`
 mode. Networks are numbered by rank, longest first, with ties going to the network
 that holds the lowest block index, so the same graph and rules always give the same
 numbers and colours. For each block the result gives a primary network and, for a
@@ -184,10 +184,9 @@ and for a clicked track its details (only the title is an `aria-live` region).
 Rule choices are kept in `localStorage` (`railnet:rules:v1`) and in
 the URL hash (`#rules=per-01110-any-0`: gauge mode; suspended, freight, sidings, tram
 and isolated (展示・孤立した線路) as 0 or 1; power mode; splitLinear as 0 or 1), so a
-view can be shared. A hash with four switches, from before the isolated switch, keeps it
-at its default. A hash of the form used before 2026-12-10 (`per-01111`, with the removed
-tow-only switch fourth) still opens: a 0 there becomes splitLinear, which keeps 大江戸線
-apart from 浅草線 as before, and the power mode is `any`; the hash wins over the stored
+view can be shared. Hashes and stored rules of older forms are not read (the owner
+needs no compatibility with old links): an unreadable hash is ignored, and a stored
+value that is no longer valid falls back to its default. The hash wins over the stored
 choice, and a `hashchange` (for example the browser's back button, or a shared link
 opened in the same tab) applies the rules it holds.
 

@@ -24,7 +24,6 @@ def seikan_networks(build, rules: Rules) -> set[int]:
         (Rules(), 2),
         (Rules(includeFreight=False), 3),
         (Rules(gaugeMode="dual"), 1),
-        (Rules(gaugeMode="any"), 1),
     ],
 )
 def test_seikan(mini, rules, count):
@@ -53,7 +52,7 @@ def test_diamond_crossing_does_not_connect(mini):
     assert block_of_way(mini, 302) == rail  # the rail line continues straight through
     tram = block_of_way(mini, 303)
     assert not linked(mini, rail, tram)
-    result = compute_networks(mini.graph, Rules(gaugeMode="any"))
+    result = compute_networks(mini.graph, Rules(gaugeMode="dual"))
     assert result.primary[rail] != result.primary[tram]
 
 

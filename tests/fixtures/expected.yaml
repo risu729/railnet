@@ -27,7 +27,7 @@ checks:
       - 津軽線
       - {station: 新函館北斗, gauge: "1435"}
   - name: Diamond crossing does not connect
-    rules: {gaugeMode: any}
+    rules: {gaugeMode: dual}
     different:
       - 高浜線
       - 城南線

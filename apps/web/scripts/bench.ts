@@ -34,7 +34,6 @@ const cases: [string, Partial<Rules>][] = [
   ["per, everything included", { includeSuspended: true }],
   ["per, freight and sidings excluded", { includeFreight: false, includeSidings: false }],
   ["dual", { gaugeMode: "dual" }],
-  ["any", { gaugeMode: "any" }],
 ];
 // Warm up the JIT so that the first case is not penalised.
 for (let i = 0; i < 3; i++) computeNetworks(graph, DEFAULT_RULES);

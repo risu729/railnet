@@ -79,9 +79,9 @@ test("a rule change sets only the keys that changed", () => {
   expect(set.get(S.freight)).toEqual({ color: DISABLED_COLOR });
   expect(set.has(S.shinkansenHonshu)).toBe(false);
   for (const state of set.values()) expect("sel" in state).toBe(false);
-  // In "any" mode the dual-gauge block has no second network.
-  const any = changes(applied, compute({ gaugeMode: "any" }), null);
-  expect(any.get(S.dualGauge)?.color2).toBe(TRANSPARENT);
+  // In "dual" mode the dual-gauge block has no second network.
+  const dual = changes(applied, compute({ gaugeMode: "dual" }), null);
+  expect(dual.get(S.dualGauge)?.color2).toBe(TRANSPARENT);
 });
 
 test("stopping early leaves the rest for the next call", () => {

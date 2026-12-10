@@ -137,9 +137,7 @@ export function computeNetworks(graph: Graph, rules: Rules): NetworkResult {
     if (!passable(a, b)) continue;
     const ga = gauges[a]!;
     const gb = gauges[b]!;
-    if (rules.gaugeMode === "any") {
-      union(parent, size, nodeStart[a]!, nodeStart[b]!);
-    } else if (rules.gaugeMode === "dual") {
+    if (rules.gaugeMode === "dual") {
       if ((ga & gb) !== 0) union(parent, size, nodeStart[a]!, nodeStart[b]!);
     } else {
       let common = ga & gb;

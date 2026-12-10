@@ -21,9 +21,9 @@ from .model import (
     power_current,
 )
 
-GaugeMode = Literal["per", "dual", "any"]
+GaugeMode = Literal["per", "dual"]
 PowerMode = Literal["any", "current", "system"]
-GAUGE_MODES = ("per", "dual", "any")
+GAUGE_MODES = ("per", "dual")
 POWER_MODES = ("any", "current", "system")
 TRAM = KINDS.index("tram")
 
@@ -47,7 +47,7 @@ class Rules:
         if unknown:
             raise ValueError(f"unknown rules {sorted(unknown)}")
         if values.get("gaugeMode", "per") not in GAUGE_MODES:
-            raise ValueError(f"gaugeMode must be per, dual or any, got {values['gaugeMode']!r}")
+            raise ValueError(f"gaugeMode must be per or dual, got {values['gaugeMode']!r}")
         if values.get("powerMode", "any") not in POWER_MODES:
             raise ValueError(f"powerMode must be any, current or system, got {values['powerMode']!r}")
         for name, value in values.items():
@@ -134,7 +134,7 @@ def compute_networks(graph: Graph, rules: Rules | None = None) -> Result:
         if per:
             for bit in _bits(common):
                 uf.union(node_of[(a, bit)], node_of[(b, bit)])
-        elif rules.gaugeMode == "any" or common:
+        elif common:
             uf.union(node_of[(a, -1)], node_of[(b, -1)])
 
     network_of_root: dict[int, int] = {}
