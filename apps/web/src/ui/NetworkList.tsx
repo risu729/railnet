@@ -31,7 +31,7 @@ export function NetworkList({ meta, result, selected, onSelect }: Props) {
         onClick={() => onSelect(net)}
       >
         <span className="network-rank">{(net + 1).toLocaleString("ja-JP")}</span>
-        <Swatch color={networkColor(net, result.lengthM[net]!)} />
+        <Swatch color={networkColor(result, net)} />
         <span className="network-name">{networkName(meta, result, net)}</span>
         <span className="network-gauge">{gaugeLabels(meta, result.gauges[net]!).join("・")}</span>
         <span className="network-length">{formatKm(result.lengthM[net]!)}</span>

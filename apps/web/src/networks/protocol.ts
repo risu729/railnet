@@ -16,6 +16,12 @@ export type WorkerResponse =
 
 /** The buffers of a result, for postMessage transfer. */
 export const resultTransfer = (result: NetworkResult): ArrayBuffer[] =>
-  [result.primary, result.secondary, result.lengthM, result.name, result.gauges, result.blocks].map(
-    (array) => array.buffer as ArrayBuffer,
-  );
+  [
+    result.primary,
+    result.secondary,
+    result.lengthM,
+    result.name,
+    result.gauges,
+    result.blocks,
+    result.color,
+  ].map((array) => array.buffer as ArrayBuffer);

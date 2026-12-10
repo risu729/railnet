@@ -12,7 +12,7 @@ import {
   powerCurrent,
   type Graph,
 } from "../graph/format.ts";
-import type { Rules } from "./rules.ts";
+import { DEFAULT_RULES, type Rules } from "./rules.ts";
 
 /**
  * Networks are numbered by rank: 0 is the longest. Ties go to the network holding the
@@ -32,6 +32,12 @@ export interface NetworkResult {
   gauges: Uint32Array;
   /** Per network: number of blocks in it. */
   blocks: Uint32Array;
+  /**
+   * Per network: its colour, an index into the palette (src/map/palette.ts). It depends
+   * only on the network's own tracks, so a rule change keeps the colour of every network
+   * it leaves alone (see `networkColorIndices`).
+   */
+  color: Int32Array;
 }
 
 /** Whether the rules enable a block: it passes every `include*` switch. */
@@ -110,6 +116,19 @@ function union(parent: Int32Array, size: Uint32Array, a: number, b: number): voi
 }
 
 export function computeNetworks(graph: Graph, rules: Rules): NetworkResult {
+  const { result, anchor } = partition(graph, rules);
+  let reference = references.get(graph);
+  if (reference === undefined) {
+    const defaults = partition(graph, DEFAULT_RULES);
+    reference = colorReference(defaults.result, defaults.anchor);
+    references.set(graph, reference);
+  }
+  result.color = networkColorIndices(graph, result, anchor, reference);
+  return result;
+}
+
+/** The networks without their colours, and per network (by rank) its anchor key. */
+function partition(graph: Graph, rules: Rules): { result: NetworkResult; anchor: Int32Array } {
   const { nblocks, nlinks, gauges, links } = graph;
   const perGauge = rules.gaugeMode === "per";
   const enabled = blockFilter(graph, rules);
@@ -169,15 +188,31 @@ export function computeNetworks(graph: Graph, rules: Rules): NetworkResult {
   const netGauges = new Uint32Array(count);
   const netBlocks = new Uint32Array(count);
   const nodeBlock = new Uint32Array(nodes);
+  // Anchor: the network's node on the longest block, preferring blocks that no rule
+  // disables or cuts off by their own kind; ties go to the lowest key.
+  const anchorKey = new Int32Array(count);
+  const anchorStable = new Int8Array(count).fill(-1);
+  const anchorLength = new Float64Array(count);
+  const stable = stableBlock(graph);
   for (let b = 0; b < nblocks; b++) {
     const start = nodeStart[b]!;
     const end = nodeStart[b + 1]!;
     let remaining = gauges[b]!;
+    const blockStable = stable(b) ? 1 : 0;
+    const blockLength = graph.lengthM[b]!;
     for (let n = start; n < end; n++) {
       const net = provisional[n]!;
       // In "per" mode node n stands for the next gauge bit; otherwise for all of them.
       const bit = perGauge ? remaining & -remaining : remaining;
       remaining ^= bit;
+      if (
+        blockStable > anchorStable[net]! ||
+        (blockStable === anchorStable[net]! && blockLength > anchorLength[net]!)
+      ) {
+        anchorKey[net] = nodeKey(b, bit);
+        anchorStable[net] = blockStable;
+        anchorLength[net] = blockLength;
+      }
       netGauges[net] = (netGauges[net]! | bit) >>> 0;
       lengthM[net] = lengthM[net]! + graph.lengthM[b]!;
       netBlocks[net] = netBlocks[net]! + 1;
@@ -202,9 +237,12 @@ export function computeNetworks(graph: Graph, rules: Rules): NetworkResult {
     name: new Int32Array(count),
     gauges: new Uint32Array(count),
     blocks: new Uint32Array(count),
+    color: new Int32Array(count),
   };
+  const anchor = new Int32Array(count);
   for (let net = 0; net < count; net++) {
     const r = rank[net]!;
+    anchor[r] = anchorKey[net]!;
     result.lengthM[r] = lengthM[net]!;
     result.name[r] = bestName[net]!;
     result.gauges[r] = netGauges[net]!;
@@ -227,7 +265,135 @@ export function computeNetworks(graph: Graph, rules: Rules): NetworkResult {
     result.primary[b] = first;
     result.secondary[b] = second;
   }
-  return result;
+  return { result, anchor };
+}
+
+/**
+ * Key of the node of block `block` that stands for gauge bits `bits`: the block times
+ * 32 plus the index of the lowest of them (0 without gauges). A multi-gauge block's
+ * node in "dual" and "any" mode has the key of its first node in "per" mode.
+ */
+const nodeKey = (block: number, bits: number): number =>
+  block * 32 + (bits === 0 ? 0 : 31 - Math.clz32(bits & -bits));
+
+/**
+ * Whether a block is never disabled by an `include*` switch and never cut off by its
+ * linear-motor drive, so that an anchor on it survives those switches.
+ */
+function stableBlock(graph: Graph): (block: number) => boolean {
+  const unstableFlags = FLAG_FREIGHT_ONLY | FLAG_SIDING | FLAG_ISOLATED | FLAG_LINEAR_MOTOR;
+  const tram = graph.meta.kinds.indexOf("tram");
+  const { status, flags, kind } = graph;
+  return (b) =>
+    status[b] !== STATUS_SUSPENDED && (flags[b]! & unstableFlags) === 0 && kind[b] !== tram;
+}
+
+/**
+ * How many of the palette's first colours (the hand-picked ones and the first
+ * golden-angle hues) a network can take when no reference network has its anchor.
+ */
+const PICKABLE_COLORS = 32;
+
+/** The networks under the default rules, which the colours start from. */
+interface ColorReference {
+  /** Anchor key of each reference network to its colour: its rank. */
+  byAnchor: Map<number, number>;
+  /** Per block: bitmask of the pickable colours of the reference networks it is in. */
+  blockColors: Uint32Array;
+}
+
+const references = new WeakMap<Graph, ColorReference>();
+
+function colorReference(result: NetworkResult, anchor: Int32Array): ColorReference {
+  const byAnchor = new Map<number, number>();
+  for (let net = 0; net < result.count; net++) byAnchor.set(anchor[net]!, net);
+  const blockColors = new Uint32Array(result.primary.length);
+  for (let b = 0; b < blockColors.length; b++) {
+    let mask = 0;
+    for (const net of [result.primary[b]!, result.secondary[b]!]) {
+      if (net >= 0 && net < PICKABLE_COLORS) mask |= 1 << net;
+    }
+    blockColors[b] = mask;
+  }
+  return { byAnchor, blockColors };
+}
+
+/**
+ * Colour per network, from its own tracks only, so that a rule change keeps the colour
+ * of every network it leaves alone (owner, 2026-12-10 02:27 UTC). A network whose anchor
+ * is a reference network's anchor takes that network's colour; under the default rules
+ * every network does, which gives the rank colours. Any other network, such as the part
+ * of a split network without the anchor, takes one of the first 32 palette colours,
+ * chosen by a hash of its anchor, skipping those of the reference networks its blocks
+ * are in or linked to. All of this depends on the network's own blocks only; two new
+ * networks side by side can still share a colour.
+ */
+function networkColorIndices(
+  graph: Graph,
+  result: NetworkResult,
+  anchor: Int32Array,
+  reference: ColorReference,
+): Int32Array {
+  const touched = new Uint32Array(result.count);
+  for (let b = 0; b < result.primary.length; b++) {
+    const mask = reference.blockColors[b]!;
+    if (mask === 0) continue;
+    const first = result.primary[b]!;
+    const second = result.secondary[b]!;
+    if (first >= 0) touched[first] = (touched[first]! | mask) >>> 0;
+    if (second >= 0) touched[second] = (touched[second]! | mask) >>> 0;
+  }
+  // Also those of the blocks linked to its blocks, so that it does not take the colour
+  // of a neighbour that kept its reference colour.
+  const { links } = graph;
+  for (let i = 0; i < graph.nlinks; i++) {
+    const a = links[2 * i]!;
+    const b = links[2 * i + 1]!;
+    for (const [from, to] of [
+      [a, b],
+      [b, a],
+    ] as const) {
+      const mask = reference.blockColors[to]!;
+      if (mask === 0) continue;
+      const first = result.primary[from]!;
+      const second = result.secondary[from]!;
+      if (first >= 0) touched[first] = (touched[first]! | mask) >>> 0;
+      if (second >= 0) touched[second] = (touched[second]! | mask) >>> 0;
+    }
+  }
+  const all = 0xff_ff_ff_ff;
+  const color = new Int32Array(result.count);
+  for (let net = 0; net < result.count; net++) {
+    const key = anchor[net]!;
+    color[net] =
+      reference.byAnchor.get(key) ?? pickColor(hashKey(key), (all & ~touched[net]!) >>> 0);
+  }
+  return color;
+}
+
+/** The `hash`-th (modulo their number) colour in `allowed`, or any one when it is empty. */
+function pickColor(hash: number, allowed: number): number {
+  const choices = popcount32(allowed);
+  if (choices === 0) return hash % PICKABLE_COLORS;
+  let skip = hash % choices;
+  let remaining = allowed;
+  for (;;) {
+    const low = remaining & -remaining;
+    if (skip === 0) return 31 - Math.clz32(low);
+    skip--;
+    remaining ^= low;
+  }
+}
+
+/** An integer hash (lowbias32), so that nearby keys spread over the colours. */
+function hashKey(key: number): number {
+  let h = key >>> 0;
+  h ^= h >>> 16;
+  h = Math.imul(h, 0x7f_eb_35_2d);
+  h ^= h >>> 15;
+  h = Math.imul(h, 0x84_6c_a6_8b);
+  h ^= h >>> 16;
+  return h >>> 0;
 }
 
 /**
