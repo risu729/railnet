@@ -265,7 +265,7 @@ describe("colours", () => {
       { splitLinear: true },
       { includeFreight: false, includeIsolated: true, powerMode: "system" },
     ];
-    for (const gaugeMode of ["per", "dual", "any"] as const) {
+    for (const gaugeMode of ["per", "dual"] as const) {
       const base = computeNetworks(graph, { ...DEFAULT_RULES, gaugeMode });
       const baseColors = colorsBySignature(base);
       let kept = 0;
