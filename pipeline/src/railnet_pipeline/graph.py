@@ -214,6 +214,8 @@ class BuildResult:
     auto_joins: list[AutoJoin] = field(default_factory=list)
     isolated: list[IsolatedPiece] = field(default_factory=list)
     untagged_shared_nodes: list[int] = field(default_factory=list)
+    # Shared nodes where ways on different levels pass through, treated as crossings
+    grade_separated_nodes: list[int] = field(default_factory=list)
     # (crossing node, way) for each way ending at a crossing without a straight partner
     unpaired_crossing_ends: list[tuple[int, int]] = field(default_factory=list)
     odd_gauges: list[OddGauge] = field(default_factory=list)
@@ -577,6 +579,29 @@ def _level(tags: Mapping[str, str]) -> tuple[str, bool, bool]:
         tags.get("bridge", "no") != "no",
         tags.get("tunnel", "no") != "no",
     )
+
+
+def _other_level(a: Mapping[str, str], b: Mapping[str, str]) -> bool:
+    """Two ways on different `layer` values, or one on a bridge and one in a tunnel."""
+    (layer_a, bridge_a, tunnel_a), (layer_b, bridge_b, tunnel_b) = _level(a), _level(b)
+    return layer_a != layer_b or (bridge_a and tunnel_b) or (tunnel_a and bridge_b)
+
+
+def _grade_separated(ways: list[_Way], occurrences: dict[int, list[tuple[int, int]]], nodes: set[int]) -> list[int]:
+    """Shared nodes where a way that passes through is on another level than another way
+    there: OSM draws one line over or under the other with a common node by mistake. A
+    line that goes on from a bridge or tunnel at ground level ends there and passes
+    through nothing."""
+    found = []
+    for node in sorted(nodes):
+        here = [(ways[w].raw.tags, 0 < p < len(ways[w].nodes) - 1, w) for w, p in occurrences[node]]
+        if any(
+            through and w != other and _other_level(tags, other_tags)
+            for tags, through, w in here
+            for other_tags, _, other in here
+        ):
+            found.append(node)
+    return found
 
 
 def _gauges_fit(a: frozenset[str] | None, b: frozenset[str] | None) -> bool:
@@ -1036,6 +1061,25 @@ def build_graph(raw: RawData, overrides: Overrides) -> BuildResult:
     # A force_split node that lists the ways to cut is a cut point of those ways even
     # when no other way reaches it.
     special |= {node for node, listed in splits.items() if listed and node in occurrences}
+    # Nodes where two ways on different levels pass through each other are crossings
+    # (docs/connectivity.md#segments).
+    grade_separated = _grade_separated(ways, occurrences, special - crossings - set(splits))
+    crossings |= set(grade_separated)
+    # A force_split entry where every way passes through and the ways are on different
+    # levels does what the rule above does already.
+    through_only = {
+        alias(node): node
+        for node, listed in overrides.splits.items()
+        if not listed
+        and alias(node) in occurrences
+        and alias(node) not in crossings
+        and all(0 < p < len(ways[w].nodes) - 1 for w, p in occurrences[alias(node)])
+    }
+    problems += [
+        f"force_split {through_only[node]}: every way passes through and they are on different levels,"
+        " so the node is already a crossing"
+        for node in _grade_separated(ways, occurrences, set(through_only))
+    ]
     # Nodes where two ways pass through each other without railway=railway_crossing:
     # either a slip or a crossing that lacks its tag. Reported, still joined.
     untagged_shared = [
@@ -1213,6 +1257,7 @@ def build_graph(raw: RawData, overrides: Overrides) -> BuildResult:
         isolated=isolated,
         abolished=_abolished(raw, overrides),
         untagged_shared_nodes=untagged_shared,
+        grade_separated_nodes=grade_separated,
         unpaired_crossing_ends=sorted(set(unpaired)),
         odd_gauges=odd,
         odd_powers=odd_powers,
