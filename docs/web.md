@@ -112,9 +112,14 @@ the loaded tiles, before the per-block bounding boxes.
   with `multi_gauge` 1: a dashed overlay in the secondary network's colour),
   `track-selected` and `track-selected-suspended` (the selected network drawn again,
   wider, on top) and `track-hit` (wide and transparent, for clicks and taps). Sidings
-  (`flags` bit 2) are thinner.
+  (`flags` bit 2) are thinner. The display choice 線の太さ multiplies every width
+  (`lineWidth` in `src/map/layers.ts`); changing it sets `line-width` on the drawn
+  layers, which MapLibre lays out again because the width reads `flags`, but it reads
+  no feature state. The app therefore applies a new width 250 ms after the slider
+  stops. The click layer is 14 px wide, times the width when it is over 100%.
 - Feature state per block: `color` (the primary network's colour, or the translucent
-  disabled grey), `color2` (only on multi-gauge blocks: the secondary network's colour,
+  disabled grey, or transparent while the display choice for that grey is off),
+  `color2` (only on multi-gauge blocks: the secondary network's colour,
   or transparent) and `sel` (1 when the selected network is the block's primary one, 2
   when it is the secondary one). After a computation or a selection change, the app
   sets only the keys whose values changed, at most 40,000 `setFeatureState` calls per
@@ -122,7 +127,9 @@ the loaded tiles, before the per-block bounding boxes.
 - No paint property that reads feature state ever changes: MapLibre lays out every
   tile of a source again when a data-driven paint property changes. A selection
   therefore sets `sel` on the blocks that enter or leave it, and dims the other layers
-  by changing their constant `line-opacity`.
+  by changing their constant `line-opacity` (the display choice
+  網を選んだときのほかの線の濃さ, 20% by default). A click ignores blocks drawn in no
+  colour.
 - Colours: a network's colour depends only on its own tracks, so a rule change keeps the
   colour of every network it does not change (owner, 2026-12-10 02:27 UTC (11:27 JST):
   「オプション変えても色変わらないようにして」「関係ないとこの色ね」). The palette is 16
@@ -179,11 +186,16 @@ mounted, so the network list keeps how far it was expanded). Icons are from
   網に含める線路 (the five include switches, each with an icon). Below them,
   初期設定に戻す and a button that copies the page's URL, which holds the rules.
 - 表示: display choices that change no network, kept apart from the rules at the owner's
-  request (2026-12-09 20:39 UTC (05:39 JST on 12-10)): the switch for the boundary
-  markers (車両が先へ行けない境目（▲）, on by default, kept in `localStorage` as
-  `railnet:boundaries:v1` but not in the hash), and a legend drawn like the map's layers
-  (network colours, suspended, a block in two networks, sidings, networks under 2 km,
-  track no network takes, and ▲).
+  request (2026-12-09 20:39 UTC (05:39 JST on 12-10)). 地図に出すもの: the boundary
+  markers (車両が先へ行けない境目（▲）, on by default) and the track no network takes
+  (どの網にも入らない線路（灰色）, on by default). 線: 線の太さ (50% to 300% of the
+  default widths, 100% by default) and 網を選んだときのほかの線の濃さ (0% to 60%, 20% by
+  default), added at the owner's request (2026-12-10 04:15 UTC (13:15 JST):
+  「表示タブで線の太さとか調整できるように」). A button sets them back to their
+  defaults. They are kept in `localStorage` as `railnet:display:v1`
+  (`src/ui/display.ts`), not in the hash. Below them is a legend drawn like the map's
+  layers (network colours, suspended, a block in two networks, sidings, networks under
+  2 km, track no network takes, and ▲).
 - 網: the network list sorted by length, with its rank, a line-colour bar, the name,
   the gauges and the length (50 at a time; a selected network further down is shown on
   its own below the list instead of growing it). The tab shows the number of networks.

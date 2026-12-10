@@ -102,3 +102,10 @@ Smaller owner decisions:
   相鉄いずみ野線 at 湘南台). At 02:46 UTC (11:46 JST) the owner said old links need no
   compatibility, so the hash readers for older forms are gone too
   ([web app](web.md#interface)).
+- 2026-12-10 04:15 UTC (13:15 JST): the owner asked whether the include switches
+  (網に含める線路) belong in the 表示 tab, and for line widths to be adjustable there.
+  The include switches disable blocks in the network computation (`blockFilter` in
+  `apps/web/src/networks/compute.ts`), so turning one off can split a network; at 04:19
+  UTC (13:19 JST) the owner chose to keep them in 分け方 and to add display choices to
+  表示 instead: hiding the grey track no network takes, the line width and the opacity
+  of the other tracks while a network is selected ([web app](web.md#interface)).

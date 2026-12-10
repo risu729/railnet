@@ -18,18 +18,13 @@ import { NetworkClient, type Computed } from "../networks/client.ts";
 import { encodeRulesHash, type Rules } from "../networks/rules.ts";
 import { BuildInfo } from "./BuildInfo.tsx";
 import { DisplayPanel } from "./DisplayPanel.tsx";
+import { initialDisplay, storeDisplay, type Display } from "./display.ts";
 import { NetworkList } from "./NetworkList.tsx";
 import { RulePanel } from "./RulePanel.tsx";
 import { SelectionPanel } from "./SelectionPanel.tsx";
 import { Tabs } from "./Tabs.tsx";
 import { BOUNDARY_TITLE, cutReasonLabel } from "./labels.ts";
-import {
-  initialRules,
-  initialShowBoundaries,
-  rulesFromHash,
-  storeRules,
-  storeShowBoundaries,
-} from "./stored-rules.ts";
+import { initialRules, rulesFromHash, storeRules } from "./stored-rules.ts";
 
 type Loaded = { build: LoadedBuild; basemap: Basemap };
 
@@ -68,7 +63,7 @@ export function App() {
   const [loaded, setLoaded] = useState<Loaded>();
   const [error, setError] = useState<string>();
   const [rules, setRules] = useState<Rules>(initialRules);
-  const [showBoundaries, setShowBoundaries] = useState(initialShowBoundaries);
+  const [display, setDisplay] = useState<Display>(initialDisplay);
   const [computed, setComputed] = useState<Computed>();
   const [computing, setComputing] = useState(false);
   const [selection, setSelection] = useState<Selection | null>(null);
@@ -171,14 +166,29 @@ export function App() {
 
   useEffect(() => {
     if (!result) return;
-    void trackMap.current?.show(result, selectedNet).then((complete) => {
+    void trackMap.current?.show(result, selectedNet, display.showDisabled).then((complete) => {
       if (complete) window.railnetBench?.shown.push(performance.now());
     });
-  }, [result, selectedNet]);
+  }, [result, selectedNet, display.showDisabled]);
+
+  useEffect(() => storeDisplay(display), [display]);
+
+  // A new width lays every loaded tile out again (TrackMap.setLineWidth), so a slider
+  // drag applies only the value it rests on.
+  useEffect(() => {
+    if (!loaded) return;
+    const timer = setTimeout(() => void trackMap.current?.setLineWidth(display.lineWidth), 250);
+    return () => clearTimeout(timer);
+  }, [loaded, display.lineWidth]);
+
+  useEffect(() => {
+    if (!loaded) return;
+    void trackMap.current?.setDimmedOpacity(display.dimmedOpacity);
+  }, [loaded, display.dimmedOpacity]);
 
   // Boundary markers follow the rules directly: one pass over the links, no worker.
+  const { showBoundaries } = display;
   useEffect(() => {
-    storeShowBoundaries(showBoundaries);
     if (!loaded) return;
     const { graph } = loaded.build;
     void trackMap.current?.showBoundaries(showBoundaries ? boundaryCuts(graph, rules) : null, {
@@ -306,12 +316,7 @@ export function App() {
                 key: "display",
                 label: "表示",
                 icon: Eye,
-                panel: (
-                  <DisplayPanel
-                    showBoundaries={showBoundaries}
-                    onShowBoundaries={setShowBoundaries}
-                  />
-                ),
+                panel: <DisplayPanel display={display} onChange={setDisplay} />,
               },
               {
                 key: "networks",
