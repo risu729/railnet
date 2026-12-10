@@ -113,5 +113,5 @@ Smaller owner decisions:
   inclines with no operator that the first build of 02:27 showed should be on the map,
   the owner chose to show them all. Every funicular and every named track with
   `usage=tourism`, `railway:preserved=yes` or `railway=preserved` counts as running
-  track for the isolated-track rules again; only `service` track and unnamed heritage
-  track stay isolated ([connectivity](connectivity.md#isolated-track)).
+  track for the isolated-track rules again; `service` track and unnamed heritage or
+  tourist track do not count this way ([connectivity](connectivity.md#isolated-track)).

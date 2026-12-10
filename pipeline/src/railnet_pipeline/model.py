@@ -11,9 +11,10 @@ STATUS_SUSPENDED = 1
 FLAG_FREIGHT_ONLY = 1
 FLAG_SIDING = 2
 FLAG_LINEAR_MOTOR = 4
-# Track in a connected piece that no route relation and no main, branch, industrial,
-# freight or military track reaches: museums, display track, amusement rides and
-# remnants (docs/connectivity.md#isolated-track).
+# Track in a connected piece that no route relation, no main, branch, industrial,
+# freight or military track, no funicular and no named heritage or tourist track
+# reaches: museums' display track, unnamed rides and remnants
+# (docs/connectivity.md#isolated-track).
 FLAG_ISOLATED = 8
 
 # Pseudo-gauges for systems that are not steel wheel on steel rail, sorted after the

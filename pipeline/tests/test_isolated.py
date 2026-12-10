@@ -239,7 +239,7 @@ def test_a_named_heritage_line_or_a_funicular_is_a_line_of_its_own(tmp_path, tag
 @pytest.mark.parametrize(
     "tags",
     [
-        # A museum's unnamed display track, and named heritage track that is a siding.
+        # A museum's unnamed display track, and named heritage track or a funicular that is service track.
         {"railway": "rail", "railway:preserved": "yes"},
         {"railway": "rail", "usage": "tourism"},
         {"railway": "rail", "usage": "tourism", "name": "展示線", "service": "yard"},
