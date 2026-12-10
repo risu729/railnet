@@ -36,6 +36,7 @@ import {
   TRACK_SOURCE_LAYER,
   boundaryIcon,
   boundaryLayer,
+  hitWidth,
   lineWidth,
   selectionOpacity,
   trackLayers,
@@ -269,6 +270,7 @@ export class TrackMap {
     for (const layer of SELECTED_WIDTH_LAYERS) {
       this.map.setPaintProperty(layer, "line-width", lineWidth(scale, true));
     }
+    this.map.setPaintProperty(LAYER.hit, "line-width", hitWidth(scale));
   }
 
   /** Constant opacities: changing them does not lay the tiles out again. */

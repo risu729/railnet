@@ -42,6 +42,11 @@ export const SELECTED_WIDTH_LAYERS = [LAYER.selected, LAYER.selectedSuspended] a
 const OPACITY = 0.95;
 /** How much wider the selected network is drawn. */
 const SELECTED_SCALE = 1.8;
+/**
+ * The click layer's width: 14 px, wider than the widest drawn line (6 px at zoom 16,
+ * times SELECTED_SCALE) at the default width, and scaled with wider lines.
+ */
+export const hitWidth = (scale: number): number => 14 * Math.max(1, scale);
 
 /** The dimmed layers' opacity: `dimmed` (a display choice) while a network is selected. */
 export const selectionOpacity = (anySelected: boolean, dimmed: number): number =>
@@ -143,7 +148,7 @@ export function trackLayers(sourceLayer: string | undefined, widthScale = 1): La
       type: "line",
       ...common,
       layout: solid,
-      paint: { "line-width": 14, "line-opacity": 0 },
+      paint: { "line-width": hitWidth(widthScale), "line-opacity": 0 },
     },
   ];
 }

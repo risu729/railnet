@@ -115,7 +115,8 @@ the loaded tiles, before the per-block bounding boxes.
   (`flags` bit 2) are thinner. The display choice 線の太さ multiplies every width
   (`lineWidth` in `src/map/layers.ts`); changing it sets `line-width` on the drawn
   layers, which MapLibre lays out again because the width reads `flags`, but it reads
-  no feature state.
+  no feature state. The app therefore applies a new width 250 ms after the slider
+  stops. The click layer is 14 px wide, times the width when it is over 100%.
 - Feature state per block: `color` (the primary network's colour, or the translucent
   disabled grey, or transparent while the display choice for that grey is off),
   `color2` (only on multi-gauge blocks: the secondary network's colour,

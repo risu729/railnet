@@ -121,9 +121,10 @@ export function Range({
           <label htmlFor={id} className="row-label">
             {label}
           </label>
-          <output htmlFor={id} className="range-value">
+          {/* Not an <output>: that is a live region, and aria-valuetext already says it. */}
+          <span className="range-value" aria-hidden="true">
             {text}
-          </output>
+          </span>
         </span>
         <input
           id={id}

@@ -173,9 +173,12 @@ export function App() {
 
   useEffect(() => storeDisplay(display), [display]);
 
+  // A new width lays every loaded tile out again (TrackMap.setLineWidth), so a slider
+  // drag applies only the value it rests on.
   useEffect(() => {
     if (!loaded) return;
-    void trackMap.current?.setLineWidth(display.lineWidth);
+    const timer = setTimeout(() => void trackMap.current?.setLineWidth(display.lineWidth), 250);
+    return () => clearTimeout(timer);
   }, [loaded, display.lineWidth]);
 
   useEffect(() => {
