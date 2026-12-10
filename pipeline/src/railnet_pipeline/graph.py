@@ -1,7 +1,8 @@
 """Split ways into segments, infer gauges, and build blocks and links.
 
 The model is specified in docs/connectivity.md: segments meet only at real joins
-(shared nodes that are not `railway=railway_crossing` or a `force_split` override),
+(shared nodes that are not `railway=railway_crossing`, a `force_split` override or a
+node that ways on different levels pass through),
 blocks are maximal connected sets of segments with one attribute tuple, and links are
 pairs of blocks that meet at a join.
 """
@@ -214,6 +215,8 @@ class BuildResult:
     auto_joins: list[AutoJoin] = field(default_factory=list)
     isolated: list[IsolatedPiece] = field(default_factory=list)
     untagged_shared_nodes: list[int] = field(default_factory=list)
+    # Shared nodes where ways on different levels pass through, treated as crossings
+    grade_separated_nodes: list[int] = field(default_factory=list)
     # (crossing node, way) for each way ending at a crossing without a straight partner
     unpaired_crossing_ends: list[tuple[int, int]] = field(default_factory=list)
     odd_gauges: list[OddGauge] = field(default_factory=list)
@@ -577,6 +580,46 @@ def _level(tags: Mapping[str, str]) -> tuple[str, bool, bool]:
         tags.get("bridge", "no") != "no",
         tags.get("tunnel", "no") != "no",
     )
+
+
+def _layer_number(tags: Mapping[str, str]) -> float | None:
+    try:
+        return float(tags.get("layer", "0"))
+    except ValueError:
+        return None
+
+
+# Tunnels that are at ground level by definition.
+_GROUND_TUNNELS = frozenset({"no", "building_passage", "avalanche_protector"})
+
+
+def _other_level(a: Mapping[str, str], b: Mapping[str, str]) -> bool:
+    """Two ways on different `layer` values of which one is on a bridge or in a tunnel
+    and the other not. Two ways that are both in tunnels, or both on bridges, often
+    differ in `layer` only in how they were tagged, such as the tracks of a subway
+    junction."""
+    layer_a, layer_b = _layer_number(a), _layer_number(b)
+    if layer_a is None or layer_b is None or layer_a == layer_b:
+        return False
+    bridge_a, bridge_b = (tags.get("bridge", "no") != "no" for tags in (a, b))
+    tunnel_a, tunnel_b = (tags.get("tunnel", "no") not in _GROUND_TUNNELS for tags in (a, b))
+    return bridge_a != bridge_b or tunnel_a != tunnel_b
+
+
+def _grade_separated(ways: list[_Way], occurrences: dict[int, list[tuple[int, int]]], nodes: set[int]) -> list[int]:
+    """Shared nodes where every way passes through and two of them are on different
+    levels: OSM draws one line over or under the other with a common node by mistake.
+    Where a way ends at the node, the node is a switch or the end of a bridge or tunnel,
+    and the levels of the ways only say how they were tagged, so it stays a join."""
+    found = []
+    for node in sorted(nodes):
+        here = occurrences[node]
+        if not all(0 < p < len(ways[w].nodes) - 1 for w, p in here):
+            continue
+        tags = [(ways[w].raw.tags, w) for w, _ in here]
+        if any(w != other and _other_level(a, b) for a, w in tags for b, other in tags):
+            found.append(node)
+    return found
 
 
 def _gauges_fit(a: frozenset[str] | None, b: frozenset[str] | None) -> bool:
@@ -1021,11 +1064,17 @@ def build_graph(raw: RawData, overrides: Overrides) -> BuildResult:
     # their ends no longer dangle, then dangling ends close to other track.
     auto_joins: list[AutoJoin] = []
     joins = list(overrides.joins)
-    blocked = {alias(n) for n in raw.crossings} | {alias(n) for n in overrides.splits}
-    turntable_joins = _turntable_joins(ways, raw.turntables, _occurrences(ways), blocked, auto_joins)
+    # Nodes where ways on different levels pass through each other are crossings
+    # (docs/connectivity.md#segments); like crossings, they keep automatic joins away.
+    first = _occurrences(ways)
+    shared = {node for node, occ in first.items() if len(occ) >= 2}
+    level_crossings = set(_grade_separated(ways, first, shared - {alias(n) for n in overrides.splits}))
+    blocked = {alias(n) for n in raw.crossings} | {alias(n) for n in overrides.splits} | level_crossings
+    turntable_joins = _turntable_joins(ways, raw.turntables, first, blocked, auto_joins)
     joins += turntable_joins
     alias = _realias(ways, joins)
     blocked = {alias(n) for n in raw.crossings} | {alias(n) for n in overrides.splits}
+    blocked |= {alias(n) for n in level_crossings}
     joins += _snap_joins(ways, _occurrences(ways), blocked, auto_joins)
     alias = _realias(ways, joins)
     crossings = {alias(n) for n in raw.crossings}
@@ -1036,6 +1085,20 @@ def build_graph(raw: RawData, overrides: Overrides) -> BuildResult:
     # A force_split node that lists the ways to cut is a cut point of those ways even
     # when no other way reaches it.
     special |= {node for node, listed in splits.items() if listed and node in occurrences}
+    grade_separated = _grade_separated(ways, occurrences, special - crossings - set(splits))
+    crossings |= set(grade_separated)
+    # A force_split entry without split_ways at such a node does what the rule does
+    # already: every way passes through, so each only continues straight either way.
+    redundant = {
+        alias(node): node
+        for node, listed in overrides.splits.items()
+        if not listed and alias(node) in occurrences and alias(node) not in crossings
+    }
+    problems += [
+        f"force_split {redundant[node]}: every way passes through and they are on different levels,"
+        " so the node is already a crossing"
+        for node in _grade_separated(ways, occurrences, set(redundant))
+    ]
     # Nodes where two ways pass through each other without railway=railway_crossing:
     # either a slip or a crossing that lacks its tag. Reported, still joined.
     untagged_shared = [
@@ -1213,6 +1276,7 @@ def build_graph(raw: RawData, overrides: Overrides) -> BuildResult:
         isolated=isolated,
         abolished=_abolished(raw, overrides),
         untagged_shared_nodes=untagged_shared,
+        grade_separated_nodes=grade_separated,
         unpaired_crossing_ends=sorted(set(unpaired)),
         odd_gauges=odd,
         odd_powers=odd_powers,

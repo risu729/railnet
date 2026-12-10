@@ -343,6 +343,10 @@ def build_report(
             "count": len(build.untagged_shared_nodes),
             "items": build.untagged_shared_nodes[:LIST_LIMIT],
         },
+        "grade_separated_nodes": {
+            "count": len(build.grade_separated_nodes),
+            "items": build.grade_separated_nodes[:LIST_LIMIT],
+        },
         "unpaired_crossing_ends": {
             "count": len(build.unpaired_crossing_ends),
             "items": [{"node": n, "way": w} for n, w in build.unpaired_crossing_ends[:LIST_LIMIT]],
@@ -549,6 +553,15 @@ def report_markdown(report: dict[str, Any]) -> str:
     lines += ["", "## Shared nodes where two ways pass through without `railway=railway_crossing`", ""]
     lines += [f"Count: {shared['count']}", ""]
     lines += [f"- {_osm('node', n)}" for n in shared["items"][:50]]
+    levels = report["grade_separated_nodes"]
+    lines += [
+        "",
+        "## Shared nodes where ways on different levels pass through, treated as crossings",
+        "",
+        f"Count: {levels['count']}",
+        "",
+    ]
+    lines += [f"- {_osm('node', n)}" for n in levels["items"][:50]]
     unpaired = report["unpaired_crossing_ends"]
     lines += ["", "## Ways ending at a diamond crossing without a straight continuation", ""]
     lines += [f"Count: {unpaired['count']}", ""]

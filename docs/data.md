@@ -79,11 +79,13 @@ an `http` or `https` URL; the build stops on an invalid entry, and on two entrie
 set one field of a way to different values or a node that is both force-joined and
 force-split. The build report lists every entry that matches nothing or changes nothing,
 and such an entry fails the build: a way that is not in the extract or is not included
-track (an override adds such a way only with `status`), a `name` that no included way
-or its route relation has, or whose ways all have `propulsion=linear_motor` already, a
+track (an override adds such a way only with `status`), a `name` that no included way or
+its route relation has, or whose ways all have `propulsion=linear_motor` already, a
 value OSM already has (for `linear_motor`, the value the tags and `name` entries already
-give), a `force_join` node that no included way uses, a `force_split`
-node that no included way uses or that only one way reaches without `split_ways`, and a
+give), a `force_join` node that no included way uses, a `force_split` node that no
+included way uses or that only one way reaches without `split_ways`, a `force_split`
+node without `split_ways` where every way passes through and the ways are on different
+levels (already a crossing, [connectivity](connectivity.md#segments)), and a
 `split_ways` way that does not pass through its node. An override that OSM has caught up
 with is removed this way.
 
@@ -204,7 +206,8 @@ estimated point.
   kinds, flags, a point and its longest ways; rail ends within 5 m of an edge of
   another track that they still do not share a node with (ways that already share a node
   are skipped; closest first); shared nodes where two ways pass through each other
-  without `railway=railway_crossing`; ways that end at a diamond crossing without a
+  without `railway=railway_crossing`; shared nodes that ways on different levels pass
+  through, treated as crossings; ways that end at a diamond crossing without a
   straight continuation; overrides that match or change nothing; the 50 longest names of
   freight-only sidings (`usage=industrial`, 専用線, and freight-only `service=siding`,
   `yard`, `spur` or `crossover`; listed under their map name, which is the line's name
@@ -241,13 +244,14 @@ A gauge break is an OSM node where two ways that share no gauge join (after the
 overrides and gauge inference), and no third way there shares a gauge with both. Where a
 dual-gauge way parts into its two gauges, the dual-gauge way shares a gauge with each,
 so that is not a break. No car runs across a break, so a break is almost always an OSM
-error: two lines that cross at different levels but share a node (東北新幹線 and
-東北本線 south of 宇都宮), a level crossing tagged as a switch, a wrong `gauge` tag on a
-siding (`1676`, `1000`, `914`, or 1435 mm in a 1067 mm station), three-rail track
-mapped with one gauge, or a way without a `gauge` tag whose gauge cannot be inferred
-(`unknown` joins only `unknown`). A real break is rare: a gauge changer or a
-bogie-exchange shed. A break at a point that an automatic join added (a negative node
-ID, which changes between builds) cannot be listed and is fixed in the overrides.
+error: two lines that cross but share a node on one level (a shared node of ways on
+different levels is a crossing, [connectivity](connectivity.md#segments)), a level
+crossing tagged as a switch, a wrong `gauge` tag on a siding (`1676`, `1000`, `914`, or
+1435 mm in a 1067 mm station), three-rail track mapped with one gauge, or a way without
+a `gauge` tag whose gauge cannot be inferred (`unknown` joins only `unknown`). A real
+break is rare: a gauge changer or a bogie-exchange shed. A break at a point that an
+automatic join added (a negative node ID, which changes between builds) cannot be listed
+and is fixed in the overrides.
 
 The check also counts as breaks the ends of short networks of one gauge: a node where
 the rail of one gauge ends (no other way of the connection has that gauge; at a

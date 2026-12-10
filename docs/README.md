@@ -102,6 +102,19 @@ Smaller owner decisions:
   相鉄いずみ野線 at 湘南台). At 02:46 UTC (11:46 JST) the owner said old links need no
   compatibility, so the hash readers for older forms are gone too
   ([web app](web.md#interface)).
+- 2026-12-10 04:10 UTC (13:10 JST): asked whether ways on different levels that share a
+  node should join, the owner agreed that they should not: where two ways on different
+  `layer` values, one on a bridge or in a tunnel and the other not, both pass through a
+  shared node, the node is treated as a diamond crossing
+  ([connectivity](connectivity.md#segments)). Such nodes had been cut one by one with
+  `force_split` overrides, such as 東北新幹線 over 東北本線 south of 宇都宮. A first
+  version that also counted a way ending at such a node matched 1280 nodes in the build
+  of the OSM data of 2026-12-09 21:20 UTC and cut subway lines from their sidings and
+  connecting tracks, whose levels are often tagged differently, so only ways that pass
+  through count. A second one still cut the subway junctions at 丸の内 (名古屋), in
+  札幌 and at 鶴見緑地 (大阪), and 関西電力黒部専用鉄道 in its tunnels, where ways in
+  tunnels differ only in `layer`, so ways that are both in tunnels or both on bridges
+  count as one level.
 - 2026-12-10 04:15 UTC (13:15 JST): the owner asked whether the include switches
   (網に含める線路) belong in the 表示 tab, and for line widths to be adjustable there.
   The include switches disable blocks in the network computation (`blockFilter` in
