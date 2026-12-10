@@ -807,8 +807,11 @@ def _flag_isolated(
     tourist railway, and is not, by the first test, a stray piece of a route relation it
     carries; or when it joins no other track at all, has a way
     with `usage=industrial`, `freight` or `military`, and has such a way that is not
-    `service` track or is named, or has a switch (a private railway of its own). A suspended piece is part of a working line when it
-    joins one, sharing a gauge. Every other piece is isolated.
+    `service` track or is named, or has a switch (a private railway of its own); or when it
+    has no route relation and the working active pieces it joins carry every gauge of it
+    between them.
+    A suspended piece is part of a working line when it joins one, sharing a gauge. Every
+    other piece is isolated.
     """
     main_ways = {
         way.raw.id for way in ways if way.raw.tags.get("usage") in MAIN_USAGES and "service" not in way.raw.tags
@@ -912,13 +915,26 @@ def _flag_isolated(
             )
         ):
             working.add(piece)
+    # Active track with no route relation of its own, whose gauge set differs from the
+    # working track it joins (a 1435 mm yard off a three-rail spur, the dual-gauge sidings
+    # of a yard where two gauges meet), is part of that track when working active track it
+    # joins carries every one of its gauges. A dual-gauge siding off a line of one gauge
+    # stays isolated, as its other gauge would make a network of its own.
+    covered: dict[int, set[str]] = defaultdict(set)
     queue = deque(sorted(working))
     while queue:
         piece = queue.popleft()
         for other in sorted(neighbours[piece]):
-            if other in suspended and other not in working:
+            if other in working:
+                continue
+            if other in suspended:
                 working.add(other)
                 queue.append(other)
+            elif piece not in suspended and not relations[other]:
+                covered[other] |= first[piece].attrs.gauges & first[other].attrs.gauges
+                if covered[other] >= first[other].attrs.gauges:
+                    working.add(other)
+                    queue.append(other)
     isolated: list[IsolatedPiece] = []
     for piece, piece_members in members.items():
         if piece in working:
