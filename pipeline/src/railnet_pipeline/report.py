@@ -147,7 +147,7 @@ def gauge_break_report(build: BuildResult, known: list[KnownBreak]) -> dict[str,
     """Every join between tracks with no common gauge, with the entry of
     data/expected/*.yaml that confirms it; an unconfirmed join and an entry that
     matches no join fail the build (docs/data.md#gauge-breaks)."""
-    by_node = {k.node: k for k in known}
+    by_node = {node: k for k in known for node in k.nodes}
     found = {b.node for b in build.gauge_breaks}
     items = []
     for b in build.gauge_breaks:
@@ -157,17 +157,18 @@ def gauge_break_report(build: BuildResult, known: list[KnownBreak]) -> dict[str,
             "lon": round(b.point[0], 6),
             "lat": round(b.point[1], 6),
             "ways": [{"way": way, "gauges": list(gauges)} for way, gauges in b.ways],
-            "status": "known" if entry else "unchecked",
+            "status": ("unverified" if entry.unverified else "known") if entry else "unchecked",
         }
         if entry:
             item["name"] = entry.name
             item["source"] = entry.source
         items.append(item)
-    stale = [{"node": k.node, "name": k.name} for k in known if k.node not in found]
+    stale = [{"node": node, "name": k.name} for k in known for node in k.nodes if node not in found]
     unchecked = sum(1 for item in items if item["status"] == "unchecked")
     return {
         "count": len(items),
         "unchecked": unchecked,
+        "unverified": sum(1 for item in items if item["status"] == "unverified"),
         "items": items,
         "stale": stale,
         "failed": bool(unchecked or stale),
@@ -391,7 +392,7 @@ def build_report(
             }
             for r in checks
         ],
-        "ok": not failed_checks and not diff_failed and not build.override_problems,  # WIP: report only
+        "ok": not failed_checks and not diff_failed and not build.override_problems and not breaks["failed"],
     }
 
 
@@ -438,15 +439,16 @@ def report_markdown(report: dict[str, Any]) -> str:
         "## Joins between tracks with no common gauge",
         "",
         (
-            f"Count: {breaks['count']}, unchecked: {breaks['unchecked']}. A join is checked when an entry under"
-            " `gauge_breaks` in data/expected/*.yaml cites a source that confirms it; otherwise it fails the build"
-            " until an override fixes it or such an entry is added."
+            f"Count: {breaks['count']}, unchecked: {breaks['unchecked']}, unverified: {breaks['unverified']}. A join"
+            " is checked when an entry under `gauge_breaks` in data/expected/*.yaml cites a source that confirms it"
+            " (`unverified` when no source settles it); an unchecked join fails the build until an override fixes"
+            " it or such an entry is added."
         ),
         "",
     ]
     for b in breaks["items"]:
         ways = ", ".join(f"{_osm('way', w['way'])} ({';'.join(w['gauges'])})" for w in b["ways"])
-        label = f"known: {_cell(b['name'])}" if b["status"] == "known" else "FAIL unchecked"
+        label = f"{b['status']}: {_cell(b['name'])}" if b["status"] != "unchecked" else "FAIL unchecked"
         lines.append(f"- {label}: {_osm('node', b['node'])} at {b['lat']}, {b['lon']}; {ways}")
     lines += [f"- FAIL entry matches no join: node {s['node']} ({_cell(s['name'])})" for s in breaks["stale"]]
     gauge = report["gauge"]

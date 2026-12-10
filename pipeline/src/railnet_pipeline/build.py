@@ -166,7 +166,8 @@ def run_build(
     overrides = load_overrides(overrides_path)
     expected = [load_expected(p) for p in expected_paths or []]
     known = [entry for file in expected for entry in file.gauge_breaks]
-    repeated = sorted({k.node for k in known if sum(1 for o in known if o.node == k.node) > 1})
+    listed = [node for k in known for node in k.nodes]
+    repeated = sorted({node for node in listed if listed.count(node) > 1})
     if repeated:
         raise ExpectedError(f"gauge_breaks list these nodes more than once: {repeated}")
     paths.work.mkdir(parents=True, exist_ok=True)

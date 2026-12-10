@@ -63,25 +63,34 @@ def test_unchecked_breaks_and_stale_entries_fail_the_build(tmp_path):
     assert report["gauge_breaks"]["unchecked"] == 1 and not report["ok"]
     assert "FAIL unchecked: [node 2]" in report_markdown(report)
 
-    known = [KnownBreak(2, "A gauge changer", "https://example.com/changer")]
+    known = [KnownBreak((2,), "A gauge changer", "https://example.com/changer")]
     report = build_report(build, "test", [], None, known)
     assert report["gauge_breaks"]["items"][0]["status"] == "known" and report["ok"]
     assert "known: A gauge changer" in report_markdown(report)
 
-    report = build_report(build, "test", [], None, [*known, KnownBreak(9, "Gone", "https://example.com/gone")])
+    report = build_report(build, "test", [], None, [*known, KnownBreak((9,), "Gone", "https://example.com/gone")])
     assert report["gauge_breaks"]["stale"] == [{"node": 9, "name": "Gone"}] and not report["ok"]
     assert "FAIL entry matches no join: node 9 (Gone)" in report_markdown(report)
+
+    unsettled = [KnownBreak((2,), "A display track", "https://example.com/museum", unverified=True)]
+    report = build_report(build, "test", [], None, unsettled)
+    assert report["gauge_breaks"]["unverified"] == 1 and report["ok"]
+    assert "unverified: A display track" in report_markdown(report)
 
 
 def test_gauge_break_entries_are_parsed_and_checked():
     data = {"gauge_breaks": [{"node": 5, "name": "Changer", "source": "https://example.com/x", "note": "n"}]}
     parsed = parse_expected(data, "f.yaml")
-    assert parsed.checks == [] and parsed.gauge_breaks == [KnownBreak(5, "Changer", "https://example.com/x", "n")]
+    assert parsed.checks == [] and parsed.gauge_breaks == [KnownBreak((5,), "Changer", "https://example.com/x", note="n")]
+    listed = parse_expected({"gauge_breaks": [{"node": [5, 6], "name": "x", "source": "https://e.com", "unverified": True}]}, "f")
+    assert listed.gauge_breaks[0].nodes == (5, 6) and listed.gauge_breaks[0].unverified
     for bad in (
         {"node": "5", "name": "x", "source": "https://example.com/x"},
         {"node": 5, "source": "https://example.com/x"},
         {"node": 5, "name": "x", "source": "example.com"},
         {"node": 5, "name": "x", "source": "https://example.com/x", "extra": 1},
+        {"node": [], "name": "x", "source": "https://example.com/x"},
+        {"node": 5, "name": "x", "source": "https://example.com/x", "unverified": "yes"},
     ):
         with pytest.raises(ExpectedError):
             parse_expected({"gauge_breaks": [bad]}, "f.yaml")

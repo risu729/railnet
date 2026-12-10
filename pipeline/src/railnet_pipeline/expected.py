@@ -9,8 +9,9 @@ viewer rules, default rules otherwise), `unverified: true` (reported, never fail
 
 A file can also list, under `gauge_breaks`, the joins between tracks with no common
 gauge that were checked against an outside source and found to be real
-(docs/data.md#gauge-breaks): each has a `node` (an OSM node ID), a `name`, a `source`
-URL and optionally a `note`. A file needs `checks`, `gauge_breaks` or both.
+(docs/data.md#gauge-breaks): each has a `node` (an OSM node ID, or a list of them), a
+`name`, a `source` URL and optionally `unverified: true` (no source settles it) and a
+`note`. A file needs `checks`, `gauge_breaks` or both.
 
 A reference is a line name (a string, or `{line: ...}` with a name or a list of
 alternative names) or a station (`{station: ...}`, optionally restricted to tracks of
@@ -126,9 +127,10 @@ class CheckResult:
 class KnownBreak:
     """A join between tracks with no common gauge that an outside source confirms."""
 
-    node: int
+    nodes: tuple[int, ...]
     name: str
     source: str
+    unverified: bool = False
     note: str | None = None
 
 
@@ -200,12 +202,16 @@ def _known_breaks(data: Any, origin: str) -> list[KnownBreak]:
         where = f"{origin} gauge_breaks[{index}]"
         if not isinstance(entry, dict):
             raise ExpectedError(f"{where}: each entry is a mapping")
-        unknown = set(entry) - {"node", "name", "source", "note"}
+        unknown = set(entry) - {"node", "name", "source", "unverified", "note"}
         if unknown:
             raise ExpectedError(f"{where}: unknown keys {sorted(unknown)}")
-        node = entry.get("node")
-        if not isinstance(node, int) or isinstance(node, bool) or node <= 0:
-            raise ExpectedError(f"{where}: node is an OSM node ID")
+        nodes = entry.get("node")
+        nodes = nodes if isinstance(nodes, list) else [nodes]
+        if not nodes or any(not isinstance(n, int) or isinstance(n, bool) or n <= 0 for n in nodes):
+            raise ExpectedError(f"{where}: node is an OSM node ID or a list of them")
+        unverified = entry.get("unverified", False)
+        if not isinstance(unverified, bool):
+            raise ExpectedError(f"{where}: unverified is true or false")
         if not isinstance(entry.get("name"), str):
             raise ExpectedError(f"{where}: each entry needs a name")
         source = entry.get("source")
@@ -214,7 +220,7 @@ def _known_breaks(data: Any, origin: str) -> list[KnownBreak]:
         note = entry.get("note")
         if note is not None and not isinstance(note, str):
             raise ExpectedError(f"{where}: note is text")
-        result.append(KnownBreak(node, entry["name"], source, note))
+        result.append(KnownBreak(tuple(nodes), entry["name"], source, unverified, note))
     return result
 
 
