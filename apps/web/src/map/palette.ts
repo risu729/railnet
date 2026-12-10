@@ -1,5 +1,8 @@
-// Deterministic network colours: by length rank, so the same rules always give the
-// same colours, and the largest networks get the most distinct ones.
+// Network colours. The network computation picks an index into this palette for each
+// network (src/networks/compute.ts, `color`): under the default rules the rank, so the
+// largest networks get the most distinct colours.
+
+import type { NetworkResult } from "../networks/compute.ts";
 
 /** Hand-picked, mutually distinct colours that read on the light Positron basemap. */
 const DISTINCT = [
@@ -47,14 +50,17 @@ function hslToHex(h: number, s: number, l: number): string {
   return `#${channel(0)}${channel(8)}${channel(4)}`;
 }
 
-/** Colour of the network at `rank` (0 = longest) with total length `lengthM`. */
-export function networkColor(rank: number, lengthM: number): string {
-  if (lengthM < SMALL_NETWORK_M) return SMALL_NETWORK_COLOR;
-  const distinct = DISTINCT[rank];
+/** Colour `index` of the palette: the hand-picked ones first. */
+export function paletteColor(index: number): string {
+  const distinct = DISTINCT[index];
   if (distinct !== undefined) return distinct;
   // Golden-angle hues, alternating lightness, all dark enough for a light basemap.
-  const i = rank - DISTINCT.length;
+  const i = index - DISTINCT.length;
   const hue = (i * GOLDEN_ANGLE + 15) % 360;
   const lightness = [0.38, 0.5, 0.3][i % 3]!;
   return hslToHex(hue, 0.75, lightness);
 }
+
+/** Colour of network `net` of `result`: grey when it is small. */
+export const networkColor = (result: NetworkResult, net: number): string =>
+  result.lengthM[net]! < SMALL_NETWORK_M ? SMALL_NETWORK_COLOR : paletteColor(result.color[net]!);

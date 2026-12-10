@@ -1,13 +1,14 @@
 import { describe, expect, test } from "bun:test";
 import { encodeGraph, type GraphInput } from "../src/graph/encode.ts";
 import {
+  FLAG_FREIGHT_ONLY,
   FLAG_ISOLATED,
   FLAG_LINEAR_MOTOR,
   FLAG_SIDING,
   STATUS_SUSPENDED,
   parseGraph,
 } from "../src/graph/format.ts";
-import { computeNetworks, popcount32 } from "../src/networks/compute.ts";
+import { computeNetworks, popcount32, type NetworkResult } from "../src/networks/compute.ts";
 import { DEFAULT_RULES, type Rules } from "../src/networks/rules.ts";
 import { SEIKAN_BLOCK as S, seikan } from "./seikan.ts";
 
@@ -229,3 +230,109 @@ test("popcount32 counts all 32 bits", () => {
   expect(popcount32(0xff_ff_ff_ff)).toBe(32);
   expect(popcount32(0x80_00_00_00)).toBe(1);
 });
+
+describe("colours", () => {
+  test("under the default rules every network takes its rank's colour", () => {
+    const result = run(seikan);
+    expect([...result.color]).toEqual(Array.from({ length: result.count }, (_, net) => net));
+  });
+
+  test("a rule change keeps the colours of the networks it leaves alone", () => {
+    const graph = graphOf(seikan);
+    const before = computeNetworks(graph, DEFAULT_RULES);
+    const after = computeNetworks(graph, { ...DEFAULT_RULES, includeFreight: false });
+    const colorOf = (result: NetworkResult, block: number) => result.color[result.primary[block]!]!;
+    // The Shinkansen network does not change; the conventional one splits in two.
+    expect(colorOf(after, S.shinkansenHonshu)).toBe(colorOf(before, S.shinkansenHonshu));
+    const conventional = colorOf(before, S.conventionalHokkaido);
+    const pieces = [colorOf(after, S.conventionalHonshu), colorOf(after, S.conventionalHokkaido)];
+    // The piece with the anchor (道南いさりび鉄道線, the longest single-gauge block)
+    // keeps the colour; the other takes one that neither network had.
+    expect(pieces[1]).toBe(conventional);
+    expect(pieces[0]).not.toBe(conventional);
+    expect(pieces[0]).not.toBe(colorOf(before, S.shinkansenHonshu));
+  });
+
+  test("on a random graph, every network a rule change leaves alone keeps its colour", () => {
+    const graph = graphOf(randomGraph(2_000, 2_400, 7));
+    const variants: Partial<Rules>[] = [
+      { includeSuspended: true },
+      { includeFreight: false },
+      { includeSidings: false },
+      { includeTram: false },
+      { includeIsolated: true },
+      { powerMode: "current" },
+      { powerMode: "system" },
+      { splitLinear: true },
+      { includeFreight: false, includeIsolated: true, powerMode: "system" },
+    ];
+    for (const gaugeMode of ["per", "dual", "any"] as const) {
+      const base = computeNetworks(graph, { ...DEFAULT_RULES, gaugeMode });
+      const baseColors = colorsBySignature(base);
+      let kept = 0;
+      for (const variant of variants) {
+        const other = computeNetworks(graph, { ...DEFAULT_RULES, gaugeMode, ...variant });
+        for (const [signature, color] of colorsBySignature(other)) {
+          const was = baseColors.get(signature);
+          if (was === undefined) continue;
+          expect(color).toBe(was);
+          kept++;
+        }
+      }
+      expect(kept).toBeGreaterThan(100);
+    }
+  });
+});
+
+/** Colour per network, keyed by its gauges and blocks. */
+function colorsBySignature(result: NetworkResult): Map<string, number> {
+  const members: number[][] = Array.from({ length: result.count }, () => []);
+  for (let b = 0; b < result.primary.length; b++) {
+    if (result.primary[b]! >= 0) members[result.primary[b]!]!.push(b);
+    if (result.secondary[b]! >= 0) members[result.secondary[b]!]!.push(b);
+  }
+  return new Map(
+    members.map((blocks, net) => [`${result.gauges[net]}:${blocks.join(",")}`, result.color[net]!]),
+  );
+}
+
+/** A deterministic random graph of short chains joined now and then. */
+function randomGraph(nblocks: number, nlinks: number, seed: number): GraphInput {
+  let state = seed;
+  const random = () => {
+    state = (Math.imul(state, 1_103_515_245) + 12_345) >>> 0;
+    return state / 2 ** 32;
+  };
+  const pick = <T>(items: readonly T[]): T => items[Math.floor(random() * items.length)]!;
+  const flagChoices = [
+    0,
+    0,
+    0,
+    0,
+    FLAG_FREIGHT_ONLY,
+    FLAG_SIDING,
+    FLAG_LINEAR_MOTOR,
+    FLAG_ISOLATED,
+  ];
+  const blocks = Array.from({ length: nblocks }, () => ({
+    gauges: random() < 0.1 ? ["1067", "1435"] : [pick(["1067", "1435", "1372"])],
+    powers: [pick(["dc:1500:contact_line", "ac:20000:50:contact_line", "none"])],
+    lengthM: Math.round(random() * 20_000) + 100,
+    kind: random() < 0.1 ? "tram" : "rail",
+    status: random() < 0.05 ? STATUS_SUSPENDED : 0,
+    flags: pick(flagChoices),
+  }));
+  const links: [number, number][] = [];
+  for (let i = 0; i < nlinks; i++) {
+    const a = Math.floor(random() * nblocks);
+    const b = Math.min(nblocks - 1, a + 1 + Math.floor(random() * (random() < 0.05 ? 500 : 3)));
+    if (a !== b) links.push([a, b]);
+  }
+  return {
+    gauges: ["1067", "1372", "1435"],
+    powers: ["dc:1500:contact_line", "ac:20000:50:contact_line", "none"],
+    kinds: ["rail", "tram"],
+    blocks,
+    links,
+  };
+}
