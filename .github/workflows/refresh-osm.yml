@@ -1,12 +1,12 @@
 name: OSM extract refresh
 
-on:
+"on":
   schedule:
     # Thursdays 19:23 UTC (Fridays 04:23 JST). GitHub evicts caches that are not used
     # for 7 days; with the Monday data build, the cached extract is used every 3 to 4
     # days, so a weekly build never has to download the whole file again.
     - cron: "23 19 * * 4"
-  workflow_dispatch:
+  workflow_dispatch: {}
 
 # Shares the data build's group: one run touches the cached extract at a time.
 concurrency:
@@ -50,7 +50,7 @@ jobs:
         id: extract
         # Geofabrik asks for updates with replication diffs instead of repeated
         # downloads (docs/data.md); update-extract downloads only when it has to.
-        run: |
+        run: |-
           result=$(uv run --locked --project pipeline railnet-pipeline update-extract "${EXTRACT}")
           echo "Extract: ${result}"
           echo "result=${result}" >>"${GITHUB_OUTPUT}"

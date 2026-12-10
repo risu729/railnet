@@ -2,7 +2,7 @@ name: Deploy
 
 # Publishes the tip of main, once its CI has passed, together with the newest data
 # from a successful data build on main, to the `railnet` Worker (docs/delivery.md).
-on:
+"on":
   # zizmor: ignore[dangerous-triggers]
   # `workflow_run` runs with this repository's credentials, which the production
   # Environment needs. The job runs only for a successful run that a schedule or
@@ -18,7 +18,7 @@ on:
       - completed
     branches:
       - main
-  workflow_dispatch:
+  workflow_dispatch: {}
 
 # One deployment at a time; a queued run waits instead of cancelling a running one.
 concurrency:
@@ -35,7 +35,13 @@ jobs:
   target:
     name: Choose the commit
     if: >-
-      ${{ (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main') || (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.head_branch == 'main' && github.event.workflow_run.head_repository.full_name == github.repository && ((github.event.workflow_run.name == 'Data build' && contains(fromJSON('["schedule", "workflow_dispatch"]'), github.event.workflow_run.event)) || (github.event.workflow_run.name == 'CI' && github.event.workflow_run.event == 'push'))) }}
+      ${{ (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main')
+      || (github.event.workflow_run.conclusion == 'success'
+      && github.event.workflow_run.head_branch == 'main'
+      && github.event.workflow_run.head_repository.full_name == github.repository
+      && ((github.event.workflow_run.name == 'Data build'
+      && contains(fromJSON('["schedule", "workflow_dispatch"]'), github.event.workflow_run.event))
+      || (github.event.workflow_run.name == 'CI' && github.event.workflow_run.event == 'push'))) }}
     runs-on: ubuntu-26.04
     timeout-minutes: 5
     permissions:
@@ -51,7 +57,7 @@ jobs:
           GH_REPO: ${{ github.repository }}
         # Always the current tip of main, so that a late run never rolls back a newer
         # deployment. A tip whose CI has not passed (yet) is left to its own CI run.
-        run: |
+        run: |-
           sha=$(gh api "repos/${GH_REPO}/commits/main" --jq '.sha')
           if [[ ! ${sha} =~ ^[0-9a-f]{40}$ ]]; then
             echo "::error::Could not read the tip of main."
@@ -59,10 +65,11 @@ jobs:
           fi
           # Only a push run counts: a fork's pull request from a branch named main also
           # gets head branch main.
-          ci_run=$(gh run list --workflow ci.yml --branch main --event push --commit "${sha}" --status success \
-            --limit 1 --json databaseId --jq '.[0].databaseId // empty')
+          ci_run=$(gh run list --workflow ci.yml --branch main --event push --commit "${sha}" \
+            --status success --limit 1 --json databaseId --jq '.[0].databaseId // empty')
           if [[ -z ${ci_run} ]]; then
-            echo "::notice::Nothing to deploy: CI has not passed on ${sha::7}, the tip of main; its successful CI run deploys it."
+            echo "::notice::Nothing to deploy: CI has not passed on ${sha::7}, the tip of main;" \
+              "its successful CI run deploys it."
             exit 0
           fi
           echo "Deploying ${sha::7} (CI run ${ci_run})."
@@ -93,18 +100,23 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
-        run: |
+        run: |-
           # Only a scheduled or dispatched run of this repository: a fork's pull request
           # from a branch named main can add its own trigger to build-data.yml, gets head
           # branch main and can upload any dist artifact. Runs are listed newest first.
-          run_id=$(gh api "repos/${GH_REPO}/actions/workflows/build-data.yml/runs?branch=main&status=success&per_page=100" \
-            --jq "[.workflow_runs[] | select(.head_repository.full_name == \"${GH_REPO}\" and (.event == \"schedule\" or .event == \"workflow_dispatch\"))][0].id // empty")
+          runs="repos/${GH_REPO}/actions/workflows/build-data.yml/runs"
+          own="select(.head_repository.full_name == \"${GH_REPO}\""
+          own+=" and (.event == \"schedule\" or .event == \"workflow_dispatch\"))"
+          run_id=$(gh api "${runs}?branch=main&status=success&per_page=100" \
+            --jq "[.workflow_runs[] | ${own}][0].id // empty")
           if [[ -z ${run_id} ]]; then
-            echo "::error::Nothing deployed: no successful data build on main was found. Run the Data build workflow on main first."
+            echo "::error::Nothing deployed: no successful data build on main was found." \
+              "Run the Data build workflow on main first."
             exit 1
           fi
           if ! gh run download "${run_id}" --name dist --dir dist; then
-            echo "::error::Nothing deployed: data build run ${run_id} has no dist artifact (missing or expired). Run the Data build workflow on main again."
+            echo "::error::Nothing deployed: data build run ${run_id} has no dist artifact" \
+              "(missing or expired). Run the Data build workflow on main again."
             exit 1
           fi
           echo "Data from data build run ${run_id}: $(cat dist/latest.json)"
@@ -125,13 +137,14 @@ jobs:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
         # A missing secret or variable is an empty string, not an error; fail before
         # anything is uploaded, and print no value.
-        run: |
+        run: |-
           missing=()
           [[ -n ${CLOUDFLARE_API_TOKEN} ]] || missing+=("the secret CLOUDFLARE_API_TOKEN")
           [[ -n ${CLOUDFLARE_ACCOUNT_ID} ]] || missing+=("the variable CLOUDFLARE_ACCOUNT_ID")
           if ((${#missing[@]} > 0)); then
             for entry in "${missing[@]}"; do
-              echo "::error::Nothing deployed: ${entry} of the production Environment is empty or missing."
+              echo "::error::Nothing deployed: ${entry} of the production Environment is empty" \
+                "or missing."
             done
             exit 1
           fi

@@ -1,3 +1,4 @@
+import { LocateFixed, X } from "lucide-react";
 import type { Graph } from "../graph/format.ts";
 import { NO_NAME, STATUS_SUSPENDED } from "../graph/format.ts";
 import type { NetworkResult } from "../networks/compute.ts";
@@ -38,12 +39,17 @@ export function SelectionPanel({
   const { meta } = graph;
   const blockNets =
     block === null ? [] : [result.primary[block]!, result.secondary[block]!].filter((n) => n >= 0);
+  const color = net === null ? undefined : networkColor(net, result.lengthM[net]!);
   return (
-    <section className="selection" aria-labelledby="selection-heading">
+    <section
+      className="selection"
+      aria-labelledby="selection-heading"
+      style={color === undefined ? undefined : { borderTopColor: color }}
+    >
       <div className="selection-header">
         <h2 id="selection-heading">選んだ網</h2>
-        <button type="button" className="close" aria-label="選択を解除" onClick={onClose}>
-          ×
+        <button type="button" className="icon-button" aria-label="選択を解除" onClick={onClose}>
+          <X aria-hidden="true" />
         </button>
       </div>
       {/* Only the title is announced when the selection changes. */}
@@ -52,32 +58,41 @@ export function SelectionPanel({
           "この線路はいまのルールではどの網にも入りません。"
         ) : (
           <>
-            <Swatch color={networkColor(net, result.lengthM[net]!)} />
+            <Swatch color={color!} />
             <strong>{networkName(meta, result, net)}</strong>
           </>
         )}
       </p>
       {net !== null && (
         <div className="selected-network">
-          <dl>
-            <dt>総延長</dt>
-            <dd>{formatKm(result.lengthM[net]!)}</dd>
-            <dt>軌間</dt>
-            <dd>{gaugeLabels(meta, result.gauges[net]!).join("・") || "なし"}</dd>
-            <dt>区間の数</dt>
-            <dd>{result.blocks[net]!.toLocaleString("ja-JP")}</dd>
-            <dt>長さの順位</dt>
-            <dd>{(net + 1).toLocaleString("ja-JP")} 位</dd>
+          <dl className="figures">
+            <div>
+              <dt>総延長</dt>
+              <dd>{formatKm(result.lengthM[net]!)}</dd>
+            </div>
+            <div>
+              <dt>長さの順位</dt>
+              <dd>{(net + 1).toLocaleString("ja-JP")} 位</dd>
+            </div>
+            <div>
+              <dt>区間の数</dt>
+              <dd>{result.blocks[net]!.toLocaleString("ja-JP")}</dd>
+            </div>
+            <div className="figure-wide">
+              <dt>軌間</dt>
+              <dd>{gaugeLabels(meta, result.gauges[net]!).join("・") || "なし"}</dd>
+            </div>
           </dl>
-          <button type="button" className="link-button" onClick={() => onZoom(net)}>
-            この網に移動
+          <button type="button" className="button" onClick={() => onZoom(net)}>
+            <LocateFixed aria-hidden="true" />
+            この網の全体を見る
           </button>
         </div>
       )}
       {block !== null && (
         <div className="selected-block">
-          <h3>クリックした線路</h3>
-          <dl>
+          <h3>押した線路</h3>
+          <dl className="details">
             <dt>路線名</dt>
             <dd>{graph.name[block] === NO_NAME ? "名称なし" : meta.names[graph.name[block]!]}</dd>
             <dt>種別</dt>

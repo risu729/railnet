@@ -270,7 +270,7 @@ function waitIdle(page: Page): Promise<number> {
 
 function clickCheckbox(page: Page, label: string): Promise<void> {
   return page.evaluate((text) => {
-    const checkbox = [...document.querySelectorAll("label.check")]
+    const checkbox = [...document.querySelectorAll(".switch-row")]
       .find((element) => element.textContent?.includes(text))
       ?.querySelector("input");
     if (!checkbox) throw new Error(`no checkbox ${text}`);
@@ -281,11 +281,13 @@ function clickCheckbox(page: Page, label: string): Promise<void> {
 
 function selectGaugeMode(page: Page, mode: string): Promise<void> {
   return page.evaluate((value) => {
-    const select = document.querySelector<HTMLSelectElement>(".rules select");
-    if (!select) throw new Error("no gauge mode select");
+    // The gauge mode is the first radio group of the rules tab.
+    const radio = document
+      .querySelector(".rules .choice")
+      ?.querySelector<HTMLInputElement>(`input[value="${value}"]`);
+    if (!radio) throw new Error(`no gauge mode ${value}`);
     (window as unknown as { benchStart: number }).benchStart = performance.now();
-    select.value = value;
-    select.dispatchEvent(new Event("change", { bubbles: true }));
+    radio.click();
   }, mode);
 }
 
@@ -300,7 +302,7 @@ function clickListItem(page: Page, rank: number): Promise<void> {
 
 function clickClose(page: Page): Promise<void> {
   return page.evaluate(() => {
-    const button = document.querySelector<HTMLButtonElement>(".selection .close");
+    const button = document.querySelector<HTMLButtonElement>(".selection .icon-button");
     if (!button) throw new Error("no selection to clear");
     (window as unknown as { benchStart: number }).benchStart = performance.now();
     button.click();

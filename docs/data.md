@@ -64,6 +64,11 @@ like). An entry can set:
   or in a route relation with that name
   ([connectivity](connectivity.md#electrification-and-drive));
 - `freight_only`: `true` sets flag freight_only, `false` clears it;
+- `label`: a name for track that OSM leaves unnamed, used where the way's `name` would
+  be on the map. A way that has a `name`, or is in a named route relation, is a problem
+  in the report. A label only names track: it does not count as a name for the
+  isolated-track rules ([connectivity](connectivity.md#isolated-track)). Use it only
+  where a public source says what the track is, such as the works it lies in;
 - `force_join`: two node IDs that are one physical join;
 - `force_split`: a shared node that is not a physical join. Nothing connects at it; a
   way that passes through it stays continuous unless `split_ways` lists it
@@ -116,9 +121,9 @@ those come from checking the junctions between JR and other operators across Jap
 against track diagrams (配線略図.net), operator pages and news reports rather than OSM
 (owner, 2026-12-09): a link that OSM does not map (the 桜通線 link at 丸の内 to the
 鶴舞線), track that OSM leaves a few metres short (depot tracks at 藤が丘, 八尾 and
-放出), missing or wrong gauge tags (桜通線, the 田原本線 connector), and the 肥薩線
-八代–吉松 and いすみ鉄道, which OSM tags as active although they have run no trains
-since 2020 and 2024.
+放出), a junction that OSM draws but that is buried (甘木鉄道 at 基山), missing or wrong
+gauge tags (桜通線, the 田原本線 connector), and the 肥薩線 八代–吉松 and いすみ鉄道,
+which OSM tags as active although they have run no trains since 2020 and 2024.
 
 ## Validation
 
