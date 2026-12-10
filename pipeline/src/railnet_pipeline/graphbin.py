@@ -1,4 +1,4 @@
-"""Write and read graph.meta.json and graph.bin (docs/connectivity.md#published-files)."""
+"""Write and read graph.meta.json and graph.bin (docs/connectivity.md#公開するファイル)."""
 
 import json
 import struct

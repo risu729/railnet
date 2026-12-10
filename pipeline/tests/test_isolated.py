@@ -1,4 +1,4 @@
-"""Isolated track: everything that is not part of a working line (docs/connectivity.md#isolated-track)."""
+"""Isolated track: everything that is not part of a working line (docs/connectivity.md#孤立した線路)."""
 
 import pytest
 from conftest import block_of_way, build_osm, rail

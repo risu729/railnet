@@ -1,4 +1,4 @@
-"""Disused track with an `end_date` is abolished and left out (docs/connectivity.md#included-osm-ways)."""
+"""Disused track with an `end_date` is abolished and left out (docs/connectivity.md#含める-osm-の-way)."""
 
 from conftest import build_osm, rail
 

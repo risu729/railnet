@@ -1,4 +1,4 @@
-"""Derive segment attributes from OSM tags (docs/connectivity.md#segments)."""
+"""Derive segment attributes from OSM tags (docs/connectivity.md#セグメント)."""
 
 import re
 from collections.abc import Mapping
@@ -24,7 +24,7 @@ FREIGHT_OPERATORS = ("日本貨物鉄道", "JR貨物", "ＪＲ貨物", "臨海�
 RUBBER_TYRE_TAGS = (("rubber_tyres", "yes"), ("tyres", "rubber"), ("wheels", "rubber"))
 STATION_RAILWAY = frozenset({"station", "halt"})
 TURNTABLE_RAILWAY = frozenset({"turntable", "traverser"})
-# `usage` values of a working line on their own (docs/connectivity.md#isolated-track).
+# `usage` values of a working line on their own (docs/connectivity.md#孤立した線路).
 MAIN_USAGES = frozenset({"main", "branch"})
 # `usage` values of a private or freight railway, a line of its own when it joins nothing.
 OWN_USAGES = frozenset({"industrial", "freight", "military"})
@@ -142,7 +142,7 @@ def _items(value: str | None) -> list[str]:
 
 
 def powers_from_tags(tags: Mapping[str, str]) -> frozenset[str] | None:
-    """Electrification keys of a way (docs/connectivity.md#electrification), or None
+    """Electrification keys of a way (docs/connectivity.md#電化と駆動), or None
     when `electrified`, `voltage` or `frequency` is missing or unreadable and the
     electrification has to be inferred.
 

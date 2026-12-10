@@ -1,4 +1,4 @@
-"""Reference implementation of the viewer's connectivity rules (docs/connectivity.md#rules).
+"""Reference implementation of the viewer's connectivity rules (docs/connectivity.md#ルール).
 
 The web app computes the same thing in a Web Worker; this implementation backs the
 pipeline's tests, the expected-connectivity validation and the build report.
@@ -104,7 +104,7 @@ def _power_masks(graph: Graph, mode: PowerMode) -> list[int]:
 
 def passable(graph: Graph, a: int, b: int, rules: Rules, power: list[int] | None) -> bool:
     """Whether a link lets the same car run on: the electrification and the drive
-    match as far as the rules require (docs/connectivity.md#rules)."""
+    match as far as the rules require (docs/connectivity.md#ルール)."""
     if power is not None and not power[a] & power[b]:
         return False
     return not (rules.splitLinear and (graph.block_flags[a] ^ graph.block_flags[b]) & FLAG_LINEAR_MOTOR)

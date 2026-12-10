@@ -1,52 +1,32 @@
-# ADR 0002: Connectivity rules chosen by the viewer and computed in the browser
+# ADR 0002：繋がりのルールを見る人が選び、ブラウザで計算する
 
-Status: accepted (owner approved 2026-12-09 13:44 UTC (22:44 JST))
-Date: 2026-12-09
+状態：承認済み（オーナーが 2026-12-09 13:44 UTC（22:44 JST）に承認）
 
-## Context
+日付：2026-12-09
 
-Whether two tracks are "connected" depends on a choice: whether dual-gauge track joins
-networks of different gauges, and whether suspended sections, freight-only lines,
-sidings, tow-only connectors and tram lines count. The owner asked for these to be
-switchable, including treating networks of different gauges as connected through
-dual-gauge track.
+## 背景
 
-## Options considered
+2 本の線路が「繋がっている」かは選び方による。三線軌条の線路が軌間の違う網を繋ぐか、休止区間・貨物専用線・側線・牽引でしか通れない接続線・路面電車を数えるか。オーナーはこれらを切り替えられるよう求め、三線軌条の線路を通して軌間の違う網を繋がっているとみなすことも含めた。
 
-1. Fix one rule set at build time and publish precomputed networks: simplest, but the
-   viewer cannot change the rules.
-2. Precompute networks for every rule combination: no client computation, but the
-   output grows with every new switch, and each combination needs its own tiles or
-   lookup tables.
-3. Publish segments with attributes and their joins, and compute networks in the
-   browser for the rules the viewer picks.
+## 比べた案
 
-## Decision
+1. ビルドのときにルールの組を 1 つに決め、計算済みの網を公開する：いちばん単純だが、見る人がルールを変えられない。
+2. ルールのすべての組み合わせについて網を計算しておく：クライアントで計算しないが、スイッチが増えるたびに出力が増え、組み合わせごとにタイルか対応表が要る。
+3. 属性付きのセグメントとその繋ぎ目を公開し、見る人が選んだルールで網をブラウザで計算する。
 
-Choose option 3, with a reduction step at build time. The pipeline merges segments
-that are connected and share the same attributes (gauges, kind, status, flags) into
-blocks, which every rule enables or disables as a whole, and publishes the blocks and
-the links between them as a compact binary graph. The web app runs union-find over
-blocks (or block and gauge pairs in `per` mode) in a Web Worker and recolours the map
-through MapLibre feature state. The model, the rules and the file formats are specified
-in [connectivity](../connectivity.md).
+## 決めたこと
 
-Default rules: networks per gauge, suspended sections excluded, everything else
-included. Diamond crossings (`railway=railway_crossing`) never join tracks under any
-rule.
+案 3 にし、ビルドのときに縮める手順を入れる。パイプラインは、繋がっていて属性（gauges・kind・status・flags）が同じセグメントを、どのルールでも全体として有効か無効になるブロックにまとめ、ブロックとその間のリンクを小さなバイナリのグラフとして公開する。Web アプリは Web Worker の中でブロック（`per` モードではブロックと軌間の組）に union-find をかけ、MapLibre の地物の状態で地図を塗り直す。モデル・ルール・ファイルの形式は [繋がり](../connectivity.md) に定める。
 
-## Consequences
+既定のルール：軌間ごとの網、休止区間を除き、ほかはすべて含める。平面交差（`railway=railway_crossing`）は、どのルールでも線路を繋がない。
 
-- Adding a rule means adding an attribute or flag to the graph format and both
-  implementations; the format carries a version number.
-- The pipeline and the web app share a contract that both test, including the Seikan
-  example.
-- Whether union-find over all of Japan is fast enough in the browser is measured once
-  the app exists; WebAssembly is considered only after measuring.
+## 結果
 
-## Verification
+- ルールを足すには、グラフの形式に属性かフラグを足し、両方の実装を変える。形式には版の番号がある。
+- パイプラインと Web アプリは、両方が試す約束（青函の例を含む）を共有する。
+- 日本全体の union-find がブラウザで十分速いかは、アプリができたら測る。WebAssembly は測ってから考える。
 
-- The Seikan example in [connectivity](../connectivity.md#seikan-example) is a unit
-  test in both the pipeline and the web app.
-- The web app's tests read a `graph.bin` produced by the pipeline from the synthetic
-  fixtures.
+## 確かめ方
+
+- [繋がり](../connectivity.md#青函の例) の青函の例は、パイプラインと Web アプリの両方の単体テストである。
+- Web アプリのテストは、パイプラインが合成のフィクスチャから作った `graph.bin` を読む。

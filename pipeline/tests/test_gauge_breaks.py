@@ -1,4 +1,4 @@
-"""Joins between tracks with no common gauge (docs/data.md#gauge-breaks)."""
+"""Joins between tracks with no common gauge (docs/data.md#軌間の切れ目)."""
 
 import pytest
 from conftest import build_osm, rail

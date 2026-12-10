@@ -1,4 +1,4 @@
-"""Load and validate data/overrides.yaml (docs/data.md#overrides)."""
+"""Load and validate data/overrides.yaml (docs/data.md#補正)."""
 
 from dataclasses import dataclass, field
 from pathlib import Path

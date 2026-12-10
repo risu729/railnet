@@ -1,4 +1,4 @@
-"""Check expected connectivity (data/expected/*.yaml) against a build (docs/data.md#validation).
+"""Check expected connectivity (data/expected/*.yaml) against a build (docs/data.md#検証).
 
 A file has an optional default `bbox` ([min lon, min lat, max lon, max lat]) and
 `station_radius_m`, and a list of `checks`. Each check has a `name`, exactly one of
@@ -9,7 +9,7 @@ viewer rules, default rules otherwise), `unverified: true` (reported, never fail
 
 A file can also list, under `gauge_breaks`, the joins between tracks with no common
 gauge that were checked against an outside source and found to be real
-(docs/data.md#gauge-breaks): each has a `node` (an OSM node ID, or a list of them), a
+(docs/data.md#軌間の切れ目): each has a `node` (an OSM node ID, or a list of them), a
 `name`, a `source` URL and optionally `unverified: true` (no source settles it) and a
 `note`. A file needs `checks`, `gauge_breaks` or both.
 

@@ -1,5 +1,5 @@
 // The extent of a network, from the per-block bounding boxes in graph.bin
-// (docs/connectivity.md, "graph.bin"). The map zooms to it when a network is picked
+// (docs/connectivity.md#graphbuild_idgraphbin). The map zooms to it when a network is picked
 // from the list, wherever its tracks are and whichever tiles are loaded.
 
 import type { Graph } from "../graph/format.ts";

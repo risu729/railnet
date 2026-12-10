@@ -1,48 +1,31 @@
-# ADR 0003: Static vector tiles served as Cloudflare Workers static assets
+# ADR 0003：静的なベクトルタイルを Cloudflare Workers の静的アセットで配信する
 
-Status: accepted (owner approved 2026-12-09 13:44 UTC (22:44 JST))
-Date: 2026-12-09
+状態：承認済み（オーナーが 2026-12-09 13:44 UTC（22:44 JST）に承認）
 
-## Context
+日付：2026-12-09
 
-The track geometry of all of Japan has to reach the browser as vector tiles, together
-with the web app and the graph files. The owner's other web apps run on Cloudflare
-Workers.
+## 背景
 
-## Options considered
+日本全体の線路の形を、Web アプリとグラフのファイルと一緒に、ベクトルタイルとしてブラウザに届けなければならない。オーナーのほかの Web アプリは Cloudflare Workers で動いている。
 
-1. One PMTiles archive as a Workers static asset: one file, but static assets answer a
-   `Range` request with the whole file and status 200, not 206
-   ([limitations](https://developers.cloudflare.com/workers/static-assets/billing-and-limitations/)),
-   so PMTiles cannot read it.
-2. PMTiles in R2 behind Worker code: works with ranges, but adds a bucket, a binding
-   and code to run and maintain.
-3. A directory of `{z}/{x}/{y}.pbf` tiles as Workers static assets: no code on the
-   serving path, but one file per tile counts against the asset file limit.
-4. A single GeoJSON file: no tiling, but too large for all of Japan.
+## 比べた案
 
-## Decision
+1. 1 つの PMTiles のアーカイブを Workers の静的アセットにする：ファイルは 1 つだが、静的アセットは `Range` のリクエストに 206 でなく 200 でファイル全体を返すので（[制限](https://developers.cloudflare.com/workers/static-assets/billing-and-limitations/)）、PMTiles が読めない。
+2. R2 の PMTiles を Worker のコードの後ろに置く：範囲の取得が効くが、動かして保守するバケット・バインディング・コードが増える。
+3. `{z}/{x}/{y}.pbf` のタイルのディレクトリを Workers の静的アセットにする：配信の経路にコードが無いが、タイル 1 枚につき 1 ファイルがアセットのファイル数の上限に数えられる。
+4. 1 つの GeoJSON のファイル：タイル化しないが、日本全体では大きすぎる。
 
-Choose option 3. tippecanoe (mise `conda:tippecanoe`, conda-forge 2.79.0) writes a
-directory of tiles with `--no-tile-compression`, up to zoom 12; MapLibre overzooms
-beyond it. Paths include the build ID: `tiles/<build_id>/{z}/{x}/{y}.pbf`. The Worker
-configuration (`apps/web/wrangler.jsonc`) serves the web build together with `dist/`,
-`_headers` sets `Content-Type: application/x-protobuf` for `/tiles/*`, and the SPA
-`not_found_handling` is not used, so a missing tile answers 404 instead of
-`index.html`. Deployment uses `risu729/wrangler-deploy-action` v4.
+## 決めたこと
 
-## Consequences
+案 3 にする。tippecanoe（mise の `conda:tippecanoe`、conda-forge の 2.79.0）が `--no-tile-compression` で、ズーム 12 までのタイルのディレクトリを書く。それより先は MapLibre がオーバーズームする。パスにはビルド ID を入れる：`tiles/<build_id>/{z}/{x}/{y}.pbf`。Worker の設定（`apps/web/wrangler.jsonc`）は Web のビルドを `dist/` と一緒に配信し、`_headers` は `/tiles/*` に `Content-Type: application/x-protobuf` を設定し、SPA の `not_found_handling` は使わないので、無いタイルには `index.html` ではなく 404 を返す。デプロイには `risu729/wrangler-deploy-action` v4 を使う。
 
-- The free plan allows 20,000 asset files per Worker; CI checks the file count of a
-  build against that budget, and the maximum zoom is the main lever if it grows.
-- A new build ID per build lets old and new tiles coexist during a deployment and
-  avoids stale caches.
-- Deployment is not wired yet: it needs a Cloudflare API token, added by the owner
-  through risu729/infra, and repository secrets ([delivery](../delivery.md)).
+## 結果
 
-## Verification
+- 無料プランで Worker 1 つに置けるアセットのファイルは 20,000 個まで。CI はビルドのファイル数をこの上限と照らし、増えたときにいちばん効くのは最大のズームである。
+- ビルドごとに新しいビルド ID を使うので、デプロイの間も古いタイルと新しいタイルが並んで置け、古いキャッシュを避けられる。
+- デプロイはまだ繋いでいない。オーナーが risu729/infra で足す Cloudflare の API トークンと、repo の secret が要る（[CI・デプロイ・マージ](../delivery.md)）。
 
-- CI counts the files of a fixture build and fails above the budget; the scheduled
-  build does the same for the real build before deploying.
-- After the first deployment, a request for an existing tile returns
-  `application/x-protobuf` and one for a missing tile returns 404.
+## 確かめ方
+
+- CI はフィクスチャのビルドのファイルを数え、上限を超えると失敗する。定期のビルドも、デプロイの前に本物のビルドで同じことをする。
+- 最初のデプロイの後、あるタイルへのリクエストが `application/x-protobuf` を返し、無いタイルへのリクエストが 404 を返すことを確かめる。

@@ -28,7 +28,7 @@ const percent = (value: number): string => `${Math.round(value * 100)}%`;
 
 const [FIRST, SECOND, THIRD] = [0, 1, 2].map(paletteColor) as [string, string, string];
 
-/** A short sample of a track line, drawn like the map's layers (docs/web.md, "Map"). */
+/** A short sample of a track line, drawn like the map's layers (docs/web.md#地図). */
 function LineSample({
   color,
   color2,

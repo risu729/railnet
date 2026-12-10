@@ -1,5 +1,5 @@
 """Shared nodes where ways on different levels pass through are crossings
-(docs/connectivity.md#segments)."""
+(docs/connectivity.md#セグメント)."""
 
 import pytest
 from conftest import block_of_way, build_osm, rail

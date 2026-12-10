@@ -1,271 +1,103 @@
-# Web app
+# Web アプリ
 
-`apps/web/` is a Vite, React and TypeScript app (bun) that draws the tracks with
-`maplibre-gl` and colours them by network. It reads the files described in
-[connectivity](connectivity.md#published-files) and computes networks in the browser
-([ADR 0002](adr/0002-client-side-connectivity-rules.md)).
+`apps/web/` は Vite・React・TypeScript のアプリ（bun）で、`maplibre-gl` で線路を描き、網ごとに塗る。[繋がり](connectivity.md#公開するファイル) に書いたファイルを読み、網をブラウザで計算する（[ADR 0002](adr/0002-client-side-connectivity-rules.md)）。
 
-## Layout
+## 構成
 
-| Path | Contents |
+| パス | 中身 |
 | --- | --- |
-| `src/graph/format.ts` | `latest.json`, `graph.meta.json` and `graph.bin` reader with validation |
-| `src/graph/encode.ts` | `graph.bin` writer, used only by the tests and scripts |
-| `src/graph/load.ts` | Finds the current build, or falls back to the development sample |
-| `src/networks/` | Rules, the union-find computation, the Web Worker that runs it, and the boundaries the rules cut |
-| `src/map/` | MapLibre map, basemap, track layers, per-block feature state and the network palette |
-| `src/ui/` | React components: the panel's tabs (rules, display and legend, network list, build information), the selection card and shared controls |
-| `test/` | `bun test` unit tests |
-| `scripts/` | Development sample, benchmarks and Worker asset assembly |
-| `public/_headers` | Response headers for the Worker's static assets |
-| `wrangler.jsonc` | Cloudflare Worker configuration (not deployed) |
+| `src/graph/format.ts` | `latest.json`・`graph.meta.json`・`graph.bin` の読み取りと検証 |
+| `src/graph/encode.ts` | `graph.bin` の書き出し。テストとスクリプトだけが使う |
+| `src/graph/load.ts` | 今のビルドを見つけるか、開発用のサンプルに切り替える |
+| `src/networks/` | ルール、union-find の計算、それを動かす Web Worker、ルールが切る境目 |
+| `src/map/` | MapLibre の地図、背景地図、線路のレイヤー、ブロックごとの地物の状態、網の色 |
+| `src/ui/` | React のコンポーネント：パネルのタブ（ルール、表示と凡例、網の一覧、ビルドの情報）、選んだもののカード、共通の部品 |
+| `test/` | `bun test` の単体テスト |
+| `scripts/` | 開発用のサンプル、ベンチマーク、Worker のアセットの組み立て |
+| `public/_headers` | Worker の静的アセットのレスポンスヘッダー |
+| `wrangler.jsonc` | Cloudflare Worker の設定（デプロイしていない） |
 
-## Loading data
+## データの読み込み
 
-1. `latest.json` (fetched with `cache: "no-cache"`) gives the build ID.
-2. `graph/<build_id>/graph.meta.json` and `graph.bin` are fetched together. The reader
-   checks that the build ID is a single path segment (word characters, dots and hyphens,
-   not starting with a dot), the magic `SNRG`, the version, that the counts match the
-   metadata, the exact byte length, zero padding, that every block has at least one
-   gauge bit and no bit outside `meta.gauges`, every name, kind, status and flag value,
-   that every length is finite and not negative, that every bounding box is one (finite,
-   west not east of east, south not north of north, within ±180° and ±90°), and that
-   every link joins two distinct existing blocks. Any mismatch is an error shown in the
-   panel, not a partly drawn map.
-3. The tracks come from the vector tiles `tiles/<build_id>/{z}/{x}/{y}.pbf` (layers
-   `track` and `boundary`, source `maxzoom` 12 so that MapLibre overzooms beyond it,
-   `promoteId: { track: "block", boundary: "link" }`).
-4. While the page is open, it fetches `latest.json` again every 15 minutes and when
-   the tab becomes visible (at most once a minute). When the build ID has changed, the
-   panel offers to reload the page; nothing changes until the viewer reloads.
+1. `latest.json`（`cache: "no-cache"` で取る）がビルド ID を与える。
+2. `graph/<build_id>/graph.meta.json` と `graph.bin` を一緒に取る。読み取りは次を確かめる。ビルド ID がパスの 1 つの区切りであること（単語の文字・ドット・ハイフンで、ドットで始まらない）、magic の `SNRG`、版、個数がメタデータと合うこと、正確なバイト長、0 の詰め物、どのブロックにも軌間のビットが 1 つ以上あり `meta.gauges` の外のビットが無いこと、すべての名前・種別・状態・フラグの値、すべての長さが有限で負でないこと、すべての範囲が範囲として正しいこと（有限、西が東より東でない、南が北より北でない、±180° と ±90° の中）、すべてのリンクが別々の存在する 2 つのブロックを繋ぐこと。合わないものがあれば、途中まで描いた地図ではなく、パネルにエラーを出す。
+3. 線路はベクトルタイル `tiles/<build_id>/{z}/{x}/{y}.pbf` から取る（レイヤー `track` と `boundary`、ソースの `maxzoom` は 12 で、MapLibre がそれより先をオーバーズームする。`promoteId: { track: "block", boundary: "link" }`）。
+4. ページを開いている間、15 分ごとと、タブが見えるようになったとき（1 分に 1 回まで）に、`latest.json` を取り直す。ビルド ID が変わっていれば、パネルがページの読み込み直しを勧める。見る人が読み込み直すまで何も変わらない。
 
-When `latest.json` is missing (404, or the HTML page a dev server returns instead), the
-app loads the development sample from `sample/` instead: `graph.meta.json`,
-`graph.bin`, `tracks.geojson` and `boundaries.geojson`, drawn as two GeoJSON sources
-(`promoteId: "block"` and `promoteId: "link"`) with the same properties as the tiles'
-two layers. The panel says that the
-sample is shown. The sample is synthetic
-(the Seikan example plus a few lines around Aomori and Hakodate with approximate
-coordinates), is written by `scripts/make-sample.ts` and is not committed.
+`latest.json` が無いとき（404、または開発サーバーが代わりに返す HTML のページ）は、アプリは代わりに `sample/` の開発用のサンプルを読む。`graph.meta.json`・`graph.bin`・`tracks.geojson`・`boundaries.geojson` で、タイルの 2 つのレイヤーと同じ属性を持つ 2 つの GeoJSON のソース（`promoteId: "block"` と `promoteId: "link"`）として描く。パネルはサンプルを出していることを示す。サンプルは合成のもので（青函の例と、青森と函館の周りのいくつかの線を、おおよその座標で描いたもの）、`scripts/make-sample.ts` が書き、コミットしない。
 
-## Network computation
+## 網の計算
 
-`src/networks/compute.ts` implements [the rules](connectivity.md#rules): a block is
-enabled when it passes every `include*` switch; union-find (path halving, union by
-size) runs over (block, gauge) nodes in `per` mode and over blocks in `dual`
-mode. Networks are numbered by rank, longest first, with ties going to the network
-that holds the lowest block index, so the same graph and rules always give the same
-numbers. For each block the result gives a primary network and, for a
-multi-gauge block in `per` mode, a secondary one (the lower rank is primary). For each
-network it gives the total length (a dual-gauge block counts in both of its networks),
-the gauge bitmask, the number of blocks, and the representative name: the name with the
-largest total block length in the network.
+`src/networks/compute.ts` が [ルール](connectivity.md#ルール) を実装する。ブロックはすべての `include*` のスイッチを通ると有効になり、union-find（経路の半分化、大きさによる併合）を `per` モードでは（ブロック、軌間）の節点に、`dual` モードではブロックにかける。網は長い順の順位で番号を付け、同じ長さのときは最も小さいブロックの番号を持つ網を先にするので、同じグラフとルールからは常に同じ番号になる。結果は、各ブロックについて主の網と、`per` モードの軌間が複数のブロックでは従の網（順位の小さいほうが主）を与える。各網については、総延長（三線軌条のブロックは両方の網で数える）、軌間のビットマスク、ブロックの数、代表の名前（網の中でブロックの長さの合計がいちばん大きい名前）を与える。
 
-The computation runs in a module Web Worker (`src/networks/worker.ts`). The main
-thread sends the worker its own copy of `graph.bin` once (transferred), then sends
-the rules; the result's typed arrays are transferred back. Only the answer to the
-latest request is applied. If the worker fails to start, crashes later or sends a
-message that cannot be read, the waiting request and every later one fail with that
-error, which the panel shows.
+計算はモジュールの Web Worker（`src/networks/worker.ts`）で動く。メインスレッドは、自分の `graph.bin` の写しを一度だけ Worker に送り（transfer）、その後ルールを送る。結果の型付き配列は transfer で戻ってくる。当てはめるのは最新の依頼への答えだけ。Worker が起動に失敗したり、後で落ちたり、読めないメッセージを送ったりすると、待っている依頼とその後の依頼はすべてそのエラーで失敗し、パネルにそれを出す。
 
-Benchmark (`mise run //apps/web:bench`, not run in CI): a random graph of 200,000
-blocks and 300,000 links (9.4 MB `graph.bin`, with the bounding boxes), bun 1.4.5 on
-a cloud VM, 2026-12-10: parsing and validation 11 ms; one computation 49 to 84 ms
-(median per rule set over 7 runs, after warm-up) with 11,000 to 67,000 networks.
-WebAssembly is not needed at this size.
+ベンチマーク（`mise run //apps/web:bench`、CI では動かさない）：200,000 ブロックと 300,000 リンクのランダムなグラフ（範囲を含めて 9.4 MB の `graph.bin`）、bun 1.4.5、クラウドの VM、2026-12-10。読み取りと検証 11 ms、計算 1 回 49〜84 ms（ウォームアップの後、ルールの組ごとに 7 回の中央値）、網は 11,000〜67,000 個。この規模なら WebAssembly は要らない。
 
-Browser benchmark (`mise run //apps/web:bench-browser`, not run in CI): the same random
-graph served as the development sample (a 45 MB GeoJSON with one short line per block
-on a grid over Japan), the app built with `--mode bench`, headless Chrome for Testing
-158 with software WebGL (SwiftShader, no GPU) on the same VM, 2026-12-09, median of 3
-rounds. Times run from the input event to the moment the map is idle again; choosing
-a network in the list is timed without its zoom animation.
+ブラウザのベンチマーク（`mise run //apps/web:bench-browser`、CI では動かさない）：同じランダムなグラフを開発用のサンプルとして出し（日本の上の格子に、ブロックごとに 1 本の短い線を置いた 45 MB の GeoJSON）、`--mode bench` でアプリをビルドし、同じ VM のヘッドレスの Chrome for Testing 158 とソフトウェアの WebGL（SwiftShader、GPU 無し）で、2026-12-09 に 3 回ずつの中央値を取った。時間は入力のイベントから地図が再び止まるまでで、一覧で網を選ぶときはズームのアニメーションを除いて測る。
 
-| Step | Before | After | After: until every feature state is set |
+| 操作 | 前 | 後 | 後：地物の状態をすべて設定し終えるまで |
 | --- | --- | --- | --- |
-| Switch a rule (freight, sidings, gauge mode) | 4.6 to 5.2 s | 3.7 to 4.1 s | 0.4 to 0.6 s (before: 2.8 to 3.3 s) |
-| Select the longest network (116,708 blocks) | 9.3 s | 6.9 s | 3.4 s |
-| Select a 14-block network instead | 9.2 s | 5.8 s | 2.6 s |
-| Select an 11-block network instead | 9.0 s | 1.8 s | 0.4 s |
-| Clear the selection | 6.6 s | 3.0 s | 0.01 s |
+| ルールを切り替える（貨物・側線・軌間のモード） | 4.6〜5.2 秒 | 3.7〜4.1 秒 | 0.4〜0.6 秒（前：2.8〜3.3 秒） |
+| いちばん長い網（116,708 ブロック）を選ぶ | 9.3 秒 | 6.9 秒 | 3.4 秒 |
+| 代わりに 14 ブロックの網を選ぶ | 9.2 秒 | 5.8 秒 | 2.6 秒 |
+| 代わりに 11 ブロックの網を選ぶ | 9.0 秒 | 1.8 秒 | 0.4 秒 |
+| 選択を解く | 6.6 秒 | 3.0 秒 | 0.01 秒 |
 
-"Before" is the version that set five keys on every changed block and changed
-data-driven paint properties on every selection, which made MapLibre lay out the
-whole source again. The main thread is busy for nearly all of the remaining time;
-with software WebGL much of it is drawing (clearing the selection is mostly the
-300 ms opacity transition, drawn frame by frame), so a machine with a GPU is faster.
-Choosing a network in the list takes about 0.4 s longer than clearing before any state
-is set; that was measured when the zoom target came from `querySourceFeatures` over
-the loaded tiles, before the per-block bounding boxes.
+「前」は、変わったすべてのブロックに 5 つのキーを設定し、選ぶたびにデータに応じた paint の属性を変えていた版で、そのたびに MapLibre がソース全体を配置し直していた。残りの時間のほとんどはメインスレッドがふさがっている。ソフトウェアの WebGL ではその多くが描画で（選択を解くときはほとんどが、1 コマずつ描く 300 ms の濃さの遷移）、GPU のある機械なら速い。一覧で網を選ぶと、状態を設定する前に、選択を解くより 0.4 秒ほど長くかかる。これは、ブロックごとの範囲を入れる前、ズームの先を読み込んだタイルに対する `querySourceFeatures` から取っていたときに測ったもの。
 
-## Map
+## 地図
 
-- Basemap: the OpenFreeMap Positron style, fetched first with a timeout. If it cannot
-  be loaded, the map uses a plain background and the panel says so; the tracks still
-  render.
-- Attribution: the track source carries "© OpenStreetMap contributors", and
-  "OpenFreeMap" is added when the basemap loaded. The attribution control is not
-  compact, so the text is always visible; the panel's 情報 tab repeats the OSM credit.
-- `localIdeographFontFamily` draws Japanese labels with local fonts.
-- Layers on the track source, below the basemap's first label layer: `track`
-  (`status` 0), `track-suspended` (`status` 1, dashed), `track-dual` (only features
-  with `multi_gauge` 1: a dashed overlay in the secondary network's colour),
-  `track-selected` and `track-selected-suspended` (the selected network drawn again,
-  wider, on top) and `track-hit` (wide and transparent, for clicks and taps). Sidings
-  (`flags` bit 2) are thinner. The display choice 線の太さ multiplies every width
-  (`lineWidth` in `src/map/layers.ts`); changing it sets `line-width` on the drawn
-  layers, which MapLibre lays out again because the width reads `flags`, but it reads
-  no feature state. The app therefore applies a new width 250 ms after the slider
-  stops. The click layer is 14 px wide, times the width when it is over 100%.
-- Feature state per block: `color` (the primary network's colour, or the translucent
-  disabled grey, or transparent while the display choice for that grey is off),
-  `color2` (only on multi-gauge blocks: the secondary network's colour,
-  or transparent) and `sel` (1 when the selected network is the block's primary one, 2
-  when it is the secondary one). After a computation or a selection change, the app
-  sets only the keys whose values changed, at most 40,000 `setFeatureState` calls per
-  animation frame; a newer call cancels the rest of an older one.
-- No paint property that reads feature state ever changes: MapLibre lays out every
-  tile of a source again when a data-driven paint property changes. A selection
-  therefore sets `sel` on the blocks that enter or leave it, and dims the other layers
-  by changing their constant `line-opacity` (the display choice
-  網を選んだときのほかの線の濃さ, 20% by default). A click ignores blocks drawn in no
-  colour.
-- Colours: a network's colour depends only on its own tracks, so a rule change keeps the
-  colour of every network it does not change (owner, 2026-12-10 02:27 UTC (11:27 JST):
-  「オプション変えても色変わらないようにして」「関係ないとこの色ね」). The palette is 16
-  hand-picked distinct colours, then golden-angle hues. Each network has an anchor: its
-  node (block and gauge bit) on the longest block, preferring blocks that no `include*`
-  switch disables and that are not linear-motor track; ties go to the lowest block and
-  bit. The networks under the default rules are the reference, and each takes the colour
-  of its rank, so the 16 longest get the hand-picked colours. A network whose anchor is
-  a reference network's anchor takes that colour; under the default rules every network
-  does. Any other network, such as the part of a split network that lost the anchor,
-  takes one of the first 32 palette colours (the 16 hand-picked ones and the first 16
-  hues), chosen by a hash of its anchor, skipping those of the reference networks its
-  blocks are in or linked to. Two neighbours that are both new can still share one: on
-  the 2026-12-08 build, 3 of the 200 pairs of linked networks of 2 km or more do under
-  `powerMode: "current"` and 3 of 214 under `"system"`; for any other single switch none
-  do. Networks shorter than 2 km are grey, and disabled blocks light grey and
-  translucent (`src/networks/compute.ts`, `color`, and `src/map/palette.ts`).
-- Clicking a track selects its network (the primary one; the panel offers both for a
-  dual-gauge block), highlights it and dims the rest, and the panel shows the clicked
-  track: name, kind, gauge, electrification (such as 直流 1500 V・架線), train
-  protection where the clicked feature has the tile property `protection` (such as
-  ATC（DS）; it is not in the graph, so it is shown for the clicked way only; below zoom
-  12 tippecanoe can merge a line into a neighbour, which then shows the neighbour's
-  value, as it does for the block), state and
-  flags (such as リニアモーター), and length. Choosing a network in the list selects and
-  zooms to it without showing a clicked track; one of its blocks holds the selection, so
-  it follows the network when the rules change. The zoom target is the union of the
-  network's block bounding boxes from `graph.bin`, up to zoom 15, so a short network
-  that no loaded tile shows is found too.
-- Boundary markers: the symbol layer `boundary` (a ▲ drawn into an image at start-up)
-  shows the points of the tiles' `boundary` layer, or of `sample/boundaries.geojson`,
-  from zoom 9. Every point is in the layer, and feature state `cut` per link makes it
-  visible, so a change of rules sets the state of the links that changed and lays out
-  no tile again. The app finds the cut links on the main thread (one pass over the
-  links, [boundaries](connectivity.md#boundaries)). Clicking a visible marker opens a
-  popup that names the reasons, such as 軌間が違う（1067 mm と 1435 mm）, instead of
-  selecting a track; a change of rules closes it.
+- 背景地図：OpenFreeMap の Positron スタイルを、時間制限付きで最初に取る。読み込めなければ地図は無地の背景を使い、パネルがそう示す。線路はそれでも描く。
+- 出典表示：線路のソースが「© OpenStreetMap contributors」を持ち、背景地図を読み込めたときは「OpenFreeMap」を足す。出典表示のコントロールは折りたたまないので、文字は常に見える。パネルの 情報 タブも OSM の出典表示を繰り返す。
+- `localIdeographFontFamily` で、日本語のラベルを手元のフォントで描く。
+- 線路のソースのレイヤーは、背景地図の最初のラベルのレイヤーの下に置く。`track`（`status` 0）、`track-suspended`（`status` 1、破線）、`track-dual`（`multi_gauge` が 1 の地物だけ：従の網の色の破線を重ねる）、`track-selected` と `track-selected-suspended`（選んだ網を上にもう一度太く描く）、`track-hit`（クリックとタップ用の太い透明の線）。側線（`flags` のビット 2）は細くする。表示の選択肢 線の太さ はすべての太さに掛かる（`src/map/layers.ts` の `lineWidth`）。変えると描いているレイヤーの `line-width` を設定し、太さが `flags` を読むので MapLibre は配置し直すが、地物の状態は読まない。そのため、アプリは新しい太さをスライダーが止まって 250 ms 後に当てはめる。クリック用のレイヤーは 14 px で、太さが 100% を超えるときはそれを掛ける。
+- ブロックごとの地物の状態：`color`（主の網の色、または半透明の無効の灰色、その灰色の表示の選択肢を切っているときは透明）、`color2`（軌間が複数のブロックだけ：従の網の色か透明）、`sel`（選んだ網がブロックの主の網なら 1、従の網なら 2）。計算や選択の変化の後、アプリは値の変わったキーだけを、アニメーションの 1 コマにつき `setFeatureState` 40,000 回までで設定する。新しい呼び出しは、古い呼び出しの残りを取り消す。
+- 地物の状態を読む paint の属性は決して変えない。データに応じた paint の属性が変わると、MapLibre はソースのすべてのタイルを配置し直すため。そこで、選んだときは選択に入るか出るブロックに `sel` を設定し、ほかのレイヤーは定数の `line-opacity`（表示の選択肢 網を選んだときのほかの線の濃さ、既定は 20%）を変えて薄くする。クリックは、色の付いていないブロックを無視する。
+- 色：網の色はその網の線路だけで決まるので、ルールを変えても、変わらない網の色はそのまま（オーナー、2026-12-10 02:27 UTC（11:27 JST）：「オプション変えても色変わらないようにして」「関係ないとこの色ね」）。色は、手で選んだ見分けやすい 16 色と、その後の黄金角の色相。各網は錨を持つ。いちばん長いブロックの上の節点（ブロックと軌間のビット）で、どの `include*` のスイッチも無効にせず、リニアモーターの線路でないブロックを優先する。同じときは小さいブロックとビットを先にする。既定のルールでの網を基準とし、それぞれ順位の色を取るので、長い 16 個が手で選んだ色になる。錨が基準の網の錨である網はその色を取り、既定のルールではすべての網がそうなる。ほかの網（分かれた網のうち錨を失った側など）は、パレットの最初の 32 色（手で選んだ 16 色と、最初の 16 の色相）から、錨のハッシュで 1 色を選び、ブロックが入っているか繋がっている基準の網の色は飛ばす。どちらも新しい隣どうしは同じ色になることがある。2026-12-08 のビルドでは、2 km 以上の繋がった網の組 200 のうち 3 組が `powerMode: "current"` で、214 のうち 3 組が `"system"` でそうなり、ほかのスイッチ 1 つではどれもならない。2 km より短い網は灰色、無効のブロックは薄い灰色の半透明（`src/networks/compute.ts` の `color` と `src/map/palette.ts`）。
+- 線路を押すとその網（主の網。三線軌条のブロックではパネルが両方を示す）を選び、強調してほかを薄くし、パネルに押した線路を出す。名前、種別、軌間、電化（直流 1500 V・架線 など）、押した地物にタイルの属性 `protection` があるときは保安装置（ATC（DS）など。グラフには無いので押した way についてだけ出す。ズーム 12 未満では tippecanoe が線を隣にまとめることがあり、そのときはブロックと同じく隣の値を出す）、状態、フラグ（リニアモーター など）、長さ。一覧で網を選ぶと、押した線路は出さずにその網を選んでズームする。網のブロックの 1 つが選択を持つので、ルールが変わっても選択は網についていく。ズームの先は `graph.bin` の網のブロックの範囲を合わせたもので、ズーム 15 まで。だから、読み込んだタイルに出ていない短い網も見つかる。
+- 境目の印：シンボルのレイヤー `boundary`（起動時に画像に描いた ▲）が、タイルの `boundary` レイヤーか `sample/boundaries.geojson` の点を、ズーム 9 から出す。すべての点がレイヤーにあり、リンクごとの地物の状態 `cut` で見えるようにするので、ルールが変わると変わったリンクの状態を設定するだけで、タイルを配置し直さない。アプリは切られたリンクをメインスレッドで見つける（リンクを 1 回なめる。[境目](connectivity.md#境目)）。見えている印を押すと、線路を選ぶ代わりに、軌間が違う（1067 mm と 1435 mm） のように理由を示すポップアップを開く。ルールが変わると閉じる。
 
-## Interface
+## 画面
 
-The panel (a bottom sheet below 720 px width, opened and closed with the ルールと一覧 /
-閉じる button in its dark header) has a status line under the header (loading,
-computing, a load error, or a new build with a reload button; on a wide screen the
-loading and computing line floats over the top of the panel's body, so the controls do
-not move while the networks are computed), the selected network when there is one, and
-four tabs (the WAI-ARIA tabs pattern: arrow keys, Home and End; every panel stays
-mounted, so the network list keeps how far it was expanded). Icons are from
-`lucide-react`.
+パネル（幅 720 px 未満では下から出るシートで、暗いヘッダーの ルールと一覧 / 閉じる のボタンで開け閉めする）は、ヘッダーの下の状態の行（読み込み中、計算中、読み込みのエラー、または新しいビルドと読み込み直しのボタン。広い画面では、読み込み中と計算中の行はパネルの本体の上に浮かぶので、網を計算している間に操作の部品が動かない）、網を選んでいるときはその網、4 つのタブ（WAI-ARIA のタブのパターン：矢印キー、Home、End。どのパネルも表示したままなので、網の一覧はどこまで広げたかを保つ）を持つ。アイコンは `lucide-react` のもの。
 
-- 分け方: only the rules that cut networks. 軌間 (the two gauge modes as radio
-  options); 同じ車両が自分で走れる範囲 (the 電化 choice as radio options, with a
-  one-line hint that an electric car keeps to one supply and that track whose
-  electrification is unknown is split off, and the リニアモーターの線を分ける switch);
-  網に含める線路 (the five include switches, each with an icon). Below them,
-  初期設定に戻す and a button that copies the page's URL, which holds the rules.
-- 表示: display choices that change no network, kept apart from the rules at the owner's
-  request (2026-12-09 20:39 UTC (05:39 JST on 12-10)). 地図に出すもの: the boundary
-  markers (車両が先へ行けない境目（▲）, on by default) and the track no network takes
-  (どの網にも入らない線路（灰色）, on by default). 線: 線の太さ (50% to 300% of the
-  default widths, 100% by default) and 網を選んだときのほかの線の濃さ (0% to 60%, 20% by
-  default), added at the owner's request (2026-12-10 04:15 UTC (13:15 JST):
-  「表示タブで線の太さとか調整できるように」). A button sets them back to their
-  defaults. They are kept in `localStorage` as `railnet:display:v1`
-  (`src/ui/display.ts`), not in the hash. Below them is a legend drawn like the map's
-  layers (network colours, suspended, a block in two networks, sidings, networks under
-  2 km, track no network takes, and ▲).
-- 網: the network list sorted by length, with its rank, a line-colour bar, the name,
-  the gauges and the length (50 at a time; a selected network further down is shown on
-  its own below the list instead of growing it). The tab shows the number of networks.
-- 情報: what the map shows, the build information (OSM timestamp in Japan time, build
-  ID, block and link counts and the computation time), links to the repository and to
-  its issue forms, and the OSM credit.
+- 分け方：網を切るルールだけ。軌間（2 つの軌間のモードのラジオボタン）。同じ車両が自分で走れる範囲（電化 の選択のラジオボタンと、電車は 1 つの電気のまま走ることと、電化が分からない線路は切り離すことを示す 1 行の説明、リニアモーターの線を分ける のスイッチ）。網に含める線路（5 つの含めるかのスイッチで、それぞれにアイコンがある）。その下に、初期設定に戻す と、ルールの入ったページの URL を写すボタン。
+- 表示：網を変えない表示の選択肢で、オーナーの求めでルールから分けた（2026-12-09 20:39 UTC（12-10 05:39 JST））。地図に出すもの：境目の印（車両が先へ行けない境目（▲）、既定は入）と、どの網にも入らない線路（どの網にも入らない線路（灰色）、既定は入）。線：線の太さ（既定の太さの 50%〜300%、既定は 100%）と 網を選んだときのほかの線の濃さ（0%〜60%、既定は 20%）。オーナーの求めで足した（2026-12-10 04:15 UTC（13:15 JST）：「表示タブで線の太さとか調整できるように」）。ボタンでこれらを既定に戻せる。これらはハッシュではなく `localStorage` の `railnet:display:v1` に保つ（`src/ui/display.ts`）。その下に、地図のレイヤーと同じように描いた凡例（網の色、休止、2 つの網に入るブロック、側線、2 km 未満の網、どの網にも入らない線路、▲）。
+- 網：長さの順の網の一覧で、順位、線の色の帯、名前、軌間、長さを出す（50 個ずつ。一覧の下のほうにある網を選んでいるときは、一覧を伸ばさず、一覧の下にその網だけを出す）。タブには網の数を出す。
+- 情報：地図が何を表すか、ビルドの情報（日本時間の OSM のタイムスタンプ、ビルド ID、ブロックとリンクの数、計算の時間）、repo とその issue のフォームへのリンク、OSM の出典表示。
 
-The selected network is a card with the network's colour along its top edge: total
-length, rank, number of blocks and gauges, a button that zooms to the whole network,
-and for a clicked track its details (only the title is an `aria-live` region).
+選んだ網は、上の縁に網の色の付いたカードで、総延長、順位、ブロックの数と軌間、網全体にズームするボタン、押した線路があればその詳しい情報を出す（`aria-live` の領域は題だけ）。
 
-Rule choices are kept in `localStorage` (`railnet:rules:v1`) and in
-the URL hash (`#rules=per-01110-any-0`: gauge mode; suspended, freight, sidings, tram
-and isolated (展示・孤立した線路) as 0 or 1; power mode; splitLinear as 0 or 1), so a
-view can be shared. Hashes and stored rules of older forms are not read (the owner
-needs no compatibility with old links): an unreadable hash is ignored, and a stored
-value that is no longer valid falls back to its default. The hash wins over the stored
-choice, and a `hashchange` (for example the browser's back button, or a shared link
-opened in the same tab) applies the rules it holds.
+ルールの選択は `localStorage`（`railnet:rules:v1`）と URL のハッシュ（`#rules=per-01110-any-0`：軌間のモード、休止・貨物・側線・路面電車・孤立（展示・孤立した線路）をそれぞれ 0 か 1、電化のモード、splitLinear を 0 か 1）に保つので、見ているものを人に渡せる。古い形のハッシュや保存したルールは読まない（オーナーは古いリンクとの互換を求めていない）。読めないハッシュは無視し、もう正しくない保存した値は既定に戻る。ハッシュは保存した選択より優先し、`hashchange`（ブラウザの戻るボタンや、同じタブで開いた渡されたリンクなど）は、ハッシュの持つルールを当てはめる。
 
-## Hosting
+## 配信
 
-`wrangler.jsonc` describes an assets-only Worker named `railnet` with `./dist` as its
-assets directory. `not_found_handling` stays at its default, so a missing tile answers
-404 instead of `index.html`. `public/_headers` (copied into the build) sets, for
-every path, `X-Content-Type-Options: nosniff` and a Content-Security-Policy that
-allows scripts, workers and styles from the site only and fetches from the site and
-`https://tiles.openfreemap.org` (the basemap's style, tiles, glyphs and sprites);
-`Content-Type: application/x-protobuf` and a one-year immutable cache for `/tiles/*`;
-the same cache for `/graph/*` and `/assets/*` (their paths change with every build);
-and `max-age=60, must-revalidate` for `/latest.json`.
+`wrangler.jsonc` は、`./dist` をアセットのディレクトリとする、アセットだけの Worker `railnet` を書いている。`not_found_handling` は既定のままなので、無いタイルには `index.html` ではなく 404 を返す。`public/_headers`（ビルドに写す）は、すべてのパスに `X-Content-Type-Options: nosniff` と、スクリプト・Worker・スタイルはサイトからだけ、取得はサイトと `https://tiles.openfreemap.org`（背景地図のスタイル・タイル・グリフ・スプライト）からだけを許す Content-Security-Policy を設定する。`/tiles/*` には `Content-Type: application/x-protobuf` と 1 年の immutable なキャッシュ、`/graph/*` と `/assets/*` には同じキャッシュ（パスはビルドごとに変わる）、`/latest.json` には `max-age=60, must-revalidate` を設定する。
 
-The real data is wired in like this:
+本物のデータは次のように繋ぐ。
 
-1. The pipeline writes `latest.json`, `graph/` and `tiles/` to the repository's
-   `dist/`.
-2. `mise run //apps/web:assets` builds the app into `apps/web/dist/`, removes the
-   development sample, copies the pipeline's output in without tippecanoe's
-   `tiles/<build_id>/metadata.json` (unused, and `/tiles/*` is served as protobuf), and
-   fails above the 20,000-file budget
-   ([ADR 0003](adr/0003-static-tiles-on-workers-assets.md)).
-3. The deploy step (not wired, [delivery](delivery.md#deployment-not-wired)) uploads
-   `apps/web/dist/` with Wrangler.
+1. パイプラインが `latest.json`・`graph/`・`tiles/` を repo の `dist/` に書く。
+2. `mise run //apps/web:assets` がアプリを `apps/web/dist/` にビルドし、開発用のサンプルを消し、tippecanoe の `tiles/<build_id>/metadata.json`（使わず、`/tiles/*` は protobuf として配信する）を除いてパイプラインの出力を写し、20,000 ファイルの上限を超えると失敗する（[ADR 0003](adr/0003-static-tiles-on-workers-assets.md)）。
+3. デプロイの手順（繋いでいない。[CI・デプロイ・マージ](delivery.md#デプロイ未接続)）が `apps/web/dist/` を Wrangler で上げる。
 
-For local work with real data, the dev and preview servers serve `latest.json`,
-`graph/` and `tiles/` from the repository's `dist/` when `dist/latest.json` exists
-(`vite.config.ts`), with 404 for missing files.
+手元で本物のデータを使うときは、`dist/latest.json` があれば、開発サーバーとプレビューのサーバーが repo の `dist/` から `latest.json`・`graph/`・`tiles/` を出し（`vite.config.ts`）、無いファイルには 404 を返す。
 
-## Tasks
+## タスク
 
-| Task | What it does |
+| タスク | すること |
 | --- | --- |
-| `mise run //apps/web:dev` | Write the sample, then start the Vite dev server |
+| `mise run //apps/web:dev` | サンプルを書き、Vite の開発サーバーを起動する |
 | `mise run //apps/web:test` | `bun test` |
-| `mise run //apps/web:typecheck` | `tsc --noEmit` over the app, tests and scripts |
-| `mise run //apps/web:build` | Write the sample, then `vite build` into `apps/web/dist/` |
-| `mise run //apps/web:preview` | Build, then serve the build locally |
-| `mise run //apps/web:assets` | Build and add the pipeline's output for the Worker |
-| `mise run //apps/web:bench` | Benchmark the computation (not in CI) |
-| `mise run //apps/web:bench-browser` | Benchmark the map in headless Chrome (not in CI) |
-| `mise run //apps/web:ci` | Type check, tests and build; part of `mise run check` |
+| `mise run //apps/web:typecheck` | アプリ・テスト・スクリプトに `tsc --noEmit` |
+| `mise run //apps/web:build` | サンプルを書き、`apps/web/dist/` に `vite build` |
+| `mise run //apps/web:preview` | ビルドし、ビルドを手元で出す |
+| `mise run //apps/web:assets` | ビルドし、Worker 向けにパイプラインの出力を足す |
+| `mise run //apps/web:bench` | 計算のベンチマーク（CI では動かさない） |
+| `mise run //apps/web:bench-browser` | ヘッドレスの Chrome で地図のベンチマーク（CI では動かさない） |
+| `mise run //apps/web:ci` | 型チェック、テスト、ビルド。`mise run check` の一部 |
 
-## Not done yet
+## まだしていないこと
 
-- `test/expected-graph.test.ts` reads the pipeline's fixture graph from
-  `tests/fixtures/expected-graph/` and checks every rule combination for consistent
-  networks; with a `partitions.json` there
-  (`{"per-01110-any-0": [[block, ...], ...], ...}`, the networks of each listed
-  combination) it also compares the networks. The pipeline writes the fixture graph but
-  no `partitions.json` yet, so the comparison is skipped with a message
-  ([ADR 0002](adr/0002-client-side-connectivity-rules.md#verification)).
-- No browser tests run in CI; the map was checked by hand in headless Chromium with the
-  sample, and with the browser benchmark.
+- `test/expected-graph.test.ts` は、`tests/fixtures/expected-graph/` からパイプラインのフィクスチャのグラフを読み、ルールのすべての組み合わせで網が矛盾しないか確かめる。そこに `partitions.json`（`{"per-01110-any-0": [[block, ...], ...], ...}`、挙げた組み合わせごとの網）があれば網も比べる。パイプラインはフィクスチャのグラフを書くが、`partitions.json` はまだ書かないので、比較はメッセージを出して飛ばす（[ADR 0002](adr/0002-client-side-connectivity-rules.md#確かめ方)）。
+- CI ではブラウザのテストを動かしていない。地図は、ヘッドレスの Chromium でサンプルを使って手で確かめ、ブラウザのベンチマークでも確かめた。

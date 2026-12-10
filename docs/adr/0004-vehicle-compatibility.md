@@ -1,74 +1,36 @@
-# ADR 0004: Electrification and linear-motor track instead of tow-only connections
+# ADR 0004：牽引でしか通れない接続の代わりに、電化とリニアモーターの線を扱う
 
-Status: accepted (owner approved 2026-12-09 18:55 UTC (03:55 JST on 12-10))
-Date: 2026-12-10
+状態：承認済み（オーナーが 2026-12-09 18:55 UTC（12-10 03:55 JST）に承認）
 
-## Context
+日付：2026-12-10
 
-The first rule for track that a car cannot use under its own power was the tow-only
-flag: `data/overrides.yaml` marked the 汐留連絡線 (way 858821674) `tow_only`, and the
-switch 牽引でしか通れない所 left it out. On 2026-12-09 18:47 UTC (03:47 JST on 12-10)
-the owner asked to show instead why a car cannot pass, and to add electrification
-(voltage, AC or DC) to the rules; train protection systems only if that is easy.
+## 背景
 
-The tags of the 汐留 ways, read from the OSM API on 2026-12-10, show why the flag says
-too little: 大江戸線 (way 858821675), the connector (way 858821674) and 浅草線 (way
-843583537) are all `gauge=1435`, `electrified=contact_line`, `voltage=1500`,
-`frequency=0`. Only the drive differs: 大江戸線 cars use linear motors, which need the
-reaction plate between the rails, so they cannot run on 浅草線 and are towed.
+車両が自分の力で使えない線路の最初のルールは、牽引でしか通れないことを表すフラグだった。`data/overrides.yaml` が 汐留連絡線（way 858821674）に `tow_only` の印を付け、スイッチ 牽引でしか通れない所 がそれを外していた。2026-12-09 18:47 UTC（12-10 03:47 JST）に、オーナーは、代わりに車両がなぜ通れないかを示すことと、ルールに電化（電圧、交流か直流か）を足すことを求め、保安装置は簡単ならでよいとした。
 
-Electrification is widely tagged in Japan: the API maps of 黒磯 (1500 V DC and
-20 kV 50 Hz AC on the 東北本線) and 赤坂見附 (`electrified=rail`, 600 V on 銀座線 and
-丸ノ内線) carry `electrified`, `voltage` and `frequency` on every way. Linear-motor
-track is not tagged on these lines (`propulsion=linear_motor` exists in OSM, 181 uses
-worldwide in taginfo on 2026-12-09). The MLIT page on linear metros
-(<https://www.mlit.go.jp/common/000219689.pdf>) lists the seven linear-motor subway
-lines in Japan.
+2026-12-10 に OSM の API から読んだ 汐留 の way のタグを見ると、フラグの言うことが少なすぎるのが分かる。大江戸線（way 858821675）、連絡線（way 858821674）、浅草線（way 843583537）は、どれも `gauge=1435`・`electrified=contact_line`・`voltage=1500`・`frequency=0` である。違うのは駆動だけで、大江戸線 の車両はレールの間のリアクションプレートが要るリニアモーターを使うので、浅草線 を走れず、牽引される。
 
-## Options considered
+日本では電化はよくタグ付けされている。黒磯（東北本線 の直流 1500 V と交流 20 kV 50 Hz）と 赤坂見附（`electrified=rail`、銀座線 と 丸ノ内線 の 600 V）の API の地図では、どの way にも `electrified`・`voltage`・`frequency` がある。これらの線にリニアモーターの線路のタグは無い（`propulsion=linear_motor` は OSM にあり、2026-12-09 の taginfo で世界に 181 件）。国土交通省のリニアメトロのページ（<https://www.mlit.go.jp/common/000219689.pdf>）は、日本のリニアモーターの地下鉄 7 線を挙げている。
 
-1. Keep `tow_only` and add more overrides: says that a connection is special, never
-   why, and needs one entry per connection.
-2. Derive what a car needs from the track: gauge (already in the graph), the drive
-   (linear motor or not) and the electrification, and let the viewer choose which of
-   them must match for a car to run on. A connection like the 汐留連絡線 then splits
-   because the drive changes, with no entry for the connection itself.
-3. Add the size of the cars (loading gauge) and train protection as well: OSM has almost
-   no loading gauge data, and `railway:ats` and `railway:atc` are sparse and differ by
-   company, so a rule built on them would mislead.
+## 比べた案
 
-## Decision
+1. `tow_only` を残し、補正を増やす：接続が特別だとは言えるが理由は言えず、接続ごとに 1 項目が要る。
+2. 車両に要るものを線路から導く：軌間（グラフにすでにある）、駆動（リニアモーターかどうか）、電化。車両がその先へ走るためにどれが合わなければならないかを、見る人が選ぶ。汐留連絡線 のような接続は、駆動が変わるので、接続そのものの項目なしに分かれる。
+3. 車両の大きさ（車両限界）と保安装置も足す：OSM には車両限界のデータがほとんど無く、`railway:ats` と `railway:atc` はまばらで会社によって違うので、それに基づくルールは誤解を招く。
 
-Option 2. The graph gets an electrification bitmask per block (graph.bin version 2) and
-flag 4 changes from tow_only to linear_motor. The rules lose `includeTowOnly` and gain
-`powerMode` (`any`, `current` or `system`) and `splitLinear`; both defaults keep the
-networks of the earlier defaults. Linear-motor track comes from
-`propulsion=linear_motor` and from `name` entries in `data/overrides.yaml` for the
-seven MLIT lines; track in no passenger route relation (depots, sidings, connectors)
-is linear when all its known neighbours are. The model is in
-[connectivity](../connectivity.md#electrification-and-drive).
+## 決めたこと
 
-Train protection is not part of the rules; the panel shows it for a clicked track where
-OSM has `railway:atc`, `railway:ats` or `railway:atacs` (the tiles' `protection`
-property). The map marks the places where a car cannot go on under the current rules
-([boundaries](../connectivity.md#boundaries)).
+案 2。グラフにブロックごとの電化のビットマスクを足し（graph.bin の版 2）、フラグ 4 を tow_only から linear_motor に変える。ルールから `includeTowOnly` をなくし、`powerMode`（`any`・`current`・`system`）と `splitLinear` を足す。どちらの既定値も、それまでの既定の網を変えない。リニアモーターの線路は、`propulsion=linear_motor` と、国土交通省の 7 線についての `data/overrides.yaml` の `name` の項目から取る。どの旅客の路線の relation にも入っていない線路（車両基地・側線・連絡線）は、分かっている隣がすべてリニアモーターならリニアモーターとする。モデルは [繋がり](../connectivity.md#電化と駆動) にある。
 
-## Consequences
+保安装置はルールに入れない。パネルは、OSM に `railway:atc`・`railway:ats`・`railway:atacs` がある所で、押した線路についてそれを出す（タイルの `protection` 属性）。地図には、今のルールで車両がその先へ行けない所に印を付ける（[境目](../connectivity.md#境目)）。
 
-- Blocks split where the electrification changes, so a build has more blocks and
-  links; the default networks do not change.
-- A way named after one of the seven lines but not part of it, or a part of a line with
-  another name, gets the wrong drive; the `same` checks in
-  [`data/expected/linear-motor.yaml`](../../data/expected/linear-motor.yaml) fail when a
-  line breaks into pieces under `splitLinear`.
-- Missing electrification is inferred from the neighbours like a missing gauge; the
-  rest is `unknown`, which joins only `unknown` when electrification matters, and the
-  build report lists it.
+## 結果
 
-## Verification
+- 電化が変わる所でブロックが分かれるので、ビルドのブロックとリンクが増える。既定の網は変わらない。
+- 7 線のどれかの名前を持つがその線でない way や、別の名前の線の一部は、誤った駆動になる。[`data/expected/linear-motor.yaml`](../../data/expected/linear-motor.yaml) の `same` のチェックは、`splitLinear` で線がばらばらになると失敗する。
+- 無い電化は、無い軌間と同じように隣から推定する。残りは `unknown` で、電化を問うときは `unknown` とだけ繋がり、ビルドの報告に挙げる。
 
-- The pipeline and the web app test the drive and the three power modes on
-  `tests/fixtures/mini.osm` (ways 501 to 505 and 801 to 805).
-- [`data/expected/kanto.yaml`](../../data/expected/kanto.yaml) checks that 大江戸線
-  joins 浅草線 by default and is separate with `splitLinear`, and that 宇都宮 (DC) and
-  白河 (AC) are separate with `powerMode: current`.
+## 確かめ方
+
+- パイプラインと Web アプリは、`tests/fixtures/mini.osm`（way 501 から 505 と 801 から 805）で駆動と 3 つの電化のモードを試す。
+- [`data/expected/kanto.yaml`](../../data/expected/kanto.yaml) は、大江戸線 が既定では 浅草線 と繋がり、`splitLinear` では分かれること、宇都宮（直流）と 白河（交流）が `powerMode: current` で分かれることを確かめる。

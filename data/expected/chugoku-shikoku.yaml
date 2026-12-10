@@ -1,4 +1,4 @@
-# Expected connectivity in Chugoku and Shikoku (docs/data.md#validation). Same format
+# Expected connectivity in Chugoku and Shikoku (docs/data.md#検証). Same format
 # as hokkaido-tohoku.yaml; the format is described in
 # pipeline/src/railnet_pipeline/expected.py.
 #
