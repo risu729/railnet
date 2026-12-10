@@ -112,3 +112,30 @@ checks:
       - line:
           - Osaka Metor谷町線
           - Osaka Metro谷町線
+  - name: 近鉄京都線 is separate from 東海道新幹線 at 京都
+    unverified: true
+    source: https://www.haisenryakuzu.net/documents/pr/kinki/kyoto/#kyoto
+    note: >-
+      Read from the diagram only: 近鉄京都線 ends at 京都 with buffer stops. Both are 1435 mm, and in OSM
+      the 近鉄 buffer stop (node 4426733061) is 2.6 m from the 東海道新幹線 viaduct above it.
+    different:
+      - 近畿日本鉄道京都線
+      - 東海道新幹線
+  - name: 嵐電 is separate from 阪急京都線 at 四条大宮
+    unverified: true
+    source: https://www.haisenryakuzu.net/documents/metro/keifuku/arashiyama/#shojoomiya
+    note: >-
+      Read from the diagram only: 嵐電 ends at 四条大宮 with buffer stops. Both are 1435 mm, and in OSM
+      the 嵐電 buffer stop (node 3254868462) is 26 m from the underground 阪急 track.
+    different:
+      - 京福電気鉄道嵐山本線
+      - 阪急電鉄京都線
+  - name: 阪急 正雀工場 is separate from JR
+    unverified: true
+    source: https://www.haisenryakuzu.net/documents/pr/hankyu/kyoto/#shojaku
+    note: >-
+      Read from the diagram only: the works has three-rail (1067/1435 mm) tracks but no link to JR.
+      In OSM the three-rail way 491500452 ends 14 m from the JR貨物 siding way 360558572.
+    different:
+      - 阪急電鉄京都線
+      - 東海道本線

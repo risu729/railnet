@@ -141,9 +141,8 @@ checks:
       - 横浜市営地下鉄ブルーライン
       - 横浜市営地下鉄グリーンライン
   - name: 東北新幹線 and 東海道新幹線 do not join at 東京
-    unverified: true
-    source: https://ja.wikipedia.org/wiki/%E6%9D%B1%E5%8C%97%E6%96%B0%E5%B9%B9%E7%B7%9A
-    note: ja.wikipedia only.
+    source: https://www.haisenryakuzu.net/documents/jr/shinkansen/tokaido/#tokyo
+    note: Every 東海道新幹線 track at 東京 ends at a buffer stop in the diagram (figure 020_01).
     different:
       - line: 東北新幹線
         gauge: "1435"
@@ -170,3 +169,14 @@ checks:
     different:
       - 東急電鉄世田谷線
       - 京王電鉄京王線
+  - name: 横浜市営地下鉄 ブルーライン is separate from 京急本線 at 上大岡
+    source: https://www.haisenryakuzu.net/documents/metro/yokohama/blue/#kamiooka
+    note: >-
+      The ブルーライン diagram of 上大岡 (figure 010_03) draws only its own tracks and a pocket track, with
+      no link to 京急. In OSM the 京急 spur way 197885266 ends 29.9 m above the ブルーライン tunnel
+      (layer -2).
+    different:
+      - 横浜市営地下鉄ブルーライン
+      - line:
+          - 京浜急行電鉄本線
+          - 京急本線

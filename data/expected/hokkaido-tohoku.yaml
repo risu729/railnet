@@ -493,3 +493,12 @@ checks:
           - 42.95
           - 141.5
           - 43.15
+  - name: 日本最北端の線路 at 稚内 is a monument, not part of 宗谷本線
+    source: https://trafficnews.jp/post/604328
+    note: >-
+      The rails outside the 稚内 station building with the 日本最北端の線路 monument are a kept piece of
+      the old terminal track, apart from today's end of the line. OSM maps them as way 686316483
+      (railway=preserved, usage=tourism), 31.7 m from 宗谷本線 way 24373242.
+    different:
+      - 宗谷本線
+      - 日本最北端の線路

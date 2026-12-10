@@ -88,3 +88,13 @@ checks:
     different:
       - 平成筑豊鉄道門司港レトロ観光線
       - 鹿児島本線
+  - name: 日本製鉄 小倉地区 構内鉄道 is separate from JR at 西小倉 and 浜小倉
+    source: https://www.haisenryakuzu.net/documents/jr/kyushu/kagoshima_1/#higashikokura
+    note: >-
+      Read from the diagrams only: the diagrams of 小倉・西小倉 and of 浜小倉
+      (https://www.haisenryakuzu.net/documents/jr/kyushu/kagoshima_1/#hamakokura) draw no 専用線 to the
+      steelworks, while the same page draws the 八幡 and 黒崎 専用線. In OSM the works' track (way
+      906721560 and others, 13.4 km) is about 480 m from the JR tracks.
+    different:
+      - 九州製鉄所八幡地区（小倉）構内鉄道
+      - 鹿児島本線

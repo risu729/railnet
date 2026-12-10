@@ -784,6 +784,982 @@
     11.6 m from way 225059342. The entrance switch is under an expressway viaduct and
     not visible in aerial photos, so the point joined here is the closest one, an
     estimate.
+# Rail ends that stop short of another network, from the list of ends within 50 m of another
+# network in the build report (docs/data.md), checked one by one on 2026-12-10 at the owner's
+# request (12:28 UTC) against 配線略図.net diagrams (a few against ja.wikipedia). The join points
+# are estimates; each note gives the gap and the distance to the joined node. Joins through a
+# 横取装置 (a transfer device for maintenance cars, drawn in the diagrams like a switch) are
+# counted like joins through a traverser.
+- nodes:
+    - 5590126588
+    - 7053232352
+  force_join: true
+  source: https://www.haisenryakuzu.net/documents/jr/hokkaido/hakodate_1/#hakodate
+  note: >-
+    函館運輸所: the diagram runs the yard tracks on into the long shed. The yard way 584882402 stops
+    0.6 m from way 584882396 (tunnel=building_passage, the track in the shed), which the 2 m snap
+    leaves alone because the two ways differ in `tunnel`; joined at the shed track's end node 0.6 m
+    away.
+- nodes:
+    - 5590126590
+    - 7053232353
+  force_join: true
+  source: https://www.haisenryakuzu.net/documents/jr/hokkaido/hakodate_1/#hakodate
+  note: >-
+    函館運輸所: the diagram runs the yard tracks on into the long shed. The yard way 584882403 stops
+    0.6 m from way 584882394 (tunnel=building_passage, the track in the shed); joined at the shed
+    track's end node 0.6 m away.
+- nodes:
+    - 5590126593
+    - 7053232354
+  force_join: true
+  source: https://www.haisenryakuzu.net/documents/jr/hokkaido/hakodate_1/#hakodate
+  note: >-
+    函館運輸所: the diagram runs the yard tracks on into the long shed. The yard way 584882404 stops
+    0.7 m from way 584882393 (tunnel=building_passage, the track in the shed); joined at the shed
+    track's end node 0.7 m away.
+- nodes:
+    - 12639730366
+    - 5907854250
+  force_join: true
+  source: https://www.haisenryakuzu.net/documents/jr/hokkaido/hakodate_3/#iwamisawa
+  note: >-
+    美唄: the diagram (figure 021_05) draws a siding beside 函館本線 on the 旭川 side of the station,
+    joined to the main track by a switch, with a branch to a small shed. OSM draws it as the spur
+    way 1364886373 (with the shed branch 1364886374, 589 m, no gauge), whose ends stop 2.5 m and
+    3.2 m from 函館本線 way 625731189 and join nothing. The diagram puts the switch between the
+    shed branch and the 旭川 end, which OSM does not map; joined at the southern end to node
+    5907854250 2.8 m away, an estimate that gives the same connection.
+- nodes:
+    - 5075261517
+    - 5075261516
+  force_join: true
+  source: https://www.haisenryakuzu.net/documents/jr/hokkaido/muroran/#horobetsu
+  note: >-
+    旧鷲別機関区 (between 東室蘭 and 鷲別): the diagram runs the tracks through the sheds on both sides of
+    the turntable. In OSM the part of each track inside the north-east shed is a separate 15 m way
+    with about 17 m gaps on both sides. Way 520783672 continues yard way 520783671; joined at its
+    end node 16.9 m away, an estimate.
+- nodes:
+    - 5075261520
+    - 5075262721
+  force_join: true
+  source: https://www.haisenryakuzu.net/documents/jr/hokkaido/muroran/#horobetsu
+  note: >-
+    旧鷲別機関区: way 520783673, the next piece of the same shed track as way 520783672, stops 18.0 m
+    short of yard way 520783674 that continues it (and 7.8 m beside the parallel way 520783675);
+    joined at the end node of 520783674, an estimate.
+- nodes:
+    - 5075262728
+    - 5075262730
+  force_join: true
+  source: https://www.haisenryakuzu.net/documents/jr/hokkaido/muroran/#horobetsu
+  note: >-
+    旧鷲別機関区: way 520783676, the part inside the north-east shed of the track that continues yard
+    way 520783677, stops 16.9 m from it (and 8.6 m beside way 520783679); joined at the end node of
+    520783677, an estimate.
+- nodes:
+    - 5075284232
+    - 5075284231
+  force_join: true
+  source: https://www.haisenryakuzu.net/documents/jr/hokkaido/muroran/#horobetsu
+  note: >-
+    旧鷲別機関区: in the south-west shed the part of each track inside the shed is a separate 15 m way
+    with about 17 m gaps on both sides. Way 520786524 continues yard way 520786523; joined at its
+    end node 17.1 m away, an estimate.
+- nodes:
+    - 5075284242
+    - 5075284243
+  force_join: true
+  source: https://www.haisenryakuzu.net/documents/jr/hokkaido/muroran/#horobetsu
+  note: >-
+    旧鷲別機関区: way 520786527 in the south-west shed continues yard way 520786528; joined at its
+    end node 16.5 m away, an estimate.
+- nodes:
+    - 5075284249
+    - 5075284248
+  force_join: true
+  source: https://www.haisenryakuzu.net/documents/jr/hokkaido/muroran/#horobetsu
+  note: >-
+    旧鷲別機関区: way 520786530 in the south-west shed continues yard way 520786529; joined at its
+    end node 16.5 m away, an estimate.
+- nodes:
+    - 3930932930
+    - 3930932925
+  force_join: true
+  source: https://www.haisenryakuzu.net/documents/jr/hokkaido/soya/#bakkai
+  note: >-
+    南稚内: the diagram (figure 020_10) runs two tracks from the turntable through the shed and joins
+    them to the yard. OSM maps the turntable (way 659178653) and the two tracks on its side of the
+    shed (ways 389933935 and 389933936), but leaves the shed (about 34 m) out. Way 389933935 is
+    joined to the end of the yard way 389933933 that continues it, 33.6 m away, an estimate.
+- nodes:
+    - 3930932933
+    - 3930932929
+  force_join: true
+  source: https://www.haisenryakuzu.net/documents/jr/hokkaido/soya/#bakkai
+  note: >-
+    南稚内: the second shed track, way 389933936, is joined to the end of the yard way 389933934 that
+    continues it, 33.7 m away, an estimate (see the entry for way 389933935).
+- nodes:
+    - 8837079454
+    - 8837079448
+  force_join: true
+  source: https://www.haisenryakuzu.net/documents/jr/hokkaido/sekisho/#shinyubari
+  note: >-
+    新夕張: the diagram (figure 010_04) joins all four tracks of the shed to one ladder. Way 954755314
+    (with its branch 954755315) runs beside spur way 954755313 to the shed, and its other end stops
+    6.7 m from spur way 954755312; joined there at node 8837079448, an estimate.
+- nodes:
+    - 6961633864
+    - 3942698345
+  force_join: true
+  source: https://www.haisenryakuzu.net/documents/jr/east/gono/#higashinoshiro
+  note: >-
+    東能代: the diagram joins every siding between the station and 東能代運輸区 to the others. The 1.2
+    km group of yard ways 743819026 to 743819033 joins nothing; each of its ends stops 3 to 5 m
+    from the yard way 391113029 or 743819036. Way 743819026 is joined at its north-east end to
+    node 3942698345 of way 391113029, 4.3 m away, an estimate.
+- nodes:
+    - 6961633830
+    - 3942698322
+  force_join: true
+  source: https://www.haisenryakuzu.net/documents/jr/east/gono/#higashinoshiro
+  note: >-
+    東能代運輸区: the diagram draws the roundhouse tracks around the turntable. OSM maps the turntable
+    only as the node 3942698322 (railway=turntable) where ways 391113029 and 743819010 end, so the
+    pipeline does not join the tracks that stop at the pit edge. Way 743819011 stops 11.1 m from
+    that node; joined to it.
+- nodes:
+    - 6961633833
+    - 3942698322
+  force_join: true
+  source: https://www.haisenryakuzu.net/documents/jr/east/gono/#higashinoshiro
+  note: >-
+    東能代運輸区: the diagram draws the roundhouse tracks around the turntable. OSM maps the turntable
+    only as the node 3942698322 (railway=turntable) where ways 391113029 and 743819010 end, so the
+    pipeline does not join the tracks that stop at the pit edge. Way 743819012 stops 11.1 m from
+    that node; joined to it.
+- nodes:
+    - 6961633835
+    - 3942698322
+  force_join: true
+  source: https://www.haisenryakuzu.net/documents/jr/east/gono/#higashinoshiro
+  note: >-
+    東能代運輸区: the diagram draws the roundhouse tracks around the turntable. OSM maps the turntable
+    only as the node 3942698322 (railway=turntable) where ways 391113029 and 743819010 end, so the
+    pipeline does not join the tracks that stop at the pit edge. Way 743819013 stops 10.7 m from
+    that node; joined to it.
+- nodes:
+    - 6961633837
+    - 3942698322
+  force_join: true
+  source: https://www.haisenryakuzu.net/documents/jr/east/gono/#higashinoshiro
+  note: >-
+    東能代運輸区: the diagram draws the roundhouse tracks around the turntable. OSM maps the turntable
+    only as the node 3942698322 (railway=turntable) where ways 391113029 and 743819010 end, so the
+    pipeline does not join the tracks that stop at the pit edge. Way 743819014 stops 10.6 m from
+    that node; joined to it.
+- nodes:
+    - 6961633839
+    - 3942698322
+  force_join: true
+  source: https://www.haisenryakuzu.net/documents/jr/east/gono/#higashinoshiro
+  note: >-
+    東能代運輸区: the diagram draws the roundhouse tracks around the turntable. OSM maps the turntable
+    only as the node 3942698322 (railway=turntable) where ways 391113029 and 743819010 end, so the
+    pipeline does not join the tracks that stop at the pit edge. Way 743819015 stops 10.2 m from
+    that node; joined to it.
+- nodes:
+    - 6961633841
+    - 3942698322
+  force_join: true
+  source: https://www.haisenryakuzu.net/documents/jr/east/gono/#higashinoshiro
+  note: >-
+    東能代運輸区: the diagram draws the roundhouse tracks around the turntable. OSM maps the turntable
+    only as the node 3942698322 (railway=turntable) where ways 391113029 and 743819010 end, so the
+    pipeline does not join the tracks that stop at the pit edge. Way 743819016 stops 9.7 m from that
+    node; joined to it.
+- nodes:
+    - 6961633843
+    - 3942698322
+  force_join: true
+  source: https://www.haisenryakuzu.net/documents/jr/east/gono/#higashinoshiro
+  note: >-
+    東能代運輸区: the diagram draws the roundhouse tracks around the turntable. OSM maps the turntable
+    only as the node 3942698322 (railway=turntable) where ways 391113029 and 743819010 end, so the
+    pipeline does not join the tracks that stop at the pit edge. Way 743819017 stops 9.3 m from that
+    node; joined to it.
+- nodes:
+    - 6961633845
+    - 3942698322
+  force_join: true
+  source: https://www.haisenryakuzu.net/documents/jr/east/gono/#higashinoshiro
+  note: >-
+    東能代運輸区: the diagram draws the roundhouse tracks around the turntable. OSM maps the turntable
+    only as the node 3942698322 (railway=turntable) where ways 391113029 and 743819010 end, so the
+    pipeline does not join the tracks that stop at the pit edge. Way 743819018 stops 9.2 m from that
+    node; joined to it.
+- nodes:
+    - 6961633847
+    - 3942698322
+  force_join: true
+  source: https://www.haisenryakuzu.net/documents/jr/east/gono/#higashinoshiro
+  note: >-
+    東能代運輸区: the diagram draws the roundhouse tracks around the turntable. OSM maps the turntable
+    only as the node 3942698322 (railway=turntable) where ways 391113029 and 743819010 end, so the
+    pipeline does not join the tracks that stop at the pit edge. Way 743819019 stops 9.4 m from that
+    node; joined to it.
+- nodes:
+    - 6961633848
+    - 3942698322
+  force_join: true
+  source: https://www.haisenryakuzu.net/documents/jr/east/gono/#higashinoshiro
+  note: >-
+    東能代運輸区: the diagram draws the roundhouse tracks around the turntable. OSM maps the turntable
+    only as the node 3942698322 (railway=turntable) where ways 391113029 and 743819010 end, so the
+    pipeline does not join the tracks that stop at the pit edge. Way 743819020 stops 10.1 m from
+    that node; joined to it.
+- nodes:
+    - 6961633850
+    - 3942698322
+  force_join: true
+  source: https://www.haisenryakuzu.net/documents/jr/east/gono/#higashinoshiro
+  note: >-
+    東能代運輸区: the diagram draws the roundhouse tracks around the turntable. OSM maps the turntable
+    only as the node 3942698322 (railway=turntable) where ways 391113029 and 743819010 end, so the
+    pipeline does not join the tracks that stop at the pit edge. Way 743819021 stops 11.3 m from
+    that node; joined to it.
+- nodes:
+    - 6961633852
+    - 3942698322
+  force_join: true
+  source: https://www.haisenryakuzu.net/documents/jr/east/gono/#higashinoshiro
+  note: >-
+    東能代運輸区: the diagram draws the roundhouse tracks around the turntable. OSM maps the turntable
+    only as the node 3942698322 (railway=turntable) where ways 391113029 and 743819010 end, so the
+    pipeline does not join the tracks that stop at the pit edge. Way 743819022 stops 11.6 m from
+    that node; joined to it.
+- nodes:
+    - 6961633854
+    - 3942698322
+  force_join: true
+  source: https://www.haisenryakuzu.net/documents/jr/east/gono/#higashinoshiro
+  note: >-
+    東能代運輸区: the diagram draws the roundhouse tracks around the turntable. OSM maps the turntable
+    only as the node 3942698322 (railway=turntable) where ways 391113029 and 743819010 end, so the
+    pipeline does not join the tracks that stop at the pit edge. Way 743819023 stops 11.6 m from
+    that node; joined to it.
+- nodes:
+    - 6961633856
+    - 3942698322
+  force_join: true
+  source: https://www.haisenryakuzu.net/documents/jr/east/gono/#higashinoshiro
+  note: >-
+    東能代運輸区: the diagram draws the roundhouse tracks around the turntable. OSM maps the turntable
+    only as the node 3942698322 (railway=turntable) where ways 391113029 and 743819010 end, so the
+    pipeline does not join the tracks that stop at the pit edge. Way 743819024 stops 11.3 m from
+    that node; joined to it.
+- nodes:
+    - 6961633858
+    - 3942698322
+  force_join: true
+  source: https://www.haisenryakuzu.net/documents/jr/east/gono/#higashinoshiro
+  note: >-
+    東能代運輸区: the diagram draws the roundhouse tracks around the turntable. OSM maps the turntable
+    only as the node 3942698322 (railway=turntable) where ways 391113029 and 743819010 end, so the
+    pipeline does not join the tracks that stop at the pit edge. Way 743819025 stops 11.5 m from
+    that node; joined to it.
+- nodes:
+    - 9761833012
+    - 5775510814
+  force_join: true
+  source: https://www.haisenryakuzu.net/documents/jr/east/tohoku_3/#murasakino
+  note: >-
+    花巻: the diagram (figure 011_09) joins the two sidings on the west side, which end at buffer
+    stops on the 仙台 side, to 東北本線 by a switch on the 盛岡 side. In OSM the sidings (ways 1062617965
+    and 1062617966) stop 2.2 m from 東北本線 way 609788108; joined at node 5775510814 5.9 m away, an
+    estimate.
+- nodes:
+    - 8150588692
+    - 3908803770
+  force_join: true
+  source: https://www.haisenryakuzu.net/documents/jr/east/tohoku_3/#morioka
+  note: >-
+    盛岡: the diagram (figure 011_11) draws a siding that leaves the track to the turntable at a
+    switch and ends at a buffer stop. OSM draws it as ways 875676190 and 875676189 beside the
+    turntable track 387836205; way 875676190 stops 5.5 m from it, beside a 108 m edge with no node.
+    Joined at node 3908803770, 31.7 m away on the turntable side, an estimate.
+- nodes:
+    - 2579734131
+    - 2579734132
+  force_join: true
+  source: https://www.haisenryakuzu.net/documents/metro/tokyometro/chiyoda/#kitaayase
+  note: >-
+    東京地下鉄綾瀬検車区 at 北綾瀬: every track of the depot in the diagram (figure 030_04) joins the others
+    by switches; no traverser is drawn and OSM maps none. Way 251802670 stops 11.1 m from the depot
+    way 251802662; joined at node 11.5 m away, an estimate.
+- nodes:
+    - 2579734068
+    - 2579734071
+  force_join: true
+  source: https://www.haisenryakuzu.net/documents/metro/tokyometro/chiyoda/#kitaayase
+  note: >-
+    東京地下鉄綾瀬検車区 at 北綾瀬: every track of the depot in the diagram joins the others. Way 251802672
+    stops 10.8 m from the depot way 251802659; joined at node 10.8 m away, an estimate.
+- nodes:
+    - 2579734069
+    - 2579734071
+  force_join: true
+  source: https://www.haisenryakuzu.net/documents/metro/tokyometro/chiyoda/#kitaayase
+  note: >-
+    東京地下鉄綾瀬検車区 at 北綾瀬: every track of the depot in the diagram joins the others. Way 251802664
+    (8 m, buffer stop at the other end) stops 6.1 m from the depot way 251802659; joined at node 6.3
+    m away, an estimate.
+- nodes:
+    - 9271315765
+    - 9271315788
+  force_join: true
+  source: https://www.haisenryakuzu.net/documents/metro/tokyometro/yurakucho/#tatsumi
+  note: >-
+    和光検車区新木場分室・新木場CR at 新木場: every track of the depot in the diagram (figure 013_05) joins the
+    others by switches; no traverser is drawn and OSM maps none. The western tracks (ways
+    1004860622- 1004860624, 1004860634, 1004860635, 1004860638-1004860643, 1004860645-1004860648,
+    1.7 km) run beside the depot way 1004860650 with buffer stops or loose ends and no switch; way
+    1004860647 comes within 5.5 m of way 1004860650 at node 9271315765 (its buffer stop 9271315768
+    is 3.8 m away); joined there, an estimate.
+- nodes:
+    - 9271315749
+    - 9271315790
+  force_join: true
+  source: https://www.haisenryakuzu.net/documents/metro/tokyometro/yurakucho/#tatsumi
+  note: >-
+    新木場CR at 新木場: every track of the depot in the diagram joins the others. Ways 1004860644,
+    1004860636 and 1004860637 (457 m) have buffer stops at both ends and no switch; the buffer stop
+    of way 1004860644 is 3.5 m from way 1004860650. Way 1004860644 is joined at its node 9271315749
+    to the end of the depot way 1004860626, 8.1 m away, an estimate.
+- nodes:
+    - 9271249887
+    - 9271315783
+  force_join: true
+  source: https://www.haisenryakuzu.net/documents/metro/tokyometro/yurakucho/#tatsumi
+  note: >-
+    新木場CR at 新木場: every track of the depot in the diagram joins the others. Way 1004860625 (55 m,
+    loose at both ends) stops 8.3 m and 11.6 m from the depot way 1004860650; joined at node 11.6 m
+    away, an estimate.
+- nodes:
+    - 6406408152
+    - 6406408161
+  force_join: true
+  source: https://www.haisenryakuzu.net/documents/jr/east/tohoku_1/#utsunomiyaft
+  note: >-
+    宇都宮貨物ターミナル: every track of the yard in the diagram (figure 060_14) joins the others. Way
+    683898868 stops 4.0 m from the yard way 683898874 at its north end; joined at node 4.9 m away
+    (the end of way 683898874), an estimate.
+- nodes:
+    - 6406408150
+    - 6406408161
+  force_join: true
+  source: https://www.haisenryakuzu.net/documents/jr/east/tohoku_1/#utsunomiyaft
+  note: >-
+    宇都宮貨物ターミナル: every track of the yard in the diagram joins the others. Way 683898867 (with ways
+    683898864-683898866) stops 7.6 m from the yard way 683898874 at its north end; joined at node
+    7.9 m away (the end of way 683898874), an estimate.
+- nodes:
+    - 3727899513
+    - 3727899510
+  force_join: true
+  source: https://www.haisenryakuzu.net/documents/pr/ryutetsu/
+  note: >-
+    流鉄 流山 depot: the diagram (figure 010_01) draws the depot tracks running through the shed to
+    buffer stops beyond it. OSM stops the tracks at the shed; way 368952885 beyond it is 32.2 m from
+    the end of way 368952921; joined at that end node, an estimate.
+- nodes:
+    - 3727899516
+    - 3727899509
+  force_join: true
+  source: https://www.haisenryakuzu.net/documents/pr/ryutetsu/
+  note: >-
+    流鉄 流山 depot: the diagram draws the depot tracks running through the shed to buffer stops beyond
+    it. Way 368952919 beyond the shed is 52.1 m from the end of way 368952925; joined at that end
+    node, an estimate.
+- nodes:
+    - 2382627122
+    - 2376693215
+  force_join: true
+  source: https://www.haisenryakuzu.net/documents/pr/kominato/
+  note: >-
+    小湊鐵道 五井 depot: the diagram (figure 020_01) draws the depot tracks running through the sheds to
+    buffer stops. Way 229701635 (23 m, in a shed) stops 8.0 m from the depot way 229030145; joined
+    at node 8.1 m away, an estimate.
+- nodes:
+    - 4364225307
+    - 4364222211
+  force_join: true
+  source: https://www.haisenryakuzu.net/documents/jr/east/joban_1/#arakawaoki
+  note: >-
+    土浦 sidings north of the station: the diagram (figure 050_07) joins the track between the main
+    tracks to both of them by a scissors crossover north of 土浦. Ways 438740853 and others (1.7 km)
+    stop 3.1 m from 常磐線 way 591815561, whose nearest node is 19.0 m away; joined to node 4364222211
+    of the other main track, way 438740397, 7.6 m away, an estimate.
+- nodes:
+    - 4608985159
+    - 4181314986
+  force_join: true
+  source: https://www.haisenryakuzu.net/documents/jr/east/joban_1/#arakawaoki
+  note: >-
+    土浦 sidings north of the station: the diagram joins the sidings to the main tracks at the 土浦 end
+    by a scissors crossover. Ways 466004131 and others (3.8 km) stop 2.5 m from 常磐線 way 438740397,
+    whose nearest node is 55.7 m away; joined to node 4181314986 of the other main track, way
+    591815561, 14.1 m away, an estimate.
+- nodes:
+    - 2093694895
+    - 2093694851
+  force_join: true
+  source: https://www.haisenryakuzu.net/documents/pr/keisei/main/#osakura
+  note: >-
+    京成電鉄宗吾車両基地 at 宗吾参道: every track of the depot in the diagram (figure 020_07) joins the others; no
+    traverser is drawn. Way 199365952 stops 2.9 m from the depot way 199365954; joined at node 2.9 m
+    away, an estimate.
+- nodes:
+    - 2161964002
+    - 2093675646
+  force_join: true
+  source: https://www.haisenryakuzu.net/documents/pr/keisei/main/#osakura
+  note: >-
+    京成電鉄宗吾車両基地 at 宗吾参道: every track of the depot in the diagram joins the others. Ways 199363690
+    and 199363685 stop 8.2 m from the end of the depot way 199364428; joined at that end node, an
+    estimate.
+- nodes:
+    - 6080023694
+    - 5066502194
+  force_join: true
+  source: https://www.haisenryakuzu.net/documents/jr/east/joban_1/#tomobe
+  note: >-
+    内原: the diagram (figure 050_09) joins every siding west of the station to the others at the 内原
+    end. Way 519639863 stops 9.6 m from the siding way 519639856; joined at switch node 14.7 m away,
+    an estimate.
+- nodes:
+    - 2419415779
+    - 2419415775
+  force_join: true
+  source: https://www.haisenryakuzu.net/documents/jr/east/narita/#suigo
+  note: >-
+    笹川 on 成田線: the diagram (figure 010_04) draws one siding from the station track to a buffer stop.
+    OSM splits it: way 233576974 (24 m, to the buffer stop) stops 8.9 m from the end of way
+    233525990; joined at that end node, an estimate.
+- nodes:
+    - 13910926235
+    - 13909170281
+  force_join: true
+  source: https://www.haisenryakuzu.net/documents/jr/east/joetsu/#koide
+  note: >-
+    小出: the diagram draws the turntable of the station with several tracks around it. OSM maps
+    the turntable (way 1526037899), but the yard way 306522551 runs across it instead of ending on
+    it, so the turntable rule finds only one dangling end there. Way 1526254864 ends on the
+    turntable outline 3.1 m from way 306522551; joined at its node 13909170281 on the same outline,
+    3.2 m away.
+- nodes:
+    - 4087972627
+    - 4087972631
+  force_join: true
+  source: https://www.haisenryakuzu.net/documents/jr/east/shinetsu_2/#niitsu
+  note: >-
+    新津 (新潟車両センター新津派出): the diagram joins the turntable and the tracks around it to the
+    station. OSM maps the turntable (way 406762113); ways 406762127, 406762128 and 406762130 end
+    on it and are joined to each other, but the yard way 406762119 runs across the turntable
+    instead of ending on it. Way 406762128 ends 4.1 m from way 406762119; joined at its node
+    4087972631 on the turntable outline, 4.2 m away.
+- nodes:
+    - 11794985019
+    - 13585754862
+  force_join: true
+  source: https://www.haisenryakuzu.net/documents/pr/tobu/tojo/#kawagoeshi
+  note: >-
+    東武鉄道 川越市 (川越工場): the diagram joins every non-electrified track of the works to the
+    ladder. Way 1270313291 (with ways 1270313304 and 1270313293) stops 12.0 m from the ladder way
+    217108582; joined at node 13585754862 12.1 m away, an estimate.
+- nodes:
+    - 5917201113
+    - 5917201103
+  force_join: true
+  source: https://www.haisenryakuzu.net/documents/pr/tobu/sano/#watarase
+  note: >-
+    東武鉄道 田島: the diagram (figure 010_02) draws the siding leaving 佐野線 on the 佐野 side of the
+    station and running back to a buffer stop. Way 626780908 (tagged railway=rail with
+    abandoned=yes) stops 3.0 m from 佐野線 way 626780910; joined at node 17.7 m away, an estimate.
+- nodes:
+    - 3864983857
+    - 3864978354
+  force_join: true
+  source: https://www.haisenryakuzu.net/documents/pr/tobu/sano/#watarase
+  note: >-
+    東武鉄道 佐野市: the diagram (figure 010_02) draws the sidings leaving 佐野線 on the 田島 side of
+    the station and ending at buffer stops on the 佐野 side. Way 383268535 stops 3.5 m from 佐野線
+    way 383268536 at its south-west end; joined at node 21.8 m away, an estimate.
+- nodes:
+    - 1929364572
+    - 13598694877
+  force_join: true
+  source: https://www.haisenryakuzu.net/documents/pr/tobu/tojo/#ikebukuro
+  note: >-
+    東武鉄道 下板橋–大山: the diagram (figure 020_01) draws three non-electrified sidings that join
+    each other by switches and join 東上線 by a track transfer device (横取装置, the site's symbol
+    for a switch-like device that maintenance vehicles cross). Way 182576946 (with ways 182576964
+    and 182577000) stops 4.0 m from 東上線 way 182576908; joined at node 13598694877 4.3 m away, an
+    estimate.
+- nodes:
+    - 2393455615
+    - 2393455616
+  force_join: true
+  source: https://www.haisenryakuzu.net/documents/jr/tokai/chuo/#jinryo
+  note: >-
+    王子製紙春日井工場専用線 at 春日井: the diagram joins every track of the siding to the others. Way
+    230912298 (188 m) stops 4.1 m and 4.5 m from yard way 230912307; joined at node 6.2 m away, an
+    estimate.
+- nodes:
+    - 12536130703
+    - 12536130743
+  force_join: true
+  source: https://www.haisenryakuzu.net/documents/jr/west/himi/#fushiki
+  note: >-
+    伏木: the diagram joins the freight yard tracks to the station at their west end. Ways
+    1354625927-1354625930 (976 m) stop 3.7 m from yard way 536389224 and 6.6 m from yard way
+    402632433; node 12536130703 of way 1354625927 is joined to node 12536130743 of way 536389224 4.0
+    m away, an estimate.
+- nodes:
+    - 12536130763
+    - 5196234466
+  force_join: true
+  source: https://www.haisenryakuzu.net/documents/jr/west/himi/#fushiki
+  note: >-
+    日本総合リサイクル siding west of 伏木: the diagram joins it to the 伏木 yard by a siding beside
+    氷見線, not to 氷見線 itself. OSM draws only part of that siding (way 536389224, whose west end is
+    free); ways 1354625943 and 1354625944 (460 m) stop 14.2 m from 氷見線 way 742735631 and 162.5 m
+    short of way 536389224. Joined end to end over the unmapped 162.5 m.
+- nodes:
+    - 11332346918
+    - 514214613
+  force_join: true
+  source: https://www.haisenryakuzu.net/documents/jr/shinkansen/tokaido/#hamamatsu
+  note: >-
+    東海道新幹線 east of 三河安城: the diagram draws a 横取装置 siding on each side, joined at the
+    三河安城 end. Way 1221909906 (126 m) stops 3.7 m from main track way 764654830; joined at node
+    46.8 m away, an estimate (the main track has few nodes).
+- nodes:
+    - 11332346920
+    - 4706646042
+  force_join: true
+  source: https://www.haisenryakuzu.net/documents/jr/shinkansen/tokaido/#hamamatsu
+  note: >-
+    東海道新幹線 east of 三河安城: the other 横取装置 siding. Way 1221909907 (179 m) stops 3.3 m from
+    main track way 764654838; joined at node 48.0 m away, an estimate.
+- nodes:
+    - 11250184849
+    - 5665546899
+  force_join: true
+  source: https://www.haisenryakuzu.net/documents/jr/shinkansen/tokaido/#hamamatsu
+  note: >-
+    東海道新幹線 near 二川 between 浜松 and 豊橋: the diagram draws one 横取装置 siding, joined at the
+    豊橋 end. Way 1214236192 (368 m) stops 3.2 m from main track way 594028228 at its west end;
+    joined at node 37.0 m away, an estimate. Its east end is 10.4 m from 東海道本線 and is not joined.
+- nodes:
+    - 11182214055
+    - 8612328647
+  force_join: true
+  source: https://www.haisenryakuzu.net/documents/jr/shinkansen/tokaido/#shizuoka
+  note: >-
+    東海道新幹線 east of 掛川: the diagram draws two 横取装置 sidings on one side, joined together and
+    to the main track at the 掛川 end. Ways 1206749227 and 1206749228 (272 m) stop 3.8 m from main
+    track way 136813481; joined at node 4.4 m away, an estimate.
+- nodes:
+    - 11182214054
+    - 3957591236
+  force_join: true
+  source: https://www.haisenryakuzu.net/documents/jr/shinkansen/tokaido/#shizuoka
+  note: >-
+    東海道新幹線 east of 掛川: the diagram draws one 横取装置 siding on the other side, joined at the
+    静岡 end. Way 1206749226 (152 m) stops 2.4 m from main track way 392541912; joined at node
+    134.6 m away, an estimate (the main track has no nearer node).
+- nodes:
+    - 3013826135
+    - 3013826137
+  force_join: true
+  source: https://www.haisenryakuzu.net/documents/jr/tokai/tokaido_1/#toyohashi
+  note: >-
+    豊橋: the diagram joins every siding north of the station. Way 297491774 (119 m) stops 4.1 m from
+    yard way 297491808; joined at node 6.7 m away, an estimate.
+- nodes:
+    - 3013826221
+    - 3013826214
+  force_join: true
+  source: https://www.haisenryakuzu.net/documents/jr/tokai/tokaido_1/#toyohashi
+  note: >-
+    豊橋: the siding north of the station that ends at a buffer stop. Way 297491747 (111 m) stops 4.4
+    m from yard way 297491808 at its south end; joined to node 3013826214 of yard way 297491773 11.1
+    m away, an estimate.
+- nodes:
+    - 4539362565
+    - 4539362572
+  force_join: true
+  source: https://www.haisenryakuzu.net/documents/jr/tokai/chuo/#sakashita
+  note: >-
+    中津川: the diagram joins every siding of the station. Way 457871109 (67 m) stops 5.6 m and 6.3 m
+    from siding way 347062289; it continues siding way 457871116, whose free end is 20.7 m away in
+    line, so the two are joined end to end.
+- nodes:
+    - 4406502287
+    - 6034484195
+  force_join: true
+  source: https://www.haisenryakuzu.net/documents/jr/tokai/iida/#miyaki
+  note: >-
+    辰野: the diagram joins every siding of the station at both ends. Way 442998560 (119 m) stops 3.9
+    m and 4.1 m from siding way 442998572; joined at node 4.1 m away, an estimate.
+- nodes:
+    - 4406502700
+    - 4406502693
+  force_join: true
+  source: https://www.haisenryakuzu.net/documents/jr/tokai/iida/#miyaki
+  note: >-
+    辰野: way 442998565 (198 m) stops 4.5 m from yard way 442998562; joined at node 5.2 m away, an
+    estimate.
+- nodes:
+    - 4162573459
+    - 1960160440
+  force_join: true
+  source: https://www.haisenryakuzu.net/documents/jr/east/shinetsu_1/#imai
+  note: >-
+    長野: the diagram draws the siding west of 信越本線 south of the station joined to the main track
+    by a 横取装置 at its north end. Way 403616416 (161 m, buffer stops tagged at both ends) runs 3.7 m
+    from 信越本線 way 403616351; node 4162573459 near its north end is joined to node 1960160440 3.7 m
+    away, an estimate.
+- nodes:
+    - 14122393174
+    - 4575782029
+  force_join: true
+  source: https://www.haisenryakuzu.net/documents/pr/shinano/kita-shinano/#kurohime
+  note: >-
+    黒姫: the diagram joins the outer platform track to 北しなの線 at both ends. OSM splits it into ways
+    1552258868 and 1552258884 with way 1552258869 between them tagged railway=*; way 1552258868 (172
+    m) stops 5.4 m from way 462174051 and is joined at node 9.8 m away, an estimate.
+- nodes:
+    - 14122393176
+    - 14122393146
+  force_join: true
+  source: https://www.haisenryakuzu.net/documents/pr/shinano/kita-shinano/#kurohime
+  note: >-
+    黒姫: the other end of the same platform track. Way 1552258884 (103 m) stops 10.7 m from way
+    462174051; joined at node 16.6 m away, an estimate.
+- nodes:
+    - 3881307968
+    - 3881307969
+  force_join: true
+  source: https://www.haisenryakuzu.net/documents/jr/tokai/tokaido_1/#shimizu
+  note: >-
+    静岡貨物駅: the diagram joins every 1067 mm track of the station. Way 384776040 (77 m) ends at a
+    buffer stop 5.4 m from spur way 384776032 and stops 7.8 m from spur way 384776030 at its other
+    end; joined there at node 7.8 m away, an estimate.
+- nodes:
+    - 7990122564
+    - 7990122565
+  force_join: true
+  source: https://www.haisenryakuzu.net/documents/jr/tokai/tokaido_1/#numazu
+  note: >-
+    沼津: the diagram joins the former freight yard west of the station to the station by a siding.
+    OSM splits that siding into way 856986973 and way 331618042 (same tags, both layer 1) with an
+    8.7 m gap, so the yard (ways 352901238-352901248 and 856986973, 2.7 km) is cut off; joined end
+    to end.
+- nodes:
+    - 2331629219
+    - 2331629221
+  force_join: true
+  source: https://www.haisenryakuzu.net/documents/jr/tokai/tokaido_2/#kasadera
+  note: >-
+    熱田: the diagram joins every siding at the station to 東海道本線. The west sidings north of the
+    station, ways 224342508, 224342534, 224342537 and 224342546 (1.1 km), stop 4.6 m from yard way
+    224342506; way 224342508 is joined at node 5.6 m away, an estimate. Their north ends are buffer
+    stops in the diagram.
+- nodes:
+    - 2331629231
+    - 2331629224
+  force_join: true
+  source: https://www.haisenryakuzu.net/documents/jr/tokai/tokaido_2/#kasadera
+  note: >-
+    熱田: the diagram joins the east sidings beside the east platform to 東海道本線 at their north end
+    and draws buffer stops at the south end. Ways 224342540 and 224342541 (0.8 km) stop 4.4 m from
+    siding way 224342509 at the north end; joined at node 15.2 m away, an estimate. The south ends
+    (nodes 2331629132, 2331629133, tagged switch) are left unjoined as the diagram shows buffers.
+- nodes:
+    - 2340280324
+    - 2340280054
+  force_join: true
+  source: https://www.haisenryakuzu.net/documents/jr/tokai/kansai/#sasashima
+  note: >-
+    名古屋工場 throat west of 名古屋: the diagram joins every throat track. Ways 225213361, 1396549904
+    and 1396549905 (215 m) stop 2.6 m from way 225213371; joined at node 5.3 m away, an estimate.
+- nodes:
+    - 2353416129
+    - 2353416126
+  force_join: true
+  source: https://www.haisenryakuzu.net/documents/pr/kinki/nagoya/#hatta
+  note: >-
+    近鉄 米野車庫: the diagram joins its three tracks to 近鉄名古屋線 by a ladder at the 米野 end and ends them at
+    buffer stops toward 名古屋. Way 226555142 (251 m) stops 4.6 m from yard way 226555152 at its south
+    end; joined at node 4.6 m away, an estimate. Its north end is a buffer stop.
+- nodes:
+    - 4349058281
+    - 416052663
+  force_join: true
+  source: https://ja.wikipedia.org/wiki/%E6%B9%AF%E3%81%AE%E5%B1%B1%E6%B8%A9%E6%B3%89%E9%A7%85
+  note: >-
+    湯の山温泉 (近鉄湯の山線): ja.wikipedia only (two terminal tracks with a crossover on the 四日市 side;
+    no 配線略図.net page for 湯の山線). Way 437072535 (308 m), the second platform track, stops 5.8 m from
+    way 878495049 at its east end; joined at node 7.2 m away, an estimate.
+- nodes:
+    - 14295478856
+    - 14295478846
+  force_join: true
+  source: https://www.haisenryakuzu.net/documents/jr/shinkansen/hokuriku/#tsuruga
+  note: >-
+    敦賀 (白山総合車両所敦賀支所): the diagram draws a 1067 mm track from 北陸本線 敦賀駅 into the depot,
+    meeting a dual-gauge track. The 1067 mm ways 1263024233, 1569312774, 1569312787, 1569312786,
+    1569312775 and 1569312773 stop 5.9 m from 北陸本線 way 1263110561 (OSM tags the end a buffer
+    stop); joined at node 26.4 m away, an estimate. OSM does not map the junction itself.
+- nodes:
+    - 3285592980
+    - 360085498
+  force_join: true
+  source: https://ja.wikipedia.org/wiki/%E9%AB%98%E7%95%91%E8%BB%8A%E5%BA%AB
+  note: >-
+    名古屋市営地下鉄東山線 高畑車庫: ja.wikipedia only (the lead track leaves 高畑駅 on the platform 1 side;
+    trains reverse at 高畑 and enter). OSM has no lead track: the yard ways 321792645-321792657 (2.2
+    km, ground level) are 255 m from 東山線 tunnel way 162157143 (layer -2). Yard end node
+    3285592980 is joined to 東山線 node 360085498 255.4 m away, a stand-in for the missing track;
+    which running track it joins is not known.
+- nodes:
+    - 5019158034
+    - 12338886638
+  force_join: true
+  source: https://www.haisenryakuzu.net/documents/jr/west/katamachi/#tokuan
+  note: >-
+    近畿車輛 works at 徳庵 (近畿車輛専用線): the diagram joins the JR lead tracks to the works through the
+    traverser. OSM maps the traverser (way 792692861, about 275 m east-west), but no track ends in
+    it: the JR siding way 513464613 stops 14 m from its west end, and the works tracks (ways
+    513748472, 513748477, 513748480, 513748482, 513748485, 513758807 and 1333670678, 1.29 km, no
+    gauge tag) pass its east end. The end of way 513464613 is joined to node 12338886638 of way
+    513748480 at the east end of the traverser, 280 m away, standing for the traverser.
+- nodes:
+    - 4456487618
+    - 280492689
+  force_join: true
+  source: https://www.haisenryakuzu.net/documents/pr/nankai/koya/#chiyoda
+  note: >-
+    南海 千代田工場, west of 高野線 at 千代田: the diagram joins the works to the down main track by a lead
+    near the north end of the works. OSM has no lead. The works track nearest the line (way
+    448659881) stops 11.5 m (north end) and 14.9 m (south end) from 高野線 way 25723577; its south
+    end is joined at the end node of way 25723577 15.0 m away (the north end has no node of way
+    25723577 within 130 m), so the point is an estimate.
+- nodes:
+    - 4456491466
+    - 4456491462
+  force_join: true
+  source: https://www.haisenryakuzu.net/documents/pr/nankai/koya/#chiyoda
+  note: >-
+    南海 千代田工場: the diagram joins the two works tracks nearest 高野線 by a crossover. OSM draws no
+    crossover; ways 448659881 and 448659892 (with ways 448659842, 448659850, 448659871, 448659872
+    and 448659879) run 4.0 m apart, and their north ends are joined, an estimate.
+- nodes:
+    - 4456487678
+    - 4456487677
+  force_join: true
+  source: https://www.haisenryakuzu.net/documents/pr/nankai/koya/#chiyoda
+  note: >-
+    南海 千代田工場: the diagram joins the westmost works tracks and the building tracks to the ladder. Way
+    448659843 (with ways 448659847, 448659848, 448659859, 448659860, 448659866, 448659869, 448659877
+    and 448659884) passes 3.5 m from switch node 4456487678 of way 448659842 without sharing a node;
+    joined at its node 4456487677, an estimate.
+- nodes:
+    - 11575655379
+    - 11575655378
+  force_join: true
+  source: https://www.haisenryakuzu.net/documents/pr/nankai/koya/#hashimoto
+  note: >-
+    南海 橋本, sidings north of the station: the diagram joins every siding to the station tracks. Way
+    1245152909 (buffer stop at its west end) stops 2.9 m from siding way 610802508; joined at node
+    6.9 m away, an estimate.
+- nodes:
+    - 3002240967
+    - 3002240968
+  force_join: true
+  source: https://www.haisenryakuzu.net/documents/pr/kinki/nara/#saidaiji
+  note: >-
+    近鉄 西大寺検車区 (between 大和西大寺 and 尼ヶ辻): the diagram joins every track of the depot to the ladders.
+    OSM leaves the north ends of the east tracks unjoined (no fan track). Way 296426156 (with ways
+    296426154, 618019956, 618019962 and 618019963) stops 4.9 m from the end of way 296426153; joined
+    there, an estimate.
+- nodes:
+    - 3002240964
+    - 3002240966
+  force_join: true
+  source: https://www.haisenryakuzu.net/documents/pr/kinki/nara/#saidaiji
+  note: >-
+    近鉄 西大寺検車区: way 296426151 (with way 618019960) stops 5.2 m from the end of way 296426154; joined
+    there, an estimate.
+- nodes:
+    - 3002240963
+    - 3002240964
+  force_join: true
+  source: https://www.haisenryakuzu.net/documents/pr/kinki/nara/#saidaiji
+  note: >-
+    近鉄 西大寺検車区: way 296426155 (with way 618019958) stops 5.3 m from the end of way 296426151; joined
+    there, an estimate.
+- nodes:
+    - 3909404114
+    - 3909404112
+  force_join: true
+  source: >-
+    https://www.city.yao.osaka.jp/_res/projects/default_project/_page_/001/021/960/r08-1-02-c.pdf
+  note: >-
+    谷町線 八尾車庫 north of 八尾南: ways 387696219, 387696223 and 387696226 (0.67 km) are still cut off
+    after the two 八尾車庫 joins above. The east end of way 387696223 stops 4.3 m from way 387696220;
+    joined at its end node 4.8 m away, an estimate.
+- nodes:
+    - 13076944370
+    - 5459896097
+  force_join: true
+  source: https://www.haisenryakuzu.net/documents/pr/nankai/main/#kohama
+  note: >-
+    南海 住ノ江検車区: the diagram draws two short stub sidings off the ladder, each ending at a buffer
+    stop. Way 1422950992 stops 2.2 m from ladder way 567115987; joined at the switch node 11.1 m
+    away, the nearest one, so the point is an estimate.
+- nodes:
+    - 2878802254
+    - 2939131789
+  force_join: true
+  source: https://www.haisenryakuzu.net/documents/jr/west/tokaido/#kyoto
+  note: >-
+    梅小路運転区 and 京都鉄道博物館: the diagram joins the turntable lead to the 梅小路 yard ladder by a switch, and
+    the SLスチーム号 track to the turntable. OSM ends the lead (way 284120375) at node 2878802256, where
+    yard ways 290375254 and 290375255 also end, but tags that node railway=railway_crossing, so the
+    lead joins nothing. Joined where the lead and way 290375255 come 3.4 m apart, 31 m west of that
+    node, an estimate.
+- nodes:
+    - 9318736564
+    - 9318736548
+  force_join: true
+  source: https://www.haisenryakuzu.net/documents/jr/west/sanin_1/#fukuchiyama
+  note: >-
+    上川口: the diagram draws a siding off the southern station track by a switch at its 福知山 end. Ways
+    1009983417 and 1009983418 (92 m, no gauge tag) stop 7.7 m from way 1009983414; joined at node
+    19.5 m away, the nearest one, so the point is an estimate.
+- nodes:
+    - 1454315644
+    - 1453695175
+  force_join: true
+  source: https://www.haisenryakuzu.net/documents/jr/west/sakurajima/#ajikawaguchi
+  note: >-
+    安治川口: the diagram joins the yard track nearest 桜島線 (buffer stop at its 西九条 end) to the main line
+    by a switch at its 桜島 end. Way 132152523 (with way 382746520, 0.44 km) stops 2.7 m from 桜島線 way
+    122484935, which is tagged layer=1 so the 2 m join would not apply either; joined at node 11.1 m
+    away, the nearest one, so the point is an estimate.
+- nodes:
+    - 4142070394
+    - 4142070388
+  force_join: true
+  source: https://www.haisenryakuzu.net/documents/jr/west/sanin_2/#yasugi
+  note: >-
+    東松江: the diagram joins every yard track to the station. Way 412874604 (with ways 412874605 to
+    412874608 and 412874610, 1.12 km in all) stops 2.4 m from yard way 412874602; joined at its end
+    node 2.4 m away, an estimate.
+- nodes:
+    - 10712605206
+    - 265926123
+  force_join: true
+  source: https://www.haisenryakuzu.net/documents/jr/west/sanyo_3/#iwakuni
+  note: >-
+    岩国 and 日本製紙岩国工場専用線: the diagram joins the 専用線 and the sidings beside it to the station
+    tracks. Way 1151572903 (with ways 34583383 and 1151572900 to 1151572902, 3.6 km in all, no
+    gauge tag) stops 2.9 m from 山陽本線 way 24463641; joined at node 4.9 m away, an estimate.
+- nodes:
+    - 4006759528
+    - 4006759574
+  force_join: true
+  source: https://www.haisenryakuzu.net/documents/jr/west/sanin_2/#yonago
+  note: >-
+    米子: the diagram joins every siding of the yard east of the station by ladders. Way 397896304
+    (with ways 397895322, 1266821844 and 1266821845, 0.25 km in all) stops 3.4 m from yard way
+    397895323; joined at node 7.1 m away, an estimate.
+- nodes:
+    - 8561630050
+    - 8561629941
+  force_join: true
+  source: https://www.haisenryakuzu.net/documents/jr/west/sanyo_3/#kudamatsu
+  note: >-
+    徳山: the diagram draws a stub siding beside the outer platform track, joined to it by a switch
+    at the end away from the platform. Way 922236746 (0.10 km, layer 1) runs 4 to 5 m beside 山陽本線
+    way 1304077124 and stops 3.9 m from it at that end; joined at node 26.1 m away, an estimate.
+- nodes:
+    - 6557607898
+    - 253129502
+  force_join: true
+  source: https://www.haisenryakuzu.net/documents/jr/kyushu/kagoshima_1/#takeshita
+  note: >-
+    竹下: the diagram draws a siding beside the outer main track with buffer stops at both ends,
+    joined to the main track by a switch in its middle. Way 169685447 (0.13 km) has no switch in
+    OSM and stops 3.4 m from 鹿児島本線 way 835306854; joined at node 3.4 m away, an estimate.
+- nodes:
+    - 2388580867
+    - 2388580868
+  force_join: true
+  source: https://www.haisenryakuzu.net/documents/jr/kyushu/ibusuki/#kagoshimachuo
+  note: >-
+    鹿児島車両センター: the diagram joins both ends of every stabling track to the line. Way 230344698
+    (0.21 km) stops 3.3 m from depot way 230344736; joined at its end node 3.3 m away, an estimate.
+- nodes:
+    - 2388580844
+    - 2388580845
+  force_join: true
+  source: https://www.haisenryakuzu.net/documents/jr/kyushu/ibusuki/#kagoshimachuo
+  note: >-
+    鹿児島車両センター: way 230344687 (with way 230344703, 0.23 km in all) stops 4.0 m from depot way
+    230344689; joined at its node 4.0 m away, an estimate.
+- nodes:
+    - 2310740244
+    - 2310740245
+  force_join: true
+  source: https://www.haisenryakuzu.net/documents/jr/shinkansen/sanyo/#hiroshima
+  note: >-
+    矢賀: the diagram draws a dual-gauge track from 博多総合車両所広島支所 whose 1067 mm rail continues
+    into the sidings at 矢賀 (also https://www.haisenryakuzu.net/documents/jr/west/sanyo_2/#yaga).
+    Way 1067810243 (1067 mm, beyond dual-gauge way 1067810244) stops 5.3 m from yard way 222096556;
+    joined at node 5.3 m away, an estimate.
+- nodes:
+    - 8004972521
+    - 8004972530
+  force_join: true
+  source: https://tetsudo-ch.com/11239190.html
+  note: >-
+    名古屋市営地下鉄 藤が丘工場, the depot of 東山線: the article shows cars in the 検車工場 and
+    修車工場 of the depot, so the shop tracks reach the depot tracks. Ways 858731719 and 858731720
+    (351 m, west side, partly inside a building) stop 15.1 m from way 858731721; joined at their
+    south ends, an estimate (no track diagram of the depot was found).
+- nodes:
+    - 8004972529
+    - 8004972548
+  force_join: true
+  source: https://tetsudo-ch.com/11239190.html
+  note: >-
+    名古屋市営地下鉄 藤が丘工場: way 858731721 (233 m) stops 11.5 m from depot way 858731723; joined
+    at its south end, an estimate.
+- nodes:
+    - 9793257269
+    - 9793257268
+  force_join: true
+  source: https://www.haisenryakuzu.net/documents/jr/kyushu/hisatsu/#hitoyoshi
+  note: >-
+    JR肥薩線 west of 人吉: ways 24462759 and 1066498821 of the line stop 9.5 m apart in OSM, so the
+    suspended line beyond 人吉 was cut off even with suspended track included. The diagram draws one
+    continuous main track.
 # Joins between tracks with no common gauge (docs/data.md#軌間の切れ目), checked one by
 # one on 2026-12-10 against track diagrams, operators and news reports. The ones that are
 # real are listed under gauge_breaks in data/expected/gauge-breaks.yaml.
