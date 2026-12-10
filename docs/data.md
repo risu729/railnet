@@ -203,7 +203,8 @@ last entries come from checking every join between tracks with no common gauge
   kinds, flags, a point and its longest ways; rail ends within 5 m of an edge of
   another track that they still do not share a node with (ways that already share a node
   are skipped; closest first); shared nodes where two ways pass through each other
-  without `railway=railway_crossing`; ways that end at a diamond crossing without a
+  without `railway=railway_crossing`; shared nodes that ways on different levels pass
+  through, treated as crossings; ways that end at a diamond crossing without a
   straight continuation; overrides that match or change nothing; the 50 longest names of
   freight-only sidings (`usage=industrial`, 専用線, and freight-only `service=siding`,
   `yard`, `spur` or `crossover`; listed under their map name, which is the line's name
