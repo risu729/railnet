@@ -46,13 +46,12 @@ test("per mode: any change of gauges is a boundary", () => {
 
 test("dual mode: only links with no gauge in common", () => {
   expect(cuts({ gaugeMode: "dual" })).toEqual([0, 0, 0, 0]);
-  expect(cuts({ gaugeMode: "any" })).toEqual([0, 0, 0, 0]);
 });
 
 test("power modes", () => {
-  expect(cuts({ gaugeMode: "any", powerMode: "current" })).toEqual([1, 0, 0, 0]);
-  expect(cuts({ gaugeMode: "any", powerMode: "system" })).toEqual([1, 0, 1, 0]);
-  expect(labels({ gaugeMode: "any", powerMode: "current" }, 0)).toEqual([
+  expect(cuts({ gaugeMode: "dual", powerMode: "current" })).toEqual([1, 0, 0, 0]);
+  expect(cuts({ gaugeMode: "dual", powerMode: "system" })).toEqual([1, 0, 1, 0]);
+  expect(labels({ gaugeMode: "dual", powerMode: "current" }, 0)).toEqual([
     "電化が違う（直流 1500 V・架線 と 交流 20 kV 50 Hz・架線）",
   ]);
   // Two reasons at one link.

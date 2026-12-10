@@ -1,6 +1,6 @@
 // Viewer-controlled connectivity rules (docs/connectivity.md, "Rules").
 
-export type GaugeMode = "per" | "dual" | "any";
+export type GaugeMode = "per" | "dual";
 export type PowerMode = "any" | "current" | "system";
 
 export interface Rules {
@@ -33,7 +33,7 @@ export const DEFAULT_RULES: Readonly<Rules> = {
   splitLinear: false,
 };
 
-export const GAUGE_MODES: readonly GaugeMode[] = ["per", "dual", "any"];
+export const GAUGE_MODES: readonly GaugeMode[] = ["per", "dual"];
 export const POWER_MODES: readonly PowerMode[] = ["any", "current", "system"];
 
 /** Order of the include switches in the UI and in the URL hash. */
@@ -69,8 +69,7 @@ const bit = (value: boolean): string => (value ? "1" : "0");
 
 /**
  * Compact form for the URL hash: `per-01110-any-0` (gauge mode, the include switches,
- * power mode, split linear-motor track). A hash with four include switches, from
- * before `includeIsolated` existed, keeps that switch at its default.
+ * power mode, split linear-motor track). Hashes of other forms are not read.
  */
 export function encodeRulesHash(rules: Rules): string {
   const includes = INCLUDE_RULES.map((key) => bit(rules[key])).join("");
@@ -78,32 +77,16 @@ export function encodeRulesHash(rules: Rules): string {
 }
 
 export function decodeRulesHash(text: string): Rules | undefined {
-  const match = /^(per|dual|any)-([01]{4,5})-(any|current|system)-([01])$/.exec(text);
-  if (match) {
-    const rules: Rules = {
-      ...DEFAULT_RULES,
-      gaugeMode: match[1] as GaugeMode,
-      powerMode: match[3] as PowerMode,
-      splitLinear: match[4] === "1",
-    };
-    INCLUDE_RULES.forEach((key, i) => {
-      const digit = match[2]![i];
-      if (digit !== undefined) rules[key] = digit === "1";
-    });
-    return rules;
-  }
-  // Links shared before 2026-12-10 (`per-01111`): suspended, freight, sidings, the
-  // removed tow-only switch, tram. Leaving out tow-only track split 大江戸線 from 浅草線,
-  // which splitLinear now does.
-  const old = /^(per|dual|any)-([01])([01])([01])([01])([01])$/.exec(text);
-  if (!old) return undefined;
-  return {
+  const match = /^(per|dual)-([01]{5})-(any|current|system)-([01])$/.exec(text);
+  if (!match) return undefined;
+  const rules: Rules = {
     ...DEFAULT_RULES,
-    gaugeMode: old[1] as GaugeMode,
-    includeSuspended: old[2] === "1",
-    includeFreight: old[3] === "1",
-    includeSidings: old[4] === "1",
-    splitLinear: old[5] === "0",
-    includeTram: old[6] === "1",
+    gaugeMode: match[1] as GaugeMode,
+    powerMode: match[3] as PowerMode,
+    splitLinear: match[4] === "1",
   };
+  INCLUDE_RULES.forEach((key, i) => {
+    rules[key] = match[2]![i] === "1";
+  });
+  return rules;
 }

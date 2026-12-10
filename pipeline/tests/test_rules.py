@@ -33,13 +33,11 @@ def test_modes():
     assert per.primary[1] == per.primary[0] and per.secondary[1] == per.primary[2]
     assert per.secondary[0] == -1
     assert partition(compute_networks(graph, Rules(gaugeMode="dual"))) == [[0, 1, 2, 3]]
-    assert partition(compute_networks(graph, Rules(gaugeMode="any"))) == [[0, 1, 2, 3]]
 
 
-def test_dual_needs_a_common_gauge_but_any_does_not():
+def test_dual_needs_a_common_gauge():
     graph = make_graph([(1, 0, 1, 0), (2, 1, 1, 0)], [(0, 1)])
     assert partition(compute_networks(graph, Rules(gaugeMode="dual"))) == [[0], [1]]
-    assert partition(compute_networks(graph, Rules(gaugeMode="any"))) == [[0, 1]]
 
 
 def test_disabled_blocks_break_paths():

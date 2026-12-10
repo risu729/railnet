@@ -156,9 +156,7 @@ function partition(graph: Graph, rules: Rules): { result: NetworkResult; anchor:
     if (!passable(a, b)) continue;
     const ga = gauges[a]!;
     const gb = gauges[b]!;
-    if (rules.gaugeMode === "any") {
-      union(parent, size, nodeStart[a]!, nodeStart[b]!);
-    } else if (rules.gaugeMode === "dual") {
+    if (rules.gaugeMode === "dual") {
       if ((ga & gb) !== 0) union(parent, size, nodeStart[a]!, nodeStart[b]!);
     } else {
       let common = ga & gb;
@@ -273,7 +271,7 @@ function partition(graph: Graph, rules: Rules): { result: NetworkResult; anchor:
 /**
  * Key of the node of block `block` that stands for gauge bits `bits`: the block times
  * 32 plus the index of the lowest of them (0 without gauges). A multi-gauge block's
- * node in "dual" and "any" mode has the key of its first node in "per" mode.
+ * node in "dual" mode has the key of its first node in "per" mode.
  */
 const nodeKey = (block: number, bits: number): number =>
   block * 32 + (bits === 0 ? 0 : 31 - Math.clz32(bits & -bits));

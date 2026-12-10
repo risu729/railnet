@@ -170,7 +170,7 @@ try {
     ["rule: freight on", (p) => clickCheckbox(p, freight)],
     ["rule: sidings off", (p) => clickCheckbox(p, sidings)],
     ["rule: sidings on", (p) => clickCheckbox(p, sidings)],
-    ["rule: gauge mode any", (p) => selectGaugeMode(p, "any")],
+    ["rule: gauge mode dual", (p) => selectGaugeMode(p, "dual")],
     ["rule: gauge mode per", (p) => selectGaugeMode(p, "per")],
     ["select: longest network", (p) => clickListItem(p, 0)],
     ["select: 2nd network", (p) => clickListItem(p, 1)],

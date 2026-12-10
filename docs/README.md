@@ -86,3 +86,9 @@ Smaller owner decisions:
   level; split) and 札沼線. At 02:40 UTC (11:40 JST) the owner chose to leave abolished
   sections whose rails remain off the map: disused track with an `end_date` is no
   longer included ([connectivity](connectivity.md#included-osm-ways)).
+- 2026-12-10 02:40 UTC (11:40 JST): the owner chose to remove gauge mode `any`. Track of
+  different gauges carries no train across a join without dual-gauge track, and the
+  joins `any` added were such places, many of them OSM errors (ブルーライン and
+  相鉄いずみ野線 at 湘南台). At 02:46 UTC (11:46 JST) the owner said old links need no
+  compatibility, so the hash readers for older forms are gone too
+  ([web app](web.md#interface)).
