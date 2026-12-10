@@ -1,10 +1,11 @@
 name: 線路のデータの誤り
 description: 繋がっているはずの線路が切れている、繋がっていないはずが繋がっている、軌間や電化が違う
-labels: [bug]
+labels:
+  - bug
 body:
   - type: markdown
     attributes:
-      value: |
+      value: |-
         線路の形・軌間・電化などが OpenStreetMap で間違っているときは、OSM で直すのがいちばん早い（次のデータのビルドで取り込まれる）。
         OSM で直せない誤りは、ここに書くと `data/overrides.yaml` で補正する。補正には、読む人が開ける出典が要る。
   - type: dropdown
