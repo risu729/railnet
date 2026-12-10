@@ -1,4 +1,4 @@
-# Expected connectivity in Kyushu (docs/data.md#validation). Same format as
+# Expected connectivity in Kyushu (docs/data.md#検証). Same format as
 # hokkaido-tohoku.yaml; the format is described in
 # pipeline/src/railnet_pipeline/expected.py.
 #

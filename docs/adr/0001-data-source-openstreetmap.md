@@ -1,57 +1,33 @@
-# ADR 0001: OpenStreetMap as the track data source
+# ADR 0001：線路のデータの出典に OpenStreetMap を使う
 
-Status: accepted (owner approved 2026-12-09 13:44 UTC (22:44 JST))
-Date: 2026-12-09
+状態：承認済み（オーナーが 2026-12-09 13:44 UTC（22:44 JST）に承認）
 
-## Context
+日付：2026-12-09
 
-railnet colours Japan's railway tracks by physically connected network. That needs, for
-the whole country, the track geometry, the gauge of each track, and where tracks join
-(switches), including freight lines, sidings and depots. Tracks that cross at grade or
-on different levels must not count as joined.
+## 背景
 
-## Options considered
+railnet は、日本の鉄道の線路を物理的に繋がった網ごとに塗る。そのためには、国全体について、線路の形、各線路の軌間、線路が繋がる所（分岐器）が要り、貨物線・側線・車両基地も含む。平面で交差する線路や、別の高さで交差する線路を繋がっているとみなしてはならない。
 
-1. National Land Numerical Information railway data (国土数値情報 N02): official and
-   updated yearly, but passenger lines only, without freight lines, sidings or gauge,
-   and line-level rather than track-level geometry.
-2. Overture Maps transportation segments: global and regularly released, but gauge is
-   only `standard_gauge` or `narrow_gauge`, which cannot separate 1067 mm, 1372 mm and
-   762 mm networks.
-3. 配線略図.net: field-surveyed track diagrams (CC BY 4.0), but schematic SVGs without
-   coordinates, mostly around Kanto.
-4. OpenStreetMap: track-level ways with `gauge`, `usage`, `service` and shared nodes at
-   switches, nationwide, under the ODbL. Quality varies by place: missing joins,
-   missing `gauge`, and suspended lines tagged as active.
+## 比べた案
 
-## Decision
+1. 国土数値情報 鉄道データ（N02）：公式で毎年更新されるが、旅客線だけで、貨物線・側線・軌間が無く、形は線路単位でなく路線単位。
+2. Overture Maps の交通のセグメント：全世界を対象に定期的に公開されるが、軌間は `standard_gauge` か `narrow_gauge` だけで、1067 mm・1372 mm・762 mm の網を分けられない。
+3. 配線略図.net：現地で調べた配線図（CC BY 4.0）だが、座標の無い模式的な SVG で、ほとんどが関東の周り。
+4. OpenStreetMap：線路単位の way に `gauge`・`usage`・`service` があり、分岐器で node を共有し、全国を対象に ODbL で使える。品質は場所によって違う。繋ぎ目が無い、`gauge` が無い、休止中の線が営業中としてタグ付けされている、など。
 
-Choose option 4. Read the whole-Japan Geofabrik extract `asia/japan-latest.osm.pbf`
-(about 2.0 GB; regional files would cut joins at their borders) and update it with
-`pyosmium-up-to-date` on later runs. Extract with Python (a uv project) and pyosmium
-(`osmium` on PyPI, 4.3.x) in two passes: a `railway` key filter with back references
-into a small file, then geometry, without a full node-location index. Record the OSM
-replication timestamp in the output.
+## 決めたこと
 
-Correct OSM with `data/overrides.yaml`, keyed by OSM way ID (or node ID for joins),
-where every entry carries a `source:` URL. Use N02 and 配線略図.net only to cross-check
-and as cited evidence, never as automatic input.
+案 4 にする。Geofabrik の日本全体の抽出ファイル `asia/japan-latest.osm.pbf`（約 2.0 GB。地域のファイルは境で繋ぎ目を切る）を読み、2 回目以降の実行では `pyosmium-up-to-date` で更新する。抽出は Python（uv のプロジェクト）と pyosmium（PyPI の `osmium`、4.3.x）で 2 回に分けて行う。`railway` のキーで絞り込み、後方参照ごと小さなファイルに書いてから、node の位置の完全な索引を使わずに形を作る。OSM のレプリケーションのタイムスタンプを出力に記録する。
 
-## Consequences
+OSM は `data/overrides.yaml` で直す。項目は OSM の way ID（繋ぎ目なら node ID）で指し、どの項目にも `source:` の URL を付ける。N02 と 配線略図.net は照合と、挙げる根拠にだけ使い、自動の入力には決して使わない。
 
-- The output is a database derived from OSM and is published under the ODbL with
-  "© OpenStreetMap contributors"; the overrides are published under the ODbL too. The
-  code stays MIT.
-- OSM errors show up as wrong networks, so validation is required from the start: an
-  expected-connectivity file checked against real builds, and a build report (track
-  without `gauge`, rail ends within 5 m that do not share a node, per-network length
-  change against the previous build).
-- The weekly build downloads a 2 GB file and must follow Geofabrik's download guidance;
-  CI never downloads it.
+## 結果
 
-## Verification
+- 出力は OSM から作ったデータベースで、「© OpenStreetMap contributors」とともに ODbL で公開する。補正も ODbL で公開する。コードは MIT のまま。
+- OSM の誤りは誤った網として出るので、最初から検証が要る。本物のビルドで確かめる繋がりの期待値のファイルと、ビルドの報告（`gauge` の無い線路、5 m 以内にあるのに node を共有しないレールの端、前回のビルドとの網ごとの長さの変化）。
+- 毎週のビルドは 2 GB のファイルを落とすので、Geofabrik の取得の案内に従わなければならない。CI は決してこれを落とさない。
 
-- CI runs the pipeline on synthetic OSM fixtures in `tests/fixtures/`.
-- The first real build checks the assumptions listed under
-  [unverified](../data.md#unverified-as-of-2026-12-09) and the expected-connectivity
-  file; the build report is reviewed before the first deployment.
+## 確かめ方
+
+- CI は `tests/fixtures/` の合成の OSM のフィクスチャでパイプラインを動かす。
+- 最初の本物のビルドで、[未確認のこと](../data.md#2026-12-09-時点で未確認のこと) に挙げた前提と、繋がりの期待値のファイルを確かめる。最初のデプロイの前にビルドの報告を見直す。

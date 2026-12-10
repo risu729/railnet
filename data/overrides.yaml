@@ -1,4 +1,4 @@
-# Reviewed corrections applied on top of OpenStreetMap (docs/data.md#overrides).
+# Reviewed corrections applied on top of OpenStreetMap (docs/data.md#補正).
 # Published under the ODbL together with the generated graph and tiles.
 #
 # Each entry has exactly one target and a required `source:` URL to evidence a reader
@@ -118,7 +118,7 @@
   force_join: true
   source: https://kensaku.osakametro.co.jp/timetable/subway/dia/station/29193/1025/2
   note: Osaka Metro長堀鶴見緑地線 門真南, ways 852064263 and 852064264, 4.4 m apart.
-# Connections checked against outside sources (docs/data.md#validation). Node and way IDs
+# Connections checked against outside sources (docs/data.md#検証). Node and way IDs
 # read from the 2026-12-09 Japan extract.
 #
 # 名古屋市営地下鉄桜通線: OSM gives no `gauge` on the 太閤通-bound track
@@ -653,7 +653,7 @@
     11.6 m from way 225059342. The entrance switch is under an expressway viaduct and
     not visible in aerial photos, so the point joined here is the closest one, an
     estimate.
-# Joins between tracks with no common gauge (docs/data.md#gauge-breaks), checked one by
+# Joins between tracks with no common gauge (docs/data.md#軌間の切れ目), checked one by
 # one on 2026-12-10 against track diagrams, operators and news reports. The ones that are
 # real are listed under gauge_breaks in data/expected/gauge-breaks.yaml.
 - way: 1263024233

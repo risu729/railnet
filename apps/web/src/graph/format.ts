@@ -1,5 +1,5 @@
-// Reader for the graph files the pipeline publishes (docs/connectivity.md, "Published
-// files"). The reader rejects anything that does not match the format exactly, so a
+// Reader for the graph files the pipeline publishes (docs/connectivity.md#公開するファイル).
+// The reader rejects anything that does not match the format exactly, so a
 // pipeline bug shows up as a load error instead of wrong networks.
 
 export const GRAPH_MAGIC = "SNRG";

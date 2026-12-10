@@ -1,4 +1,4 @@
-// Viewer-controlled connectivity rules (docs/connectivity.md, "Rules").
+// Viewer-controlled connectivity rules (docs/connectivity.md#ルール).
 
 export type GaugeMode = "per" | "dual";
 export type PowerMode = "any" | "current" | "system";

@@ -1,5 +1,5 @@
 // Network computation: union-find over enabled blocks, or over (block, gauge) nodes
-// in "per" mode (docs/connectivity.md, "Rules"). Pure and synchronous; the app runs
+// in "per" mode (docs/connectivity.md#ルール). Pure and synchronous; the app runs
 // it in a Web Worker (worker.ts).
 
 import {
@@ -79,7 +79,7 @@ export function powerMasks(graph: Graph, rules: Rules): Uint32Array | undefined 
 
 /**
  * Whether a link lets the same car run on: the electrification and the drive match as
- * far as the rules require (docs/connectivity.md, "Rules").
+ * far as the rules require (docs/connectivity.md#ルール).
  */
 export function linkFilter(graph: Graph, rules: Rules): (a: number, b: number) => boolean {
   const power = powerMasks(graph, rules);

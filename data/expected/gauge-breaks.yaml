@@ -1,4 +1,4 @@
-# Joins between tracks with no common gauge that are real (docs/data.md#gauge-breaks).
+# Joins between tracks with no common gauge that are real (docs/data.md#軌間の切れ目).
 # Format: pipeline/src/railnet_pipeline/expected.py.
 #
 # The build lists every OSM node where two ways that share no gauge join, unless a third

@@ -1,4 +1,4 @@
-# Expected connectivity in Hokuriku, Koshinetsu and Tokai (docs/data.md#validation).
+# Expected connectivity in Hokuriku, Koshinetsu and Tokai (docs/data.md#検証).
 # Same format as hokkaido-tohoku.yaml; the format is described in
 # pipeline/src/railnet_pipeline/expected.py.
 #

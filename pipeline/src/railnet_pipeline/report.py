@@ -1,4 +1,4 @@
-"""The build report (docs/data.md#validation): gauge and electrification coverage, near misses, network
+"""The build report (docs/data.md#検証): gauge and electrification coverage, near misses, network
 changes against the previous build, and expected connectivity."""
 
 from collections import defaultdict
@@ -147,7 +147,7 @@ def gauge_break_report(build: BuildResult, known: list[KnownBreak]) -> dict[str,
     """Every gauge break (a join between tracks with no common gauge, or an end of a
     short network of one gauge), with the entry of data/expected/*.yaml that confirms
     it; an unconfirmed break and an entry that matches no break fail the build
-    (docs/data.md#gauge-breaks)."""
+    (docs/data.md#軌間の切れ目)."""
     by_node = {node: k for k in known for node in k.nodes}
     found = {b.node for b in build.gauge_breaks}
     items = []

@@ -73,7 +73,7 @@ NEAR_MISS_M = 5.0
 # A dangling way end this close to another track on the same level is joined to it:
 # the centre lines of two tracks only come this close where one merges into the other,
 # since parallel track centres are about 3 m apart or more even on tramways
-# (docs/connectivity.md#automatic-joins).
+# (docs/connectivity.md#自動で繋ぐ所).
 SNAP_M = 2.0
 # A snapped end that lands this close to a node of the other track joins that node
 # instead of a new point on the edge.
@@ -87,7 +87,7 @@ NON_STEEL = frozenset({GAUGE_MONORAIL, GAUGE_AGT, GAUGE_FUNICULAR})
 _STATUS_NAMES = ("active", "suspended")
 # A network of one gauge shorter than this, where that gauge's rail ends but track of
 # another gauge goes on, is checked like a join with no common gauge: it is the kind of
-# piece that one way tagged with too few gauges cuts off (docs/data.md#gauge-breaks).
+# piece that one way tagged with too few gauges cuts off (docs/data.md#軌間の切れ目).
 SHORT_GAUGE_NETWORK_KM = 20.0
 
 
@@ -139,7 +139,7 @@ class AutoJoin:
 
 @dataclass
 class IsolatedPiece:
-    """A connected piece of track flagged isolated (docs/connectivity.md#isolated-track)."""
+    """A connected piece of track flagged isolated (docs/connectivity.md#孤立した線路)."""
 
     name: str | None
     km: float
@@ -151,7 +151,7 @@ class IsolatedPiece:
 class GaugeBreak:
     """A join of two ways that share no gauge, where no third way that shares a gauge
     with both joins too, or an end of a short network of one gauge where track of
-    another gauge goes on (docs/data.md#gauge-breaks)."""
+    another gauge goes on (docs/data.md#軌間の切れ目)."""
 
     node: int
     point: tuple[float, float]
@@ -164,7 +164,7 @@ class GaugeBreak:
 @dataclass
 class AbolishedLine:
     """Disused track with an `end_date` that the build leaves out, by name and date
-    (docs/connectivity.md#included-osm-ways)."""
+    (docs/connectivity.md#含める-osm-の-way)."""
 
     name: str | None
     end_date: str
@@ -797,7 +797,7 @@ def _flag_isolated(
     route_relations: Mapping[int, set[int]],
     switch_groups: list[list[int]] | None = None,
 ) -> list[IsolatedPiece]:
-    """Flag the track that is not part of a working line (docs/connectivity.md#isolated-track).
+    """Flag the track that is not part of a working line (docs/connectivity.md#孤立した線路).
 
     Pieces join segments that the default rules join: the same gauges and the same
     status. An active piece is part of a working line when, for a route relation it
@@ -1060,12 +1060,12 @@ def build_graph(raw: RawData, overrides: Overrides) -> BuildResult:
     alias = _NodeAliases(overrides.joins)
     problems: list[str] = []
     ways, unreadable, unreadable_powers = _prepare_ways(raw, overrides, alias, problems)
-    # Automatic joins (docs/connectivity.md#automatic-joins): turntables first, so that
+    # Automatic joins (docs/connectivity.md#自動で繋ぐ所): turntables first, so that
     # their ends no longer dangle, then dangling ends close to other track.
     auto_joins: list[AutoJoin] = []
     joins = list(overrides.joins)
     # Nodes where ways on different levels pass through each other are crossings
-    # (docs/connectivity.md#segments); like crossings, they keep automatic joins away.
+    # (docs/connectivity.md#セグメント); like crossings, they keep automatic joins away.
     first = _occurrences(ways)
     shared = {node for node, occ in first.items() if len(occ) >= 2}
     level_crossings = set(_grade_separated(ways, first, shared - {alias(n) for n in overrides.splits}))

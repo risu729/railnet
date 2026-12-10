@@ -1,4 +1,4 @@
-"""Keep the cached Japan extract current (docs/data.md#openstreetmap-extract).
+"""Keep the cached Japan extract current (docs/data.md#openstreetmap-の抽出ファイル).
 
 Geofabrik asks for updates with replication diffs instead of repeated downloads, so
 the file is downloaded only when it is missing, unreadable, or too old for

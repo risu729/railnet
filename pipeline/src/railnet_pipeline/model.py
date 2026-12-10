@@ -14,7 +14,7 @@ FLAG_LINEAR_MOTOR = 4
 # Track in a connected piece that no route relation, no main, branch, industrial,
 # freight or military track, no funicular and no named heritage or tourist track
 # reaches: museums' display track, unnamed rides and remnants
-# (docs/connectivity.md#isolated-track).
+# (docs/connectivity.md#孤立した線路).
 FLAG_ISOLATED = 8
 
 # Pseudo-gauges for systems that are not steel wheel on steel rail, sorted after the
