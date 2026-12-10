@@ -84,6 +84,10 @@ _END_CELL_DEG = 0.001  # about 110 m north-south
 # inferred across them.
 NON_STEEL = frozenset({GAUGE_MONORAIL, GAUGE_AGT, GAUGE_FUNICULAR})
 _STATUS_NAMES = ("active", "suspended")
+# A network of one gauge shorter than this, where that gauge's rail ends but track of
+# another gauge goes on, is checked like a join with no common gauge: it is the kind of
+# piece that one way tagged with too few gauges cuts off (docs/data.md#gauge-breaks).
+SHORT_GAUGE_NETWORK_KM = 20.0
 
 
 @dataclass
@@ -145,11 +149,15 @@ class IsolatedPiece:
 @dataclass(frozen=True)
 class GaugeBreak:
     """A join of two ways that share no gauge, where no third way that shares a gauge
-    with both joins too (docs/data.md#gauge-breaks)."""
+    with both joins too, or an end of a short network of one gauge where track of
+    another gauge goes on (docs/data.md#gauge-breaks)."""
 
     node: int
     point: tuple[float, float]
     ways: tuple[tuple[int, tuple[str, ...]], ...]  # (way, gauge keys) of every way joined there
+    # The short networks that end here, as (gauge, length in km); empty for a join with
+    # no common gauge only.
+    short_networks: tuple[tuple[str, float], ...] = ()
 
 
 @dataclass
@@ -934,6 +942,77 @@ def _gauge_breaks(segments: list[Segment], groups: list[list[int]], group_nodes:
     return [GaugeBreak(node, points[node], tuple(sorted(breaks[node]))) for node in sorted(breaks)]
 
 
+def _short_network_ends(
+    graph: Graph, segments: list[Segment], groups: list[list[int]], group_nodes: list[int]
+) -> list[GaugeBreak]:
+    """The nodes where the rail of a network of one gauge shorter than
+    SHORT_GAUGE_NETWORK_KM ends while a way that shares another gauge with it goes on,
+    such as three-rail track that meets a way tagged with only one of its gauges. Each
+    way is split into segments at every node that another way shares, so a way that
+    passes through a node brings two segments to it. A branch of the same gauge at the
+    node counts as that gauge going on, so a cut there is found only at the other end of
+    the short network."""
+    gauges = [frozenset(k for i, k in enumerate(graph.gauges) if bits >> i & 1) for bits in graph.block_gauges]
+    neighbours: list[list[int]] = [[] for _ in gauges]
+    for a, b in graph.links:
+        neighbours[a].append(b)
+        neighbours[b].append(a)
+    network: dict[tuple[int, str], int] = {}  # (block, gauge) -> index into km
+    km: list[float] = []
+    for start, keys in enumerate(gauges):
+        for gauge in sorted(keys - {GAUGE_UNKNOWN} - NON_STEEL):
+            if (start, gauge) in network:
+                continue
+            network[(start, gauge)] = len(km)
+            stack, total = [start], 0.0
+            while stack:
+                block = stack.pop()
+                total += graph.block_length[block] / 1000
+                for other in neighbours[block]:
+                    if gauge in gauges[other] and (other, gauge) not in network:
+                        network[(other, gauge)] = len(km)
+                        stack.append(other)
+            km.append(total)
+    steel = frozenset(graph.gauges) - {GAUGE_UNKNOWN} - NON_STEEL
+    ends: dict[int, tuple[tuple[float, float], set[tuple[int, tuple[str, ...]]], set[tuple[str, float]]]] = {}
+    for group, node in zip(groups, group_nodes, strict=True):
+        for s in group:
+            keys = segments[s].attrs.gauges
+            for gauge in sorted(keys):
+                index = network.get((segments[s].block, gauge))
+                if index is None or km[index] >= SHORT_GAUGE_NETWORK_KM:
+                    continue
+                # The rail of this gauge ends here (no other segment of the connection
+                # has it), while a segment that shares another real gauge goes on.
+                others = [segments[o].attrs.gauges for o in group if o != s]
+                if any(gauge in other for other in others) or not any(keys & other & steel for other in others):
+                    continue
+                first = segments[group[0]]
+                point = first.coords[0] if first.start == node else first.coords[-1]
+                _, ways, short = ends.setdefault(node, (point, set(), set()))
+                short.add((gauge, round(km[index], 3)))
+                ways.update(
+                    (segments[o].way, tuple(sorted(segments[o].attrs.gauges, key=gauge_sort_key))) for o in group
+                )
+    return [
+        GaugeBreak(node, point, tuple(sorted(ways)), tuple(sorted(short, key=lambda item: gauge_sort_key(item[0]))))
+        for node, (point, ways, short) in sorted(ends.items())
+    ]
+
+
+def _merge_breaks(disjoint: list[GaugeBreak], short_ends: list[GaugeBreak]) -> list[GaugeBreak]:
+    """Both kinds by node; a node of both kinds lists the ways of both and its short networks."""
+    by_node = {b.node: b for b in disjoint}
+    for end in short_ends:
+        other = by_node.get(end.node)
+        by_node[end.node] = (
+            replace(other, ways=tuple(sorted(set(other.ways) | set(end.ways))), short_networks=end.short_networks)
+            if other
+            else end
+        )
+    return [by_node[node] for node in sorted(by_node)]
+
+
 def build_graph(raw: RawData, overrides: Overrides) -> BuildResult:
     alias = _NodeAliases(overrides.joins)
     problems: list[str] = []
@@ -1138,7 +1217,9 @@ def build_graph(raw: RawData, overrides: Overrides) -> BuildResult:
         odd_gauges=odd,
         odd_powers=odd_powers,
         boundaries=boundaries,
-        gauge_breaks=_gauge_breaks(segments, groups, group_nodes),
+        gauge_breaks=_merge_breaks(
+            _gauge_breaks(segments, groups, group_nodes), _short_network_ends(graph, segments, groups, group_nodes)
+        ),
         override_problems=problems,
         missing_locations=raw.missing_locations,
     )

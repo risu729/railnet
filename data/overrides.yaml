@@ -610,6 +610,37 @@
   note: >-
     Sidings at 久里浜工場信号場 tagged 1067 mm (from the 2007 import of the national land data). The diagram
     (figure 021_01) draws 久里浜工場信号場, 久里浜工場 and 久里浜検車区 with 1435 mm track only.
+- way: 154860289
+  gauge: 1067;1435
+  source: https://www.haisenryakuzu.net/documents/pr/keikyu/zushi/
+  note: >-
+    京急逗子線 at 六浦, tagged 1435 mm only between two three-rail ways (154860295
+    and 528133927), which cut the 1067 mm rail from 金沢八景 to 神武寺 and left the
+    総合車両製作所横浜事業所 tracks in a 3.5 km network of their own. The diagram
+    (figures 020_01 and 020_02) draws the down track as three-rail from 金沢八景
+    through 六浦 to 神武寺, where the 1067 mm line leaves for JR 逗子.
+- way: 224950486
+  gauge: "1435"
+  source: https://www.haisenryakuzu.net/documents/pr/keikyu/main/
+  note: >-
+    A 53 m siding of 京急本線 at 生麦 tagged 1067;1435 (from the 2007 import of the national land
+    data), which made a 1067 mm network of its own. The diagram (figure 020_04) draws the stub at
+    生麦 with 1435 mm track only.
+- way:
+    - 394705350
+    - 394705354
+  gauge: "1067"
+  source: https://www.haisenryakuzu.net/documents/jr/east/ou_1/
+  note: >-
+    Two stub sidings off the passing loop of 奥羽本線 at 神宮寺 tagged 1067;1435, which made two
+    1435 mm networks of about 100 m. The diagram of 大曲～峰吉川 (figure 030_12) draws only the main
+    track there as three-rail, and the loop and both stubs with 1067 mm track.
+- way: 620665744
+  gauge: "1435"
+  source: https://www.haisenryakuzu.net/documents/pr/kinki/kyoto/
+  note: >-
+    The stub siding of 近鉄京都線 at 新祝園 tagged 1435;1067, which made a 49 m 1067 mm network.
+    The diagram (figure 010_04) draws the stub with 1435 mm track only.
 - way: 239376114
   gauge: "1067"
   source: https://www.haisenryakuzu.net/documents/jr/tokai/kansai/

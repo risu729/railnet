@@ -101,6 +101,8 @@ checks:
     same:
       - station: 神武寺
         gauge: "1067"
+      - station: 金沢八景
+        gauge: "1067"
       - 横須賀線
   - name: いすみ鉄道 joins JR 外房線 at 大原 and 小湊鐵道 at 上総中野 when suspended track is included
     source: https://www.haisenryakuzu.net/documents/pr/isumi/
