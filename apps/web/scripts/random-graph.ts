@@ -3,8 +3,8 @@
 
 import type { BlockInput, GraphInput } from "../src/graph/encode.ts";
 
-const GAUGES = ["1067", "1435", "1372", "762", "monorail", "agt", "unknown"];
-const KINDS = ["rail", "narrow_gauge", "subway", "light_rail", "tram", "monorail"];
+const GAUGES = ["1067", "1435", "1372", "762", "monorail", "agt", "funicular", "unknown"];
+const KINDS = ["rail", "narrow_gauge", "subway", "light_rail", "tram", "monorail", "funicular"];
 
 export function randomGraph(nblocks: number, nlinks: number): GraphInput {
   // xorshift, so that runs compare.

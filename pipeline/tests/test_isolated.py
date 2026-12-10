@@ -248,3 +248,14 @@ def test_a_named_heritage_line_or_a_funicular_is_a_line_of_its_own(tmp_path, tag
 )
 def test_unnamed_or_service_heritage_track_stays_isolated(tmp_path, tags):
     assert flagged(_alone(tmp_path, **tags), 11)
+
+
+def test_a_funicular_never_joins_the_rail_line_it_meets(tmp_path):
+    # A valley station where OSM lets the funicular share a node with a 1067 mm terminus.
+    nodes = {1: (140.0, LAT), 2: (140.001, LAT), 3: (140.002, LAT)}
+    ways = {11: ([1, 2], rail()), 12: ([2, 3], {"railway": "funicular", "gauge": "1067", "name": "ケーブル"})}
+    build = build_osm(tmp_path / "a.osm.pbf", nodes, ways)
+    rail_block, cable = block_of_way(build, 11), block_of_way(build, 12)
+    assert build.graph.gauge_keys(cable) == ["funicular"]
+    networks = compute_networks(build.graph, Rules())
+    assert networks.primary[rail_block] != networks.primary[cable]

@@ -20,8 +20,9 @@ FLAG_ISOLATED = 8
 # numeric gauges in `meta.gauges`.
 GAUGE_MONORAIL = "monorail"
 GAUGE_AGT = "agt"
+GAUGE_FUNICULAR = "funicular"
 GAUGE_UNKNOWN = "unknown"
-PSEUDO_GAUGES: tuple[str, ...] = (GAUGE_MONORAIL, GAUGE_AGT, GAUGE_UNKNOWN)
+PSEUDO_GAUGES: tuple[str, ...] = (GAUGE_MONORAIL, GAUGE_AGT, GAUGE_FUNICULAR, GAUGE_UNKNOWN)
 
 # Electrification keys (`meta.powers`): `dc:<volts>:<supply>`, `ac:<volts>:<hertz>:<supply>`,
 # `none` for track without electrification and `unknown`. The supply is the OSM

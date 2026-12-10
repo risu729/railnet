@@ -80,6 +80,7 @@ const KIND_LABEL: Record<string, string> = {
 const GAUGE_LABEL: Record<string, string> = {
   monorail: "モノレール",
   agt: "新交通（ゴムタイヤ）",
+  funicular: "ケーブルカー",
   unknown: "軌間不明",
 };
 

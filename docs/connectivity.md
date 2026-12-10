@@ -65,11 +65,11 @@ the overrides, the pipeline adds these joins, and lists each in the build report
 - Dangling ends: a way end that no other included way shares is joined to the closest
   other track within 2 m (`SNAP_M`). The two ways must be on the same level (equal
   `layer`, and both or neither with `bridge` or with `tunnel`), and their `gauge` tags,
-  when both have one, must share a gauge; monorail and rubber-tyred track only join
-  their own kind. Track centres come this close only where one track merges into the
-  other: parallel tracks are about 3 m apart or more even on tramways. An end that
-  lands within 0.5 m of a node of the other way joins that node; elsewhere a new node
-  (a negative ID, never an OSM node) is added to the other way at that point.
+  when both have one, must share a gauge; monorail, rubber-tyred track and funiculars
+  only join their own kind. Track centres come this close only where one track merges
+  into the other: parallel tracks are about 3 m apart or more even on tramways. An end
+  that lands within 0.5 m of a node of the other way joins that node; elsewhere a new
+  node (a negative ID, never an OSM node) is added to the other way at that point.
 - Neither rule touches a way end that is a `railway=railway_crossing` or `force_split`
   node, and an end within 5 m of such a node is never snapped: there the crossing and
   override rules alone decide what connects.
@@ -92,26 +92,30 @@ Each segment has these attributes:
 - Track gauges in millimetres as strings: `"1067"`, `"1372"`, `"1435"`, `"762"`,
   `"1000"` and any other value found.
 - Pseudo-gauges for systems that are not steel wheel on steel rail: `"monorail"` and
-  `"agt"` (rubber-tyred guideways, including rubber-tyred subways such as Sapporo's).
+  `"agt"` (rubber-tyred guideways, including rubber-tyred subways such as Sapporo's);
+  and `"funicular"`, since a cable-hauled car never runs onto other track whatever
+  the gauge of its rails.
 - `"unknown"`, which connects only to `"unknown"`.
 
 `gauge=1067;1435` sets both bits; values such as `1067 mm` and `standard` (1435) are
 read too. A value the pipeline cannot read (such as `1,067` or `narrow`, or the
 unreadable part of `1067;foo`) is ignored, and the build report lists the way with the
-raw value. `railway=monorail` is always `"monorail"`; `rubber_tyres=yes`,
-`tyres=rubber` or `wheels=rubber` makes a way `"agt"`; an override can set any gauge
-key. `meta.gauges` lists the numeric gauges in ascending order, then `"monorail"`,
-`"agt"` and `"unknown"`. At most 32 keys fit the bitmask: when there are more, the
-numeric gauges with the least track length become `"unknown"` until they fit (one bit
-stays for `"unknown"`), and the build report lists them.
+raw value. `railway=monorail` is always `"monorail"` and `railway=funicular` always
+`"funicular"`; `rubber_tyres=yes`, `tyres=rubber` or `wheels=rubber` makes a way
+`"agt"`; an override can set any gauge key. `meta.gauges` lists the numeric gauges in
+ascending order, then `"monorail"`, `"agt"`, `"funicular"` and `"unknown"`. At most 32
+keys fit the bitmask: when there are more, the numeric gauges with the least track
+length become `"unknown"` until they fit (one bit stays for `"unknown"`), and the build
+report lists them.
 
 A segment without a readable `gauge` takes its gauge from its connected neighbours when
 that is unambiguous; otherwise it gets `"unknown"`, and the build report lists it. A
 connected run of segments without `gauge` takes the gauge set of its neighbours when
 they all have the same set, otherwise the one gauge common to all of them; with no
 neighbours or nothing in common it is `"unknown"`. Only steel-rail neighbours count:
-a neighbour whose gauges include `"monorail"`, `"agt"` or `"unknown"` is ignored, so a
-rail never takes a pseudo-gauge from a monorail or a rubber-tyred line.
+a neighbour whose gauges include `"monorail"`, `"agt"`, `"funicular"` or `"unknown"` is
+ignored, so a rail never takes a pseudo-gauge from a monorail, a rubber-tyred line or a
+funicular.
 
 ### Flags
 

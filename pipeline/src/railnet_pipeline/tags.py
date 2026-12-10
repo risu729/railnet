@@ -8,6 +8,7 @@ from .model import (
     FLAG_FREIGHT_ONLY,
     FLAG_SIDING,
     GAUGE_AGT,
+    GAUGE_FUNICULAR,
     GAUGE_MONORAIL,
     KINDS,
     POWER_NONE,
@@ -27,7 +28,7 @@ TURNTABLE_RAILWAY = frozenset({"turntable", "traverser"})
 MAIN_USAGES = frozenset({"main", "branch"})
 # `usage` values of a private or freight railway, a line of its own when it joins nothing.
 OWN_USAGES = frozenset({"industrial", "freight", "military"})
-STATION_MODES = ("train", "subway", "light_rail", "tram", "monorail")
+STATION_MODES = ("train", "subway", "light_rail", "tram", "monorail", "funicular")
 
 _GAUGE_ITEM = re.compile(r"^\s*(\d+)\s*(mm)?\s*$")
 _NUMBER = re.compile(r"^\s*(\d+)\s*$")
@@ -118,6 +119,9 @@ def gauges_from_tags(tags: Mapping[str, str], kind: str) -> frozenset[str] | Non
     """Gauge keys of a way; None when the gauge is missing and has to be inferred."""
     if kind == "monorail":
         return frozenset({GAUGE_MONORAIL})
+    # A cable-hauled car never runs onto other track, whatever its rails' gauge.
+    if kind == "funicular":
+        return frozenset({GAUGE_FUNICULAR})
     if any(tags.get(key) == value for key, value in RUBBER_TYRE_TAGS):
         return frozenset({GAUGE_AGT})
     value = tags.get("gauge")
@@ -127,7 +131,8 @@ def gauges_from_tags(tags: Mapping[str, str], kind: str) -> frozenset[str] | Non
 def unreadable_gauge(tags: Mapping[str, str], kind: str) -> str | None:
     """The raw `gauge` value when the pipeline reads it only in part or not at all."""
     value = tags.get("gauge")
-    if not value or gauges_from_tags(tags, kind) in (frozenset({GAUGE_MONORAIL}), frozenset({GAUGE_AGT})):
+    pseudo = (frozenset({GAUGE_MONORAIL}), frozenset({GAUGE_AGT}), frozenset({GAUGE_FUNICULAR}))
+    if not value or gauges_from_tags(tags, kind) in pseudo:
         return None
     return None if parse_gauge_items(value)[1] else value
 
@@ -213,7 +218,7 @@ def flags_from_tags(tags: Mapping[str, str], passenger_route: bool) -> int:
     """Flags freight_only and siding; linear_motor is set in graph.py.
 
     `passenger_route` is True when the way is a member of a passenger route relation
-    (route=train|subway|tram|light_rail|monorail): such a way is never freight_only.
+    (route=train|subway|tram|light_rail|monorail|funicular): such a way is never freight_only.
     """
     flags = 0
     usage = tags.get("usage")

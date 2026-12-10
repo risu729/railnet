@@ -29,6 +29,7 @@ from .model import (
     FLAG_ISOLATED,
     FLAG_LINEAR_MOTOR,
     GAUGE_AGT,
+    GAUGE_FUNICULAR,
     GAUGE_MONORAIL,
     GAUGE_UNKNOWN,
     KINDS,
@@ -81,7 +82,7 @@ TURNTABLE_M = 2.0
 _END_CELL_DEG = 0.001  # about 110 m north-south
 # Gauge keys of systems that are not steel wheel on steel rail. Gauges are never
 # inferred across them.
-NON_STEEL = frozenset({GAUGE_MONORAIL, GAUGE_AGT})
+NON_STEEL = frozenset({GAUGE_MONORAIL, GAUGE_AGT, GAUGE_FUNICULAR})
 _STATUS_NAMES = ("active", "suspended")
 
 
