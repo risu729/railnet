@@ -32,6 +32,15 @@ gauge_breaks:
       (way 842144932) has no gauge tag; it joins the 1067 mm way 239980616 and the 1435 mm way
       239980595.
   - node:
+      - 14337286286
+      - 14337293402
+    name: 黒部ルート transfers between the 関西電力 762 mm railway and its lift and incline
+    source: https://trafficnews.jp/post/130158/2
+    note: >-
+      Where 黒部宇奈月キャニオンルート passengers change between the 関西電力黒部専用鉄道 (762 mm) and the
+      lift at 欅平 (way 1574216298) and the インクライン (way 1574040834), both tagged railway=funicular.
+      The article describes each as a change to another vehicle; no car runs from one onto the other.
+  - node:
       - 3880459878
       - 3880459886
       - 3880459888

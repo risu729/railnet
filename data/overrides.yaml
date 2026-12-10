@@ -633,17 +633,24 @@
     depot also keeps the cars of 能勢電鉄
     (https://www.kobe-np.co.jp/news/hanshin/202111/0014833122.shtml).
 - way:
+    - 875115950
+    - 875115951
+    - 875115952
+    - 875115953
+    - 875115954
     - 875115955
     - 1044795285
+    - 1384796066
   gauge: "1067"
   source: https://trafficnews.jp/post/599863
   note: >-
-    Two pieces of JR小浜線 at 東舞鶴 tagged 914 mm between ways of the line tagged 1067 mm. JR 在来線 are
+    The tracks of 東舞鶴 on JR小浜線 tagged 914 mm, between ways of the line tagged 1067 mm. JR 在来線 are
     1067 mm except the lines listed in https://trafficnews.jp/post/96494, and the article reports
     京都丹後鉄道's 1067 mm 丹後くろまつ running onto 小浜線.
 - way:
     - 538459090
     - 538459091
+    - 538459092
     - 1539927987
   gauge: "1067"
   source: https://www.haisenryakuzu.net/documents/jr/east/sagami/
