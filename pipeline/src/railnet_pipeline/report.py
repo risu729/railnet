@@ -1,13 +1,16 @@
 """The build report (docs/data.md#検証): gauge and electrification coverage, near misses, network
 changes against the previous build, and expected connectivity."""
 
+import math
 from collections import defaultdict
 from dataclasses import dataclass
+from itertools import pairwise
 from typing import Any
 
 from .expected import CheckResult, KnownBreak
-from .graph import SHORT_GAUGE_NETWORK_KM, SNAP_M, BuildResult
-from .model import FLAG_FREIGHT_ONLY, FLAG_LINEAR_MOTOR, FLAG_SIDING, KINDS, NO_NAME
+from .geo import point_line_distance_m
+from .graph import NON_STEEL, SHORT_GAUGE_NETWORK_KM, SNAP_M, BuildResult
+from .model import FLAG_FREIGHT_ONLY, FLAG_ISOLATED, FLAG_LINEAR_MOTOR, FLAG_SIDING, GAUGE_UNKNOWN, KINDS, NO_NAME
 from .rules import Rules, compute_networks
 
 LIST_LIMIT = 200
@@ -17,6 +20,9 @@ SMALL_NETWORK_WAYS = 8  # ways listed per small network
 NETWORK_NAMES = 8  # names listed per network, by their length in it
 INDUSTRIAL = FLAG_SIDING | FLAG_FREIGHT_ONLY  # freight-only sidings, including usage=industrial (tags.flags_from_tags)
 NETWORKS_VERSION = 1
+# A rail end this close to track of another network is listed for review (network_gaps).
+GAP_M = 50.0
+_GAP_CELL_DEG = 0.001  # about 110 m north-south; the cell size only affects speed
 UNNAMED = "(unnamed)"
 
 
@@ -178,6 +184,117 @@ def gauge_break_report(build: BuildResult, known: list[KnownBreak]) -> dict[str,
     }
 
 
+def _keys_meet(a: str, b: str) -> bool:
+    """Two gauge keys could carry the same cars: they are the same, or one is unknown and the
+    other is steel rail."""
+    if a == b:
+        return True
+    return (a == GAUGE_UNKNOWN and b not in NON_STEEL) or (b == GAUGE_UNKNOWN and a not in NON_STEEL)
+
+
+def network_gaps(build: BuildResult) -> list[dict[str, Any]]:
+    """Rail ends within GAP_M of track in another network, under the default rules with
+    isolated track enabled (Rules(includeIsolated=True)), and only through gauge keys that
+    can meet. One entry per pair of networks, the closest. Each is either a join that OSM
+    misses or a real separation, which someone has to check against a track diagram."""
+    graph = build.graph
+    result = compute_networks(graph, Rules(includeIsolated=True))
+    # Per enabled block: its (gauge key, network) pairs.
+    keyed = [[(graph.gauges[bit], net) for bit, net in pairs] for pairs in result.by_gauge]
+    degree: dict[int, int] = defaultdict(int)
+    for segment in build.segments:
+        degree[segment.start] += 1
+        degree[segment.end] += 1
+
+    def cell(point: tuple[float, float]) -> tuple[int, int]:
+        return (math.floor(point[0] / _GAP_CELL_DEG), math.floor(point[1] / _GAP_CELL_DEG))
+
+    def enabled(segment: Any) -> bool:
+        return segment.block >= 0 and bool(keyed[segment.block])
+
+    ends: list[tuple[int, int, tuple[float, float]]] = []  # (node, segment index, point)
+    cells: dict[tuple[int, int], list[int]] = defaultdict(list)
+    for index, segment in enumerate(build.segments):
+        if not enabled(segment):
+            continue
+        for node, point in ((segment.start, segment.coords[0]), (segment.end, segment.coords[-1])):
+            if degree[node] == 1:  # shared by no other segment of the build, suspended ones included
+                cells[cell(point)].append(len(ends))
+                ends.append((node, index, point))
+    margin_lat = GAP_M / 111_000
+    margin_lon = margin_lat * 2  # generous at Japan's latitudes
+    found: dict[tuple[int, int], tuple[float, int, int, int]] = {}  # (end's net, other net) -> closest
+    for other, segment in enumerate(build.segments):
+        if not enabled(segment):
+            continue
+        for a, b in pairwise(segment.coords):
+            x0, y0 = cell((min(a[0], b[0]) - margin_lon, min(a[1], b[1]) - margin_lat))
+            x1, y1 = cell((max(a[0], b[0]) + margin_lon, max(a[1], b[1]) + margin_lat))
+            for x in range(x0, x1 + 1):
+                for y in range(y0, y1 + 1):
+                    for end in cells.get((x, y), ()):
+                        node, index, point = ends[end]
+                        block = build.segments[index].block
+                        if block == segment.block:
+                            continue
+                        # Pairs are counted per gauge key: two dual-gauge blocks may share
+                        # their 1435 mm network and still have separate 1067 mm ones.
+                        keys = [
+                            (mine, theirs)
+                            for key, mine in keyed[block]
+                            for other_key, theirs in keyed[segment.block]
+                            if mine != theirs and _keys_meet(key, other_key)
+                        ]
+                        if not keys:
+                            continue
+                        distance = point_line_distance_m(point, [a, b])
+                        if distance > GAP_M:
+                            continue
+                        for key in keys:
+                            current = found.get(key)
+                            if current is None or (distance, node) < current[:2]:
+                                found[key] = (distance, node, index, other)
+    # A pair seen from both sides is kept once, from the side with the closer end.
+    pairs: dict[frozenset[int], tuple[int, int]] = {}
+    for key, value in found.items():
+        both = frozenset(key)
+        if both not in pairs or value[:2] < found[pairs[both]][:2]:
+            pairs[both] = key
+
+    def describe(net: int) -> dict[str, Any]:
+        network = result.networks[net]
+        return {
+            "name": None if network.name == NO_NAME else graph.names[network.name],
+            "km": round(network.length / 1000, 3),
+            "isolated": all(graph.block_flags[b] & FLAG_ISOLATED for b in network.blocks),
+        }
+
+    items = []
+    for mine_net, other_net in pairs.values():
+        distance, node, index, other = found[(mine_net, other_net)]
+        mine, theirs = build.segments[index], build.segments[other]
+        point = mine.coords[0] if mine.start == node else mine.coords[-1]
+        items.append(
+            {
+                "node": node,
+                "way": mine.way,
+                "other_way": theirs.way,
+                "distance_m": round(distance, 2),
+                "lon": round(point[0], 6),
+                "lat": round(point[1], 6),
+                "network": describe(mine_net),
+                "other_network": describe(other_net),
+            }
+        )
+    return sorted(items, key=lambda i: (i["distance_m"], i["node"], i["other_way"]))
+
+
+def _gap_section(build: BuildResult) -> dict[str, Any]:
+    # Every item is listed, unlike the other lists: each one is to be checked by hand.
+    items = network_gaps(build)
+    return {"max_m": GAP_M, "count": len(items), "items": items}
+
+
 def build_report(
     build: BuildResult,
     build_id: str,
@@ -295,6 +412,7 @@ def build_report(
                 for m in build.near_misses[:LIST_LIMIT]
             ],
         },
+        "network_gaps": _gap_section(build),
         "auto_joins": {
             "turntable": sum(1 for j in build.auto_joins if j.reason == "turntable"),
             "near": sum(1 for j in build.auto_joins if j.reason == "near"),
@@ -522,6 +640,29 @@ def report_markdown(report: dict[str, Any]) -> str:
     lines += [
         f"- {_osm('node', m['node'])} ({_osm('way', m['way'])}) is {m['distance_m']} m from {_osm('way', m['other_way'])}"
         for m in near["items"][:50]
+    ]
+    gaps = report["network_gaps"]
+    lines += [
+        "",
+        f"## Rail ends within {gaps['max_m']:g} m of another network",
+        "",
+        (
+            "Under the default rules with isolated track counted as networks of its own, and only where the two"
+            " gauges can meet (the same gauge key, or unknown against steel rail). One per pair of networks, the"
+            " closest, so one gap can give several items (dual-gauge or unknown track). Each is a join that OSM misses"
+            " or a real separation: check it against a track diagram, then add a force_join to data/overrides.yaml"
+            " or a `different` check to data/expected/ (a `different` check does not remove the item)."
+        ),
+        "",
+        f"Count: {gaps['count']} (all listed)",
+        "",
+    ]
+    lines += [
+        f"- {g['distance_m']} m: {_osm('node', g['node'])} ({_osm('way', g['way'])}) of "
+        f"{_network(g['network']['name'])} ({g['network']['km']} km{', isolated' if g['network']['isolated'] else ''})"
+        f" to {_osm('way', g['other_way'])} of {_network(g['other_network']['name'])} ({g['other_network']['km']} km"
+        f"{', isolated' if g['other_network']['isolated'] else ''}) at {g['lat']}, {g['lon']}"
+        for g in gaps["items"]
     ]
     joins = report["auto_joins"]
     lines += ["", "## Way ends joined automatically", ""]
