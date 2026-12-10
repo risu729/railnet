@@ -398,3 +398,41 @@
     1199325399) at the switch at node 266034670 and goes on to the sidings 1365672650, 1365672652
     and 1365672685 (no gauge tag), added as 山陰本線の側線 in changeset 163387878. No 1676 mm track runs
     from a JR line, so the tag is a mistake.
+- way: 884433562
+  gauge: "1067"
+  source: https://jtsb.mlit.go.jp/railway/rep-acci/RA2021-2-2.pdf
+  note: >-
+    A siding at 郡上八幡 on 長良川鉄道越美南線 (軌間 1,067mm in the JTSB report) tagged
+    1435 mm. It leaves the 1067 mm main line, and the siding next to it (way 884433563,
+    1067 mm) joins only this one, so both were cut off. No 1435 mm track runs on the line.
+- nodes:
+    - 5872461250
+    - 353689263
+  force_join: true
+  source: https://www.city.sapporo.jp/somu/koho-shi/201204/documents/201204chuo03.pdf
+  note: >-
+    札幌市営地下鉄 2～3号連絡線: 東豊線 cars leave the 東豊線 past さっぽろ and reach 東西線
+    西11丁目 on the way to the 西車両基地 (広報さっぽろ 中央区版 2012-04). OSM does not
+    draw the 511 m connector, so its two ends are joined directly: node 5872461250 on
+    東西線 way 888514478 east of 西11丁目 and node 353689263 on 東豊線 way 31612695
+    between さっぽろ and 大通. The exact points are estimated.
+- nodes:
+    - 2340280200
+    - 2338837951
+  force_join: true
+  source: https://ja.wikipedia.org/wiki/東海旅客鉄道名古屋工場
+  note: >-
+    JR東海 名古屋工場 (名古屋市中川区長良町): cars enter and leave the works from
+    笹島信号場. In OSM the works' yard (ways 225059343, 225059345, 225213344 and
+    others) shares no node with the track beside it; the end of way 225213344 stops
+    11.6 m from way 225059342. The entrance switch is under an expressway viaduct and
+    not visible in aerial photos, so the point joined here is the closest one, an
+    estimate.
+- node: 3007085619
+  force_split: true
+  source: https://ja.wikipedia.org/wiki/湘南台駅
+  note: >-
+    湘南台: 横浜市営地下鉄ブルーライン (way 68506910, 1435 mm, platforms on B2) and
+    相鉄いずみ野線 (way 145550544, 1067 mm, platforms on B3) share this node in OSM
+    although they lie on different levels (layer tags 1 and -3). The lines have no
+    track connection.

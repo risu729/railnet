@@ -12,7 +12,14 @@ alternatives are in [ADR 0002](adr/0002-client-side-connectivity-rules.md).
 - `railway=disused`, and `disused:railway=<one of the kinds above>` on a way without
   another `railway` value, get status suspended: in OSM, disused means the rails are
   still in place. `disused:railway=platform` and the like, and a way that is also
-  `railway=abandoned`, stay excluded.
+  `railway=abandoned`, stay excluded. Disused track whose `end_date` is on or before the
+  date of the OSM data is taken as a line that has been abolished (廃止) although its
+  rails remain, such as 札沼線 北海道医療大学–新十津川 (`end_date` there is the last day
+  of service), and is excluded too. A later `end_date` is an abolition still to come:
+  久留里線 久留里–上総亀山, suspended until it is abolished on 2027-04-01, stays
+  suspended. OSM has no tag for abolition alone, so the build report lists every such
+  line by name and date, and an override with `status` brings back one that is only
+  suspended.
 - Ways that `data/overrides.yaml` adds or changes ([data](data.md#overrides)). An
   override can add a way only if it has a `railway` or `disused:railway` key (for
   example `railway=abandoned` track whose rails remain); it is then kind `rail` unless
