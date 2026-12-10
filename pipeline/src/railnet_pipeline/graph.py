@@ -142,6 +142,16 @@ class IsolatedPiece:
     point: tuple[float, float]
 
 
+@dataclass(frozen=True)
+class GaugeBreak:
+    """A join of two ways that share no gauge, where no third way that shares a gauge
+    with both joins too (docs/data.md#gauge-breaks)."""
+
+    node: int
+    point: tuple[float, float]
+    ways: tuple[tuple[int, tuple[str, ...]], ...]  # (way, gauge keys) of every way joined there
+
+
 @dataclass
 class AbolishedLine:
     """Disused track with an `end_date` that the build leaves out, by name and date
@@ -204,6 +214,7 @@ class BuildResult:
     # Where linked blocks differ in what decides whether a car can run on: gauge,
     # electrification or drive. The web app shows those that the rules cut.
     boundaries: list[Boundary] = field(default_factory=list)
+    gauge_breaks: list[GaugeBreak] = field(default_factory=list)
     override_problems: list[str] = field(default_factory=list)
     missing_locations: int = 0
 
@@ -896,6 +907,30 @@ def _split_problems(
     return problems
 
 
+def _gauge_breaks(segments: list[Segment], groups: list[list[int]], group_nodes: list[int]) -> list[GaugeBreak]:
+    """The joins where two ways share no gauge and no third way at the join shares a
+    gauge with both, such as a dual-gauge way where its two gauges part."""
+    breaks: dict[int, set[tuple[int, tuple[str, ...]]]] = {}
+    points: dict[int, tuple[float, float]] = {}
+    for group, node in zip(groups, group_nodes, strict=True):
+        gauges = [segments[s].attrs.gauges for s in group]
+        broken = any(
+            segments[group[i]].way != segments[group[j]].way
+            and not gauges[i] & gauges[j]
+            and not any(gauges[k] & gauges[i] and gauges[k] & gauges[j] for k in range(len(group)))
+            for i, j in combinations(range(len(group)), 2)
+        )
+        if not broken:
+            continue
+        first = segments[group[0]]
+        points.setdefault(node, first.coords[0] if first.start == node else first.coords[-1])
+        # A crossing node can hold several groups.
+        breaks.setdefault(node, set()).update(
+            (segments[s].way, tuple(sorted(segments[s].attrs.gauges, key=gauge_sort_key))) for s in group
+        )
+    return [GaugeBreak(node, points[node], tuple(sorted(breaks[node]))) for node in sorted(breaks)]
+
+
 def build_graph(raw: RawData, overrides: Overrides) -> BuildResult:
     alias = _NodeAliases(overrides.joins)
     problems: list[str] = []
@@ -1100,6 +1135,7 @@ def build_graph(raw: RawData, overrides: Overrides) -> BuildResult:
         odd_gauges=odd,
         odd_powers=odd_powers,
         boundaries=boundaries,
+        gauge_breaks=_gauge_breaks(segments, groups, group_nodes),
         override_problems=problems,
         missing_locations=raw.missing_locations,
     )

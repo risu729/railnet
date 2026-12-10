@@ -436,3 +436,249 @@
     相鉄いずみ野線 (way 145550544, 1067 mm, platforms on B3) share this node in OSM
     although they lie on different levels (layer tags 1 and -3). The lines have no
     track connection.
+# Joins between tracks with no common gauge (docs/data.md#gauge-breaks), checked one by
+# one on 2026-12-10 against track diagrams, operators and news reports. The ones that are
+# real are listed under gauge_breaks in data/expected/gauge-breaks.yaml.
+- node: 9237915745
+  force_split: true
+  source: https://www.haisenryakuzu.net/documents/jr/shinkansen/tohoku/
+  note: >-
+    東北新幹線 (ways 368287375 and 368287376, bridge=viaduct, layer 1) shares four nodes with 東北本線 (way
+    616996723) south of 宇都宮, where it runs beside it on a viaduct. The diagram has no track between
+    the two lines there.
+- node: 9237915746
+  force_split: true
+  source: https://www.haisenryakuzu.net/documents/jr/shinkansen/tohoku/
+  note: As node 9237915745.
+- node: 9237915747
+  force_split: true
+  source: https://www.haisenryakuzu.net/documents/jr/shinkansen/tohoku/
+  note: As node 9237915745.
+- node: 9237915748
+  force_split: true
+  source: https://www.haisenryakuzu.net/documents/jr/shinkansen/tohoku/
+  note: As node 9237915745.
+- node: 9273437723
+  force_split: true
+  source: https://www.haisenryakuzu.net/documents/jr/shinkansen/tohoku/
+  note: >-
+    東北新幹線 (way 671096793, bridge, layer 2) shares a node with いわて銀河鉄道線 (way 1005090598) north of 盛岡,
+    where it crosses over it. The diagram has no track between the two lines there.
+- node: 9952697634
+  force_split: true
+  source: https://www.haisenryakuzu.net/documents/pr/toyokosoku/
+  note: >-
+    At 北習志野 the 東葉高速線 tracks (ways 151560240 and 182171997, tunnel, layer -1) share four nodes with
+    the 京成松戸線 tracks above them (ways 184521020 and 238923602). The diagram (figure 010_02) draws
+    北習志野 with no track to another line.
+- node: 9952697647
+  force_split: true
+  source: https://www.haisenryakuzu.net/documents/pr/toyokosoku/
+  note: As node 9952697634.
+- node: 9952697682
+  force_split: true
+  source: https://www.haisenryakuzu.net/documents/pr/toyokosoku/
+  note: As node 9952697634.
+- node: 9952697695
+  force_split: true
+  source: https://www.haisenryakuzu.net/documents/pr/toyokosoku/
+  note: As node 9952697634.
+- node: 11647297678
+  force_split: true
+  source: https://www.haisenryakuzu.net/documents/jr/shinkansen/hokuriku/
+  note: >-
+    At 敦賀 a 北陸新幹線 track (way 1253091196, bridge, layer 2) shares four nodes with 北陸本線 (way
+    1263041928) below it. The diagram of 敦賀駅構内 (figure 08) shows the only 1067 mm track into the
+    Shinkansen depot as a non-electrified three-rail stub at 白山総合車両所敦賀支所 (way 1263024233).
+- node: 11647297679
+  force_split: true
+  source: https://www.haisenryakuzu.net/documents/jr/shinkansen/hokuriku/
+  note: As node 11647297678.
+- node: 11734951906
+  force_split: true
+  source: https://www.haisenryakuzu.net/documents/jr/shinkansen/hokuriku/
+  note: As node 11647297678.
+- node: 11734951907
+  force_split: true
+  source: https://www.haisenryakuzu.net/documents/jr/shinkansen/hokuriku/
+  note: As node 11647297678.
+- way: 1263024233
+  gauge: 1067;1435
+  source: https://www.haisenryakuzu.net/documents/jr/shinkansen/hokuriku/
+  note: >-
+    The three-rail stub at 白山総合車両所敦賀支所 is tagged gauge=1067;435. The diagram of 敦賀駅構内 (figure 08)
+    draws a non-electrified 1067 mm track from 北陸本線 敦賀駅 and a 1435 mm depot track that meet where
+    this way starts (node 11734835295) and run on as three-rail track to a buffer stop, where the
+    way ends.
+- node: 3910697243
+  force_split: true
+  source: https://www.haisenryakuzu.net/documents/jr/east/tazawako/
+  note: >-
+    At 盛岡 a 1067 mm siding crosses 田沢湖線 (way 360140959) at grade, with no switch (figure 010_05;
+    also figure 011_11 of https://www.haisenryakuzu.net/documents/jr/east/tohoku_3/), but OSM tags
+    the node railway=switch. The siding is two ways that end there (387624045 and 387624046), so the
+    split also cuts the siding; each half still joins other 1067 mm yard track (ways 394728704,
+    387836216 and 387836235).
+- node: 3976380542
+  force_split: true
+  source: https://www.haisenryakuzu.net/documents/jr/east/ou_1/
+  note: >-
+    At 秋田 the access track of the 秋田新幹線車両センター (way 394664361, 1435 mm) crosses the 1067 mm 奥羽本線 (way
+    24299495) at grade, with no switch (figure 030_14), but OSM tags the node railway=switch. Both
+    ways pass through the node and stay continuous.
+- node: 448129789
+  force_split: true
+  source: https://tetsudo-ch.com/11423499.html
+  note: >-
+    The railway=disused ways 686390941, 686390951, 931156357 and 931156359 near 清流新岩国 join 錦川清流線
+    (way 881217740) to the 1435 mm track of the 新岩国 maintenance base (way 686390952). The article
+    calls them the remains (跡) of the former 岩日線-新幹線保線区連絡線, and the diagrams of 錦川清流線
+    (https://www.haisenryakuzu.net/documents/pr/nishikigawa/) and 山陽新幹線 (figure 06 of
+    https://www.haisenryakuzu.net/documents/jr/shinkansen/sanyo/) end both sides at buffer stops.
+- node: 6433611133
+  force_split: true
+  source: https://tetsudo-ch.com/11423499.html
+  note: As node 448129789.
+- node: 8633247471
+  force_split: true
+  source: https://tetsudo-ch.com/11423499.html
+  note: As node 448129789.
+- way:
+    - 180892789
+    - 180928728
+    - 180928730
+    - 180928734
+    - 180928736
+    - 180928737
+    - 180928739
+    - 180928741
+    - 180928744
+    - 183187953
+  gauge: "1435"
+  source: https://www.haisenryakuzu.net/documents/jr/shinkansen/tohoku/
+  note: >-
+    Tracks of the 東京新幹線車両センター at 田端 tagged 1067 mm. They join only one another and the depot's 1435
+    mm tracks (ways 180892785, 180892790, 180928733 and 180959561), never other 1067 mm track, and
+    lie in the area 東京新幹線車両ベース (way 53559387). The diagram (figure 010_01) draws the whole depot as
+    1435 mm 25 kV track. The real 1067 mm link at 田端 is a non-electrified three-rail track (figure
+    081_03 of https://www.haisenryakuzu.net/documents/jr/east/tohoku_1/), not these ways.
+- way: 502319048
+  gauge: "1435"
+  source: https://www.haisenryakuzu.net/documents/jr/east/tohoku_1/
+  note: >-
+    A crossover tagged 1067 mm between the 1435 mm tracks 502319049 and 502319050 of the Shinkansen
+    maintenance base at 東鷲宮. The diagrams (figure 080_10 here and figure 010_02 of
+    https://www.haisenryakuzu.net/documents/jr/shinkansen/tohoku/) draw every base track as 1435 mm;
+    the only link to 東北本線 is the three-rail stub that OSM already tags 1067;1435 (way 502319052).
+- way: 817119759
+  gauge: 1067;1435
+  source: https://www.haisenryakuzu.net/documents/jr/shinkansen/tohoku/
+  note: >-
+    At 二戸 the diagram (figure 020_10) draws a 1067 mm loop from いわて銀河鉄道 二戸駅 that runs as three-rail
+    track with a non-electrified 1435 mm track of the Shinkansen maintenance base. This way, tagged
+    1435 mm, has a 1067 mm and a 1435 mm way at each end (817119752 and 817119755; 817119756 and
+    817119757).
+- way: 375794339
+  gauge: "1067"
+  source: https://www.haisenryakuzu.net/documents/jr/east/tohoku_3/
+  note: >-
+    The 52 m lead from 利府線 (way 375788155) into the 新幹線総合車両センター is tagged 1435 mm, while the tracks
+    beyond it (ways 375794390 and 375794441) are 1067 mm. The diagram (figure 010_12) draws the
+    track from 利府線 into the centre as 1067 mm.
+- way: 375794355
+  gauge: 1067;1435
+  source: https://www.haisenryakuzu.net/documents/jr/east/tohoku_3/
+  note: >-
+    The diagram of the 新幹線総合車両センター (figure 010_12) shows three-rail track where its 1067 mm sidings
+    reach its 1435 mm tracks. In OSM this is where the 1067 mm way 375794355 meets the 1435 mm ways
+    375794327 and 375794363 (node 3791377005); the diagram is schematic, so the exact length of the
+    three-rail track is not known.
+- way: 256809687
+  gauge: "1067"
+  source: https://www.haisenryakuzu.net/documents/pr/watarase/
+  note: >-
+    The second track of the passing loop at 大間々 (between the switches at nodes 2624423814 and
+    2624423776) is tagged 1435 mm. The diagram (figure 010_02) draws 大間々 with only non-electrified
+    1067 mm track.
+- way:
+    - 248280842
+    - 397785000
+    - 397785001
+    - 397785002
+  gauge: "1435"
+  source: https://www.haisenryakuzu.net/documents/pr/keikyu/kurihama/
+  note: >-
+    Sidings at 久里浜工場信号場 tagged 1067 mm (from the 2007 import of the national land data). The diagram
+    (figure 021_01) draws 久里浜工場信号場, 久里浜工場 and 久里浜検車区 with 1435 mm track only.
+- way: 239376114
+  gauge: "1067"
+  source: https://www.haisenryakuzu.net/documents/jr/tokai/kansai/
+  note: >-
+    A crossover at 八田 on JR関西本線 between the main line (way 800279839) and a siding (way 800279838),
+    tagged 1435 mm. The diagram (figure 010_03) draws 八田 with 1067 mm track only.
+- way: 88161491
+  gauge: "1435"
+  source: https://trafficnews.jp/post/681308
+  note: >-
+    A siding at 陶 on 琴電琴平線 tagged 1067 mm; it leaves the line (way 88161492) at two switches. The
+    article gives the gauge of 琴平線 as 1435 mm, and no 1067 mm track joins 琴電.
+- way:
+    - 677562914
+    - 677562915
+  gauge: "1435"
+  source: https://trafficnews.jp/post/96494
+  note: >-
+    Tracks of 平井車庫 on 阪急宝塚本線 tagged 1067 mm, between 1435 mm tracks of the line and the depot (ways
+    31128241, 1004737064 and 677530162). The article lists 阪急電鉄 among the 1435 mm railways; the
+    depot also keeps the cars of 能勢電鉄
+    (https://www.kobe-np.co.jp/news/hanshin/202111/0014833122.shtml).
+- way:
+    - 875115950
+    - 875115951
+    - 875115952
+    - 875115953
+    - 875115954
+    - 875115955
+    - 1044795285
+    - 1384796066
+  gauge: "1067"
+  source: https://trafficnews.jp/post/599863
+  note: >-
+    The tracks of 東舞鶴 on JR小浜線 tagged 914 mm, between ways of the line tagged 1067 mm. JR 在来線 are
+    1067 mm except the lines listed in https://trafficnews.jp/post/96494, and the article reports
+    京都丹後鉄道's 1067 mm 丹後くろまつ running onto 小浜線.
+- way:
+    - 538459090
+    - 538459091
+    - 538459092
+    - 1539927987
+  gauge: "1067"
+  source: https://www.haisenryakuzu.net/documents/jr/east/sagami/
+  note: >-
+    Tracks at 茅ケ崎 between 相模線 and 東海道本線 tagged 1000 mm. The diagram (figure 01) draws 相模線 and the
+    sidings of 茅ヶ崎運輸区 joining 東海道本線 in the same 1067 mm line style.
+- way: 232717458
+  gauge: "1067"
+  source: https://www.haisenryakuzu.net/documents/jr/east/sobu/
+  note: >-
+    A siding at 横芝 on 総武本線 tagged 1676 mm. The diagram (figure 09) draws the sidings of 横芝 off the
+    1067 mm main line in the same style.
+- way: 292403241
+  gauge: "1435"
+  source: https://www.haisenryakuzu.net/documents/jr/east/ou_1/
+  note: >-
+    A siding at 村山 on 奥羽本線 (山形線, 1435 mm) tagged 1000 mm. The diagram (figure 030_07) draws it as a
+    non-electrified 1435 mm track from the platform track to a building.
+- way: 1148115012
+  gauge: "1067"
+  source: https://www.haisenryakuzu.net/documents/jr/hokkaido/senmo/
+  note: >-
+    A siding at 細岡 on 釧網本線 (1067 mm), tagged 1435 mm since changeset 185423457 without a source. The
+    diagram (figure 010_01) has no 1435 mm track on 釧網本線.
+- way: 188412581
+  gauge: unknown
+  source: https://www.pref.yamanashi.jp/linear-ss/soukai.html
+  note: >-
+    A bridge of the 山梨リニア実験線 tagged railway=monorail, between ways of the line tagged railway=rail
+    without a gauge (188412579 and 188412586); all three are monorail=maglev. The page describes the
+    test line as one 42.8 km line, so the bridge gets the gauge key of the rest of it.

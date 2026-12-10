@@ -5,7 +5,7 @@ from collections import defaultdict
 from dataclasses import dataclass
 from typing import Any
 
-from .expected import CheckResult
+from .expected import CheckResult, KnownBreak
 from .graph import SNAP_M, BuildResult
 from .model import FLAG_FREIGHT_ONLY, FLAG_LINEAR_MOTOR, FLAG_SIDING, KINDS, NO_NAME
 from .rules import Rules, compute_networks
@@ -143,13 +143,47 @@ def diff_networks(
     }
 
 
+def gauge_break_report(build: BuildResult, known: list[KnownBreak]) -> dict[str, Any]:
+    """Every join between tracks with no common gauge, with the entry of
+    data/expected/*.yaml that confirms it; an unconfirmed join and an entry that
+    matches no join fail the build (docs/data.md#gauge-breaks)."""
+    by_node = {node: k for k in known for node in k.nodes}
+    found = {b.node for b in build.gauge_breaks}
+    items = []
+    for b in build.gauge_breaks:
+        entry = by_node.get(b.node)
+        item: dict[str, Any] = {
+            "node": b.node,
+            "lon": round(b.point[0], 6),
+            "lat": round(b.point[1], 6),
+            "ways": [{"way": way, "gauges": list(gauges)} for way, gauges in b.ways],
+            "status": ("unverified" if entry.unverified else "known") if entry else "unchecked",
+        }
+        if entry:
+            item["name"] = entry.name
+            item["source"] = entry.source
+        items.append(item)
+    stale = [{"node": node, "name": k.name} for k in known for node in k.nodes if node not in found]
+    unchecked = sum(1 for item in items if item["status"] == "unchecked")
+    return {
+        "count": len(items),
+        "unchecked": unchecked,
+        "unverified": sum(1 for item in items if item["status"] == "unverified"),
+        "items": items,
+        "stale": stale,
+        "failed": bool(unchecked or stale),
+    }
+
+
 def build_report(
     build: BuildResult,
     build_id: str,
     checks: list[CheckResult],
     diff: dict[str, Any] | None,
+    known_breaks: list[KnownBreak] | None = None,
 ) -> dict[str, Any]:
     graph = build.graph
+    breaks = gauge_break_report(build, known_breaks or [])
     by_kind: dict[str, dict[str, float]] = {kind: {"active": 0.0, "suspended": 0.0} for kind in KINDS}
     gauge_length: dict[str, float] = defaultdict(float)
     unknown: dict[int, float] = defaultdict(float)
@@ -363,6 +397,7 @@ def build_report(
             ],
         },
         "previous": diff,
+        "gauge_breaks": breaks,
         "expected": [
             {
                 "name": r.check.name,
@@ -373,7 +408,7 @@ def build_report(
             }
             for r in checks
         ],
-        "ok": not failed_checks and not diff_failed and not build.override_problems,
+        "ok": not failed_checks and not diff_failed and not build.override_problems and not breaks["failed"],
     }
 
 
@@ -414,6 +449,24 @@ def report_markdown(report: dict[str, Any]) -> str:
     ]
     for item in report["expected"]:
         lines.append(f"| {item['status']} | {_cell(item['name'])} | {_cell(item['detail'])} |")
+    breaks = report["gauge_breaks"]
+    lines += [
+        "",
+        "## Joins between tracks with no common gauge",
+        "",
+        (
+            f"Count: {breaks['count']}, unchecked: {breaks['unchecked']}, unverified: {breaks['unverified']}. A join"
+            " is checked when an entry under `gauge_breaks` in data/expected/*.yaml cites a source that confirms it"
+            " (`unverified` when no source settles it); an unchecked join fails the build until an override fixes"
+            " it or such an entry is added."
+        ),
+        "",
+    ]
+    for b in breaks["items"]:
+        ways = ", ".join(f"{_osm('way', w['way'])} ({';'.join(w['gauges'])})" for w in b["ways"])
+        label = f"{b['status']}: {_cell(b['name'])}" if b["status"] != "unchecked" else "FAIL unchecked"
+        lines.append(f"- {label}: {_osm('node', b['node'])} at {b['lat']}, {b['lon']}; {ways}")
+    lines += [f"- FAIL entry matches no join: node {s['node']} ({_cell(s['name'])})" for s in breaks["stale"]]
     gauge = report["gauge"]
     lines += [
         "",
