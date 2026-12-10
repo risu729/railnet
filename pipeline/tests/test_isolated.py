@@ -232,7 +232,7 @@ def _alone(tmp_path, **tags):
         {"railway": "funicular", "operator": "高尾登山電鉄"},
     ],
 )
-def test_a_named_heritage_line_or_a_funicular_is_a_line_of_its_own(tmp_path, tags):
+def test_a_named_preserved_line_or_an_operated_funicular_is_a_line_of_its_own(tmp_path, tags):
     assert not flagged(_alone(tmp_path, **tags), 11)
 
 
@@ -250,7 +250,7 @@ def test_a_named_heritage_line_or_a_funicular_is_a_line_of_its_own(tmp_path, tag
         {"railway": "funicular"},
     ],
 )
-def test_unnamed_or_service_heritage_track_stays_isolated(tmp_path, tags):
+def test_rides_inclines_and_unnamed_or_service_heritage_track_stay_isolated(tmp_path, tags):
     assert flagged(_alone(tmp_path, **tags), 11)
 
 
