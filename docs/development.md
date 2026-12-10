@@ -15,7 +15,7 @@
 
 Linux か WSL で mise を使う。道具のロックは、GitHub がホストする CI に合わせて `linux-x64` を対象にしている。
 
-`mise.toml` はモノレポのルートで、`pipeline` と `apps/web` は、それぞれのタスクを持つ `mise.toml` のある設定のルートである（`mise run //pipeline:<タスク>` のように動かす）。ルートの `mise.lock` がすべての道具をロックする。ルートで固定するのは次のもの。
+`mise.toml` はモノレポのルートで、`pipeline` と `apps/web` は、それぞれのタスクを持つ `mise.toml` のある設定のルートである（`mise run //pipeline:<task>` のように動かす）。ルートの `mise.lock` がすべての道具をロックする。ルートで固定するのは次のもの。
 
 - Web アプリの bun と Node、パイプラインの Python と uv。
 - conda-forge の tippecanoe（`conda:tippecanoe`）。mise の registry にも aqua にも無い。
@@ -49,7 +49,7 @@ Web アプリの依存関係は `apps/web/bun.lock` でロックし、そのタ�
 
 | タスク | すること |
 | --- | --- |
-| `mise run //pipeline:test` | 合成のフィクスチャで pytest。tippecanoe の実行とファイル数の上限の確認を含む |
+| `mise run //pipeline:test` | 合成のフィクスチャで pytest。tippecanoe の実行とファイルの上限（budget）の確認を含む |
 | `mise run //pipeline:build -- <input.osm.pbf> [--previous <networks.json>] [--accept-changes]` | 抽出し、グラフを作り、`dist/graph/<build_id>/`・`work/segments.geojsonseq`・`work/boundaries.geojsonseq`・`work/networks.json`・`work/report.md` を書く。検証が失敗すると 1 で終わる |
 | `mise run //pipeline:tiles` | 最後のビルドを `dist/tiles/<build_id>/` にタイル化し、上限を確かめ、`dist/latest.json` を書く。tippecanoe がズーム 12 で地物を落とさなければならないときは失敗する |
 | `mise run //pipeline:update-extract -- <extract.osm.pbf>` | `pyosmium-up-to-date` で抽出ファイルを更新し、要るときだけ落とす。`downloaded`・`updated`・`unchanged` を出す（[データ](data.md#openstreetmap-の抽出ファイル)） |

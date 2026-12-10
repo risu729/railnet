@@ -27,7 +27,7 @@
 ## 結果
 
 - 電化が変わる所でブロックが分かれるので、ビルドのブロックとリンクが増える。既定の網は変わらない。
-- 7 線のどれかの名前を持つがその線でない way や、別の名前の線の一部は、誤った駆動になる。[`data/expected/linear-motor.yaml`](../../data/expected/linear-motor.yaml) の `same` のチェックは、`splitLinear` で線がばらばらになると失敗する。
+- 7 線のどれかの名前を持つがその線でない way や、7 線の一部なのに別の名前を持つ way は、誤った駆動になる。[`data/expected/linear-motor.yaml`](../../data/expected/linear-motor.yaml) の `same` のチェックは、`splitLinear` で線がばらばらになると失敗する。
 - 無い電化は、無い軌間と同じように隣から推定する。残りは `unknown` で、電化を問うときは `unknown` とだけ繋がり、ビルドの報告に挙げる。
 
 ## 確かめ方

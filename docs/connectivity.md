@@ -5,7 +5,7 @@
 ## 含める OSM の way
 
 - `railway=rail`・`narrow_gauge`・`subway`・`light_rail`・`tram`・`monorail`・`funicular`（ケーブルカー）。`railway:preserved=yes` の線路（と古い形の `railway=preserved`）は営業中の線路とみなす。
-- `railway=disused` と、ほかの `railway` の値の無い way の `disused:railway=<上の種別のどれか>` は、状態を休止にする。OSM の disused は、レールがまだ残っていることを表す。`disused:railway=platform` などと、`railway=abandoned` も付いた way は含めない。`end_date` が OSM データの日付以前の disused の線路は、レールが残っている廃止された線とみなし、これも含めない。札沼線 北海道医療大学–新十津川（`end_date` は最終運行日）がその例。`end_date` がそれより後なら、これから廃止される線である。2027-04-01 の廃止まで休止の 久留里線 久留里–上総亀山 は休止のまま残る。OSM には廃止だけを表すタグが無いので、ビルドの報告にそうした線を名前と日付ですべて挙げ、休止なだけの線は `status` の補正で戻す。
+- `railway=disused` と、ほかの `railway` の値の無い way の `disused:railway=<one of the kinds above>`（上の種別のどれか） は、状態を休止にする。OSM の disused は、レールがまだ残っていることを表す。`disused:railway=platform` などと、`railway=abandoned` も付いた way は含めない。`end_date` が OSM データの日付以前の disused の線路は、レールが残っている廃止された線とみなし、これも含めない。札沼線 北海道医療大学–新十津川（`end_date` は最終運行日）がその例。`end_date` がそれより後なら、これから廃止される線である。2027-04-01 の廃止まで休止の 久留里線 久留里–上総亀山 は休止のまま残る。OSM には廃止だけを表すタグが無いので、ビルドの報告にそうした線を名前と日付ですべて挙げ、休止なだけの線は `status` の補正で戻す。
 - `data/overrides.yaml` が足したり変えたりする way（[データ](data.md#補正)）。補正で way を足せるのは、`railway` か `disused:railway` のキーがあるときだけ（たとえば、レールが残っている `railway=abandoned` の線路）。足した way の種別は、ライフサイクルのタグがほかの種別を示さない限り `rail` になる。
 
 含めないもの：`construction`・`abandoned`・`razed`・`proposed`・`miniature`、トロリーバス、索道。
@@ -25,7 +25,7 @@
 OSM では、側線や車両基地の線路が、分かれる元の線の数 m 手前で止まっていたり、扇形庫の線路が、それ自体は線路でない転車台で終わっていたりすることがよくある。パイプラインは補正の後で次の繋ぎ目を足し、それぞれをビルドの報告に挙げる。
 
 - 転車台と遷車台：`railway=turntable` か `railway=traverser` の輪郭の中か、そこから 2 m 以内にある、含める way の途切れた端を 1 つの node にする。転車台の上の車両は、そこで終わるどの線路にも行ける。
-- 途切れた端：ほかの含める way と共有していない way の端を、2 m（`SNAP_M`）以内のいちばん近いほかの線路に繋ぐ。2 本の way は同じ高さ（`layer` が等しく、`bridge` と `tunnel` がどちらにも有るか、どちらにも無い）で、`gauge` のタグがどちらにもあるときは軌間を共有していなければならない。モノレール・ゴムタイヤの線路・ケーブルカーは同じ種類どうしだけを繋ぐ。線路の中心がここまで近づくのは、一方の線路が他方に合流する所だけで、並ぶ線路は路面電車でも 3 m ほど以上離れている。相手の way の node から 0.5 m 以内に来る端はその node に繋ぎ、それ以外では、その点で相手の way に新しい node（負の ID で、OSM の node ではない）を足す。
+- 途切れた端：ほかの含める way と共有していない way の端を、2 m（`SNAP_M`）以内のいちばん近いほかの線路に繋ぐ。2 本の way は同じ高さ（`layer` が等しく、`bridge` の有無と `tunnel` の有無がそれぞれ同じ）で、`gauge` のタグがどちらにもあるときは軌間を共有していなければならない。モノレール・ゴムタイヤの線路・ケーブルカーは同じ種類どうしだけを繋ぐ。線路の中心がここまで近づくのは、一方の線路が他方に合流する所だけで、並ぶ線路は路面電車でも 3 m ほど以上離れている。相手の way の node から 0.5 m 以内に来る端はその node に繋ぎ、それ以外では、その点で相手の way に新しい node（負の ID で、OSM の node ではない）を足す。
 - どちらの規則も、`railway=railway_crossing` か `force_split` の node、または別の高さの way が通り抜ける node（[セグメント](#セグメント)）である way の端には触れず、そうした node から 5 m 以内の端は寄せない。そこで何が繋がるかは、交差と補正の規則だけで決まる。
 
 ほかの線路から 5 m 以内で繋がらないままのレールの端も、ビルドの報告に挙げる。
@@ -63,7 +63,7 @@ OSM では、側線や車両基地の線路が、分かれる元の線の数 m �
 
 電化のキーは `electrified`・`voltage`・`frequency` から読む。
 
-- `frequency=0` なら `dc:<電圧>:<集電方式>`（たとえば `dc:1500:contact_line` や `dc:600:rail`）、それ以外は `ac:<電圧>:<周波数>:<集電方式>`（たとえば `ac:20000:50:contact_line`）。集電方式は `electrified` の値で、`contact_line`・`rail`・`4th_rail`・`ground-level_power_supply` のどれか。
+- `frequency=0` なら `dc:<volts>:<supply>`（たとえば `dc:1500:contact_line` や `dc:600:rail`）、それ以外は `ac:<volts>:<hertz>:<supply>`（たとえば `ac:20000:50:contact_line`）。volts は電圧、hertz は周波数、supply は集電方式で、集電方式は `electrified` の値で、`contact_line`・`rail`・`4th_rail`・`ground-level_power_supply` のどれか。
 - `frequency` の無い `voltage` は、3000 V までなら直流とする。それを超えると電化は読めないものとする。
 - 3 つのタグの `;` 区切りの項目は 1 つずつ組になり（項目が 1 つのタグはすべてに当てはまる）、それぞれ 1 つのキーになる。項目の数が違うリストは読めないものとする。
 - `electrified=no` は `none`。`electrified` の無い way や、タグが読めない way（`electrified=yes`、`voltage` が無い、数でない値）は、軌間が無いときと同じように、繋がっている隣からキーを取る。`unknown` の隣は無視する。決まらないものは `unknown` にし、ビルドの報告に way と読めないタグを挙げる。

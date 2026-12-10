@@ -1,5 +1,5 @@
-// The pipeline's graph of its synthetic OSM fixture (docs/connectivity.md,
-// "graph.bin"): tests/fixtures/expected-graph/ holds graph.meta.json and graph.bin, and
+// The pipeline's graph of its synthetic OSM fixture (docs/connectivity.md#graphbuild_idgraphbin):
+// tests/fixtures/expected-graph/ holds graph.meta.json and graph.bin, and
 // may hold partitions.json, the networks for each rule combination:
 // { "<rules hash, e.g. per-01110-any-0>": [[block, ...], ...] } with each network's blocks in
 // ascending order. Until the pipeline has written the fixture, the tests are skipped.
