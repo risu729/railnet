@@ -109,3 +109,9 @@ Smaller owner decisions:
   UTC (13:19 JST) the owner chose to keep them in 分け方 and to add display choices to
   表示 instead: hiding the grey track no network takes, the line width and the opacity
   of the other tracks while a network is selected ([web app](web.md#interface)).
+- 2026-12-10 05:44 UTC (14:44 JST): asked whether the amusement park rides and the
+  inclines with no operator that the first build of 02:27 showed should be on the map,
+  the owner chose to show them all. Every funicular and every named track with
+  `usage=tourism`, `railway:preserved=yes` or `railway=preserved` counts as running
+  track for the isolated-track rules again; `service` track and unnamed heritage or
+  tourist track do not count this way ([connectivity](connectivity.md#isolated-track)).

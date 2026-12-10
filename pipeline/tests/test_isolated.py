@@ -225,32 +225,28 @@ def _alone(tmp_path, **tags):
 @pytest.mark.parametrize(
     "tags",
     [
-        {"railway": "rail", "usage": "tourism", "railway:preserved": "yes", "name": "SLスチーム号線路"},
+        {"railway": "rail", "usage": "tourism", "name": "SLスチーム号線路"},
         {"railway": "rail", "railway:preserved": "yes", "name": "三笠トロッコ鉄道"},
         {"railway": "preserved", "name": "保存鉄道"},
-        {"railway": "funicular", "name": "高尾山ケーブル", "operator": "高尾登山電鉄"},
-        {"railway": "funicular", "operator": "高尾登山電鉄"},
+        {"railway": "funicular", "name": "高尾登山電鉄"},
+        {"railway": "funicular"},
     ],
 )
-def test_a_named_preserved_line_or_an_operated_funicular_is_a_line_of_its_own(tmp_path, tags):
+def test_a_named_heritage_line_or_a_funicular_is_a_line_of_its_own(tmp_path, tags):
     assert not flagged(_alone(tmp_path, **tags), 11)
 
 
 @pytest.mark.parametrize(
     "tags",
     [
-        # A museum's unnamed display track, and named heritage track that is a siding.
+        # A museum's unnamed display track, and named heritage track or a funicular that is service track.
         {"railway": "rail", "railway:preserved": "yes"},
         {"railway": "rail", "usage": "tourism"},
         {"railway": "rail", "usage": "tourism", "name": "展示線", "service": "yard"},
-        {"railway": "funicular", "service": "siding", "operator": "高尾登山電鉄"},
-        # An amusement park's ride, and an incline with no operator.
-        {"railway": "rail", "usage": "tourism", "name": "こども汽車"},
-        {"railway": "funicular", "name": "インクライン"},
-        {"railway": "funicular"},
+        {"railway": "funicular", "service": "siding"},
     ],
 )
-def test_rides_inclines_and_unnamed_or_service_heritage_track_stay_isolated(tmp_path, tags):
+def test_unnamed_or_service_heritage_track_stays_isolated(tmp_path, tags):
     assert flagged(_alone(tmp_path, **tags), 11)
 
 
