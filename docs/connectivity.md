@@ -220,7 +220,7 @@ The viewer controls these rules; the defaults are in parentheses.
 
 | Rule | Values |
 | --- | --- |
-| `gaugeMode` | `per` (default), `dual` or `any` |
+| `gaugeMode` | `per` (default) or `dual` |
 | `includeSuspended` | `false` |
 | `includeFreight` | `true` |
 | `includeSidings` | `true` |
@@ -248,7 +248,6 @@ Passable links are then joined in a Web Worker with union-find:
   merged, so it belongs to two networks.
 - `dual`: the nodes are blocks. A link joins A and B if gauges(A) ∩ gauges(B) is not
   empty, so dual-gauge blocks bridge networks.
-- `any`: the nodes are blocks, and every link joins.
 
 The same filters apply in every gauge mode. The result gives each block a primary
 network ID, and a secondary one for dual-gauge blocks in `per` mode. Each network has
@@ -261,7 +260,7 @@ is joined, because the gauge, the electrification or the drive changes there. Th
 reasons, any of which can hold at one link:
 
 - gauge: in `per` mode the two blocks have different gauge keys (the cars of some gauge
-  stop there); in `dual` mode they have none in common; never in `any` mode;
+  stop there); in `dual` mode they have none in common;
 - electrification: the `powerMode` filter above fails;
 - drive: the `splitLinear` filter above fails.
 
@@ -283,7 +282,7 @@ blocks, 1067 mm conventional blocks on Honshu and Hokkaido, and one dual-gauge b
 | --- | --- |
 | `per`, freight included | 2 (Shinkansen, conventional) |
 | `per`, freight excluded | 3 (Shinkansen; conventional splits into Honshu and Hokkaido) |
-| `dual` or `any` | 1 |
+| `dual` | 1 |
 
 ## Published files
 

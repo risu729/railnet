@@ -51,7 +51,7 @@ def test_failures_are_reported(mini):
         {"checks": [{"name": "x", "different": ["a"]}]},
         {"checks": [{"name": "x", "same": ["a", "b"], "different": ["a", "b"]}]},
         {"checks": [{"name": "x", "same": ["a", {"gauge": "1067"}]}]},
-        {"checks": [{"name": "x", "same": ["a", "b"], "rules": {"gaugeMode": "x"}}]},
+        {"checks": [{"name": "x", "same": ["a", "b"], "rules": {"gaugeMode": "any"}}]},
         {"checks": [{"name": "x", "same": ["a", "b"], "color": 1}]},
         {"checks": [{"name": "x", "same": ["a", "b"], "unverified": "false"}]},
         {"checks": [{"name": "x", "absent": ["a"], "allow_missing": "yes"}]},

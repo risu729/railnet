@@ -56,7 +56,7 @@ const start = () => {
 test("delivers only the answer to the latest request", async () => {
   const { worker, client } = start();
   const first = client.compute(DEFAULT_RULES);
-  const second = client.compute({ ...DEFAULT_RULES, gaugeMode: "any" });
+  const second = client.compute({ ...DEFAULT_RULES, gaugeMode: "dual" });
   await Bun.sleep(0);
   worker.answer();
   expect(await first).toBeUndefined();

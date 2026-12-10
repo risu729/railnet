@@ -13,7 +13,6 @@ import type { GaugeMode, IncludeRule, PowerMode } from "../networks/rules.ts";
 export const GAUGE_MODE_LABEL: Record<GaugeMode, string> = {
   per: "軌間ごとに分ける",
   dual: "三線軌条で重なる網は繋ぐ",
-  any: "軌間を問わず繋がっていれば1つ",
 };
 
 export const INCLUDE_LABEL: Record<IncludeRule, string> = {

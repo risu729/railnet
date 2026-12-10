@@ -51,7 +51,7 @@ describe("Seikan example (docs/connectivity.md)", () => {
     expect(dual).not.toContain(primary[S.conventionalHonshu]!);
   });
 
-  for (const gaugeMode of ["dual", "any"] as const) {
+  for (const gaugeMode of ["dual"] as const) {
     test(`${gaugeMode}: one network`, () => {
       const result = run(seikan, { gaugeMode });
       expect(result.count).toBe(1);
@@ -89,7 +89,7 @@ describe("links and switches", () => {
       ],
       links: [],
     };
-    for (const gaugeMode of ["per", "dual", "any"] as const) {
+    for (const gaugeMode of ["per", "dual"] as const) {
       expect(run(crossing, { gaugeMode }).count).toBe(2);
     }
   });
@@ -121,7 +121,7 @@ describe("links and switches", () => {
   ];
   for (const [label, attributes, off, on] of cases) {
     test(`a disabled ${label} block is excluded and splits the network`, () => {
-      for (const gaugeMode of ["per", "dual", "any"] as const) {
+      for (const gaugeMode of ["per", "dual"] as const) {
         const disabled = run(chain(attributes), { gaugeMode, ...off });
         expect(disabled.count).toBe(2);
         expect(disabled.primary[1]).toBe(-1);
@@ -191,11 +191,10 @@ describe("links and switches", () => {
     expect(run(dual, { powerMode: "system" }).count).toBe(1);
   });
 
-  test("per and dual keep different gauges apart; any joins them", () => {
+  test("per and dual keep different gauges apart", () => {
     const mixed = chain({ gauges: ["1372"] });
     expect(run(mixed, { gaugeMode: "per" }).count).toBe(3);
     expect(run(mixed, { gaugeMode: "dual" }).count).toBe(3);
-    expect(run(mixed, { gaugeMode: "any" }).count).toBe(1);
   });
 
   test("a dual-gauge block bridges networks in dual mode only", () => {
@@ -266,7 +265,7 @@ describe("colours", () => {
       { splitLinear: true },
       { includeFreight: false, includeIsolated: true, powerMode: "system" },
     ];
-    for (const gaugeMode of ["per", "dual", "any"] as const) {
+    for (const gaugeMode of ["per", "dual"] as const) {
       const base = computeNetworks(graph, { ...DEFAULT_RULES, gaugeMode });
       const baseColors = colorsBySignature(base);
       let kept = 0;
