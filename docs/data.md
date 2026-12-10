@@ -246,6 +246,24 @@ mapped with one gauge, or a way without a `gauge` tag whose gauge cannot be infe
 bogie-exchange shed. A break at a point that an automatic join added (a negative node
 ID, which changes between builds) cannot be listed and is fixed in the overrides.
 
+The check also counts as breaks the ends of short networks of one gauge: a node where
+the rail of one gauge ends (no other way there has that gauge) while a way that shares
+another gauge with it goes on, when the network of that gauge, counted as in `per`
+mode over all blocks, is shorter than 20 km (`SHORT_GAUGE_NETWORK_KM` in
+[`graph.py`](../pipeline/src/railnet_pipeline/graph.py)). Real track like this exists,
+such as a three-rail stub whose 1067 mm rail ends at a buffer stop, but a short
+network of this kind is more often cut off by one way that is tagged with only one
+gauge of three-rail track: 京急逗子線 at 六浦 (way 154860289) was tagged 1435 mm
+between three-rail ways, which left the 1067 mm tracks of 総合車両製作所横浜事業所 in
+a 3.5 km network of their own instead of the JR network. The owner pointed this out on
+2026-12-10 04:12 UTC (13:12 JST) and asked at 04:19 UTC (13:19 JST) that such errors
+be found as a whole. A longer network is left out: every large network has places
+where the rail of one gauge ends with three-rail track, such as the dual-gauge sections
+of 奥羽本線, and a large network cut in two shows up in the expected connectivity
+checks. The report
+marks these entries with the gauge and length of the short network, and they are
+listed under `gauge_breaks` like the others.
+
 Every build lists the breaks in the report, with their node, point and ways. Each one
 must be settled by an outside source, the same way as an override: a wrong one is
 corrected in `data/overrides.yaml`, and a real one is listed under `gauge_breaks` in

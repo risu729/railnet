@@ -31,8 +31,16 @@ def test_a_siding_of_another_gauge_is_a_break(tmp_path):
     assert build.gauge_breaks[0].point == pytest.approx((140.001, LAT))
 
 
-def test_a_siding_that_shares_a_gauge_is_not_a_break(tmp_path):
-    assert _junction(tmp_path, "1067;1435").gauge_breaks == []
+def test_a_short_dual_gauge_siding_is_the_end_of_a_short_network(tmp_path):
+    """The siding shares 1067 mm with the line, but its 1435 mm rail ends at the join
+    after a network of a few hundred metres."""
+    [end] = _junction(tmp_path, "1067;1435").gauge_breaks
+    assert end.node == 2 and end.short_network is not None and end.short_network[0] == "1435"
+    assert end.short_network[1] == pytest.approx(0.14, abs=0.01)
+
+
+def test_a_siding_that_shares_its_only_gauge_is_not_a_break(tmp_path):
+    assert _junction(tmp_path, "1067").gauge_breaks == []
 
 
 def test_a_dual_gauge_way_where_its_gauges_part_is_not_a_break(tmp_path):
@@ -112,3 +120,42 @@ def test_gauge_break_entries_are_parsed_and_checked():
             parse_expected({"gauge_breaks": [bad]}, "f.yaml")
     with pytest.raises(ExpectedError):
         parse_expected({"bbox": [0, 0, 1, 1]}, "f.yaml")
+
+
+def _rokuura(tmp_path, middle: str, overrides=None):
+    """Three-rail ways 1 and 3 with way 2 (`middle`) between them; 1067 mm way 4 runs on
+    from way 3 for about 30 km, and 1435 mm way 5 for about 30 km from way 1."""
+    nodes = {
+        1: (140.0, LAT),
+        2: (140.001, LAT),
+        3: (140.002, LAT),
+        4: (140.003, LAT),
+        5: (140.35, LAT),
+        6: (139.65, LAT),
+    }
+    ways = {
+        1: ([1, 2], rail("1067;1435")),
+        2: ([2, 3], rail(middle)),
+        3: ([3, 4], rail("1067;1435")),
+        4: ([4, 5], rail("1067")),
+        5: ([6, 1], rail("1435")),
+    }
+    return build_osm(tmp_path / "a.osm.pbf", nodes, ways, overrides=overrides)
+
+
+def test_a_way_tagged_with_too_few_gauges_cuts_off_a_short_network(tmp_path):
+    """Way 2 is tagged 1435 mm only, so the 1067 mm rail of way 1 is a short network
+    that ends at both of its nodes; the 1067 mm network of ways 3 and 4 is about 32 km
+    long, so its end at node 3 is not reported."""
+    ends = _rokuura(tmp_path, "1435").gauge_breaks
+    assert [(end.node, end.short_network and end.short_network[0]) for end in ends] == [(1, "1067"), (2, "1067")]
+    assert ends[1].ways == ((1, ("1067", "1435")), (2, ("1435",)))
+    report = build_report(_rokuura(tmp_path, "1435"), "test", [], None, [])
+    assert not report["ok"] and report["gauge_breaks"]["items"][0]["short_network"]["gauge"] == "1067"
+    assert "end of a 0.085 km 1067 network" in report_markdown(report)
+
+
+def test_the_right_gauge_joins_the_short_network(tmp_path):
+    assert _rokuura(tmp_path, "1067;1435").gauge_breaks == []
+    overrides = [{"way": 2, "gauge": "1067;1435", "source": "https://example.com/diagram"}]
+    assert _rokuura(tmp_path, "1435", overrides=overrides).gauge_breaks == []
