@@ -682,3 +682,76 @@
     A bridge of the 山梨リニア実験線 tagged railway=monorail, between ways of the line tagged railway=rail
     without a gauge (188412579 and 188412586); all three are monorail=maglev. The page describes the
     test line as one 42.8 km line, so the bridge gets the gauge key of the rest of it.
+# 札幌市営地下鉄 runs on rubber tyres with a central guide rail, but OSM tags its track
+# gauge=1067 (or no gauge), so it joined other 1067 mm track wherever OSM drew a join.
+- way:
+    - 31611437
+    - 31611467
+    - 31612482
+    - 31612693
+    - 31612695
+    - 31612698
+    - 613951615
+    - 613951616
+    - 613951617
+    - 613951618
+    - 670682308
+    - 712159765
+    - 819890804
+    - 819890805
+    - 819890806
+    - 819890807
+    - 819890808
+    - 819890809
+    - 819890810
+    - 836252560
+    - 836252561
+    - 836252562
+    - 836252563
+    - 836754966
+    - 836754967
+    - 836754968
+    - 836754969
+    - 888514468
+    - 888514469
+    - 888514470
+    - 888514471
+    - 888514472
+    - 888514473
+    - 888514474
+    - 888514475
+    - 888514476
+    - 888514477
+    - 888514478
+    - 888514479
+    - 888514480
+    - 888514481
+    - 888514482
+    - 888514483
+    - 888514484
+    - 888514485
+    - 888514486
+    - 888514487
+    - 888514488
+    - 888514489
+    - 888514490
+    - 888514491
+    - 888514492
+    - 888514493
+    - 888514494
+    - 888514495
+    - 888514496
+    - 888514497
+    - 888514498
+    - 1099302599
+    - 1121226329
+    - 1121226330
+    - 1121226331
+    - 1121226332
+  gauge: agt
+  source: https://www.city.sapporo.jp/st/subway/gaiyo/gaiyo.html
+  note: >-
+    The city's page says 札幌's subway adopted rubber tyres with a central guide rail (ゴムタイヤによる
+    中央案内軌条方式). These are the ways of 南北線, 東西線 and 東豊線 in the networks of build
+    20261209T212055Z, including the ones without a gauge tag (613951615 to 613951618 and 670682308): next to
+    agt track they would stay unknown, since gauges are not inferred from rubber-tyred track.

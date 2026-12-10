@@ -267,7 +267,8 @@ are checked on the first real build:
 - the share of track without `gauge`, mostly expected on sidings;
 - how rubber-tyred systems (Sapporo Municipal Subway, AGT lines) are tagged, and
   whether `rubber_tyres=yes`, `tyres=rubber` or `wheels=rubber` finds them, or overrides
-  have to set `gauge: agt`;
+  have to set `gauge: agt` (札幌市営地下鉄 is tagged `gauge=1067`, so on 2026-12-10 an
+  override set its ways to `agt`);
 - whether the station and line names in `data/expected/hokkaido-tohoku.yaml` match the
   OSM names (in
   [run 48355064914](https://github.com/risu729/railnet/actions/runs/48355064914) no
