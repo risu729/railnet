@@ -320,6 +320,22 @@ def build_report(
                 for p in build.isolated[:LIST_LIMIT]
             ],
         },
+        "abolished": {
+            "count": len(build.abolished),
+            "km": round(sum(line.km for line in build.abolished), 3),
+            "items": [
+                {
+                    "name": line.name,
+                    "end_date": line.end_date,
+                    "km": round(line.km, 3),
+                    "ways": line.ways,
+                    "way": line.way,
+                    "lon": round(line.point[0], 5),
+                    "lat": round(line.point[1], 5),
+                }
+                for line in build.abolished[:LIST_LIMIT]
+            ],
+        },
         "untagged_shared_nodes": {
             "count": len(build.untagged_shared_nodes),
             "items": build.untagged_shared_nodes[:LIST_LIMIT],
@@ -514,6 +530,14 @@ def report_markdown(report: dict[str, Any]) -> str:
     lines += [
         f"- {_network(p['name'])}: {p['km']} km, longest way {_osm('way', p['way'])} at {p['lat']}, {p['lon']}"
         for p in isolated["items"][:50]
+    ]
+    abolished = report["abolished"]
+    lines += ["", "## Abolished track left out (disused with `end_date`)", ""]
+    lines += [f"Lines: {abolished['count']}, {abolished['km']} km in all", ""]
+    lines += [
+        f"- {_network(a['name'])}, end_date {a['end_date']}: {a['km']} km in {a['ways']} ways, longest "
+        f"{_osm('way', a['way'])} at {a['lat']}, {a['lon']}"
+        for a in abolished["items"][:100]
     ]
     shared = report["untagged_shared_nodes"]
     lines += ["", "## Shared nodes where two ways pass through without `railway=railway_crossing`", ""]

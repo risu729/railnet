@@ -82,6 +82,25 @@ checks:
     absent:
       - station: 新十津川
       - station: 夕張
+  - name: Abolished branches stay absent with every switch on (札沼線, 石勝線 夕張支線)
+    source: https://ja.wikipedia.org/wiki/札沼線
+    note: >-
+      Owner, 2026-12-10 02:40 UTC: abolished sections are left off the map. 札沼線
+      北海道医療大学-新十津川 was abolished on 2020-05-07; OSM keeps it as railway=disused with
+      end_date 2020-04-17, its last day of service.
+    allow_missing: true
+    rules:
+      includeSuspended: true
+      includeIsolated: true
+    absent:
+      - line: JR札沼線
+        bbox:
+          - 141.55
+          - 43.24
+          - 141.95
+          - 43.65
+      - station: 新十津川
+      - station: 夕張
   - name: 道南いさりび鉄道 joins 函館本線 at 五稜郭 and the Seikan line at 木古内
     same:
       - station: 五稜郭
@@ -426,8 +445,11 @@ checks:
           - 42.95
           - 141.5
           - 43.15
-  - name: Sapporo subway 東西線 and 東豊線 are connected
-    unverified: true
+  - name: Sapporo subway 東西線 and 東豊線 are connected (2～3号連絡線)
+    source: https://www.city.sapporo.jp/somu/koho-shi/201204/documents/201204chuo03.pdf
+    note: >-
+      東豊線 cars reach the 西車両基地 through the connector from past さっぽろ to 西11丁目. OSM does not
+      draw it; data/overrides.yaml joins the two lines.
     same:
       - line:
           - 札幌市営地下鉄東西線

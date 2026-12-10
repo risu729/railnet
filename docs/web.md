@@ -52,10 +52,10 @@ coordinates), is written by `scripts/make-sample.ts` and is not committed.
 
 `src/networks/compute.ts` implements [the rules](connectivity.md#rules): a block is
 enabled when it passes every `include*` switch; union-find (path halving, union by
-size) runs over (block, gauge) nodes in `per` mode and over blocks in `dual` and `any`
+size) runs over (block, gauge) nodes in `per` mode and over blocks in `dual`
 mode. Networks are numbered by rank, longest first, with ties going to the network
 that holds the lowest block index, so the same graph and rules always give the same
-numbers and colours. For each block the result gives a primary network and, for a
+numbers. For each block the result gives a primary network and, for a
 multi-gauge block in `per` mode, a secondary one (the lower rank is primary). For each
 network it gives the total length (a dual-gauge block counts in both of its networks),
 the gauge bitmask, the number of blocks, and the representative name: the name with the
@@ -123,9 +123,23 @@ the loaded tiles, before the per-block bounding boxes.
   tile of a source again when a data-driven paint property changes. A selection
   therefore sets `sel` on the blocks that enter or leave it, and dims the other layers
   by changing their constant `line-opacity`.
-- Colours: 16 hand-picked distinct colours for the 16 longest networks, then
-  golden-angle hues; networks shorter than 2 km are grey, and disabled blocks light
-  grey and translucent.
+- Colours: a network's colour depends only on its own tracks, so a rule change keeps the
+  colour of every network it does not change (owner, 2026-12-10 02:27 UTC (11:27 JST):
+  「オプション変えても色変わらないようにして」「関係ないとこの色ね」). The palette is 16
+  hand-picked distinct colours, then golden-angle hues. Each network has an anchor: its
+  node (block and gauge bit) on the longest block, preferring blocks that no `include*`
+  switch disables and that are not linear-motor track; ties go to the lowest block and
+  bit. The networks under the default rules are the reference, and each takes the colour
+  of its rank, so the 16 longest get the hand-picked colours. A network whose anchor is
+  a reference network's anchor takes that colour; under the default rules every network
+  does. Any other network, such as the part of a split network that lost the anchor,
+  takes one of the first 32 palette colours (the 16 hand-picked ones and the first 16
+  hues), chosen by a hash of its anchor, skipping those of the reference networks its
+  blocks are in or linked to. Two neighbours that are both new can still share one: on
+  the 2026-12-08 build, 3 of the 200 pairs of linked networks of 2 km or more do under
+  `powerMode: "current"` and 3 of 214 under `"system"`; for any other single switch none
+  do. Networks shorter than 2 km are grey, and disabled blocks light grey and
+  translucent (`src/networks/compute.ts`, `color`, and `src/map/palette.ts`).
 - Clicking a track selects its network (the primary one; the panel offers both for a
   dual-gauge block), highlights it and dims the rest, and the panel shows the clicked
   track: name, kind, gauge, electrification (such as 直流 1500 V・架線), train
@@ -158,7 +172,7 @@ four tabs (the WAI-ARIA tabs pattern: arrow keys, Home and End; every panel stay
 mounted, so the network list keeps how far it was expanded). Icons are from
 `lucide-react`.
 
-- 分け方: only the rules that cut networks. 軌間 (the three gauge modes as radio
+- 分け方: only the rules that cut networks. 軌間 (the two gauge modes as radio
   options); 同じ車両が自分で走れる範囲 (the 電化 choice as radio options, with a
   one-line hint that an electric car keeps to one supply and that track whose
   electrification is unknown is split off, and the リニアモーターの線を分ける switch);
@@ -184,10 +198,9 @@ and for a clicked track its details (only the title is an `aria-live` region).
 Rule choices are kept in `localStorage` (`railnet:rules:v1`) and in
 the URL hash (`#rules=per-01110-any-0`: gauge mode; suspended, freight, sidings, tram
 and isolated (展示・孤立した線路) as 0 or 1; power mode; splitLinear as 0 or 1), so a
-view can be shared. A hash with four switches, from before the isolated switch, keeps it
-at its default. A hash of the form used before 2026-12-10 (`per-01111`, with the removed
-tow-only switch fourth) still opens: a 0 there becomes splitLinear, which keeps 大江戸線
-apart from 浅草線 as before, and the power mode is `any`; the hash wins over the stored
+view can be shared. Hashes and stored rules of older forms are not read (the owner
+needs no compatibility with old links): an unreadable hash is ignored, and a stored
+value that is no longer valid falls back to its default. The hash wins over the stored
 choice, and a `hashchange` (for example the browser's back button, or a shared link
 opened in the same tab) applies the rules it holds.
 

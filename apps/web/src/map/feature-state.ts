@@ -12,9 +12,9 @@ export interface BlockState {
   sel?: number;
 }
 
-/** Colour per network, by rank. */
+/** Colour per network. */
 export const networkColors = (result: NetworkResult): string[] =>
-  Array.from({ length: result.count }, (_, rank) => networkColor(rank, result.lengthM[rank]!));
+  Array.from({ length: result.count }, (_, net) => networkColor(result, net));
 
 export class AppliedStates {
   private readonly color: (string | undefined)[] = [];

@@ -12,7 +12,14 @@ alternatives are in [ADR 0002](adr/0002-client-side-connectivity-rules.md).
 - `railway=disused`, and `disused:railway=<one of the kinds above>` on a way without
   another `railway` value, get status suspended: in OSM, disused means the rails are
   still in place. `disused:railway=platform` and the like, and a way that is also
-  `railway=abandoned`, stay excluded.
+  `railway=abandoned`, stay excluded. Disused track whose `end_date` is on or before the
+  date of the OSM data is taken as a line that has been abolished (廃止) although its
+  rails remain, such as 札沼線 北海道医療大学–新十津川 (`end_date` there is the last day
+  of service), and is excluded too. A later `end_date` is an abolition still to come:
+  久留里線 久留里–上総亀山, suspended until it is abolished on 2027-04-01, stays
+  suspended. OSM has no tag for abolition alone, so the build report lists every such
+  line by name and date, and an override with `status` brings back one that is only
+  suspended.
 - Ways that `data/overrides.yaml` adds or changes ([data](data.md#overrides)). An
   override can add a way only if it has a `railway` or `disused:railway` key (for
   example `railway=abandoned` track whose rails remain); it is then kind `rail` unless
@@ -220,7 +227,7 @@ The viewer controls these rules; the defaults are in parentheses.
 
 | Rule | Values |
 | --- | --- |
-| `gaugeMode` | `per` (default), `dual` or `any` |
+| `gaugeMode` | `per` (default) or `dual` |
 | `includeSuspended` | `false` |
 | `includeFreight` | `true` |
 | `includeSidings` | `true` |
@@ -248,7 +255,6 @@ Passable links are then joined in a Web Worker with union-find:
   merged, so it belongs to two networks.
 - `dual`: the nodes are blocks. A link joins A and B if gauges(A) ∩ gauges(B) is not
   empty, so dual-gauge blocks bridge networks.
-- `any`: the nodes are blocks, and every link joins.
 
 The same filters apply in every gauge mode. The result gives each block a primary
 network ID, and a secondary one for dual-gauge blocks in `per` mode. Each network has
@@ -261,7 +267,7 @@ is joined, because the gauge, the electrification or the drive changes there. Th
 reasons, any of which can hold at one link:
 
 - gauge: in `per` mode the two blocks have different gauge keys (the cars of some gauge
-  stop there); in `dual` mode they have none in common; never in `any` mode;
+  stop there); in `dual` mode they have none in common;
 - electrification: the `powerMode` filter above fails;
 - drive: the `splitLinear` filter above fails.
 
@@ -283,7 +289,7 @@ blocks, 1067 mm conventional blocks on Honshu and Hokkaido, and one dual-gauge b
 | --- | --- |
 | `per`, freight included | 2 (Shinkansen, conventional) |
 | `per`, freight excluded | 3 (Shinkansen; conventional splits into Honshu and Hokkaido) |
-| `dual` or `any` | 1 |
+| `dual` | 1 |
 
 ## Published files
 

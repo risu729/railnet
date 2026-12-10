@@ -52,6 +52,7 @@ from .tags import (
     classify_way,
     flags_from_tags,
     gauges_from_tags,
+    is_abolished,
     is_linear_motor,
     kind_for_override,
     powers_from_tags,
@@ -151,6 +152,34 @@ class GaugeBreak:
 
 
 @dataclass
+class AbolishedLine:
+    """Disused track with an `end_date` that the build leaves out, by name and date
+    (docs/connectivity.md#included-osm-ways)."""
+
+    name: str | None
+    end_date: str
+    km: float
+    ways: int
+    way: int  # the longest way, to find it on a map
+    point: tuple[float, float]
+
+
+def _abolished(raw: RawData, overrides: Overrides) -> list[AbolishedLine]:
+    groups: dict[tuple[str, str], list[tuple[float, int, tuple[float, float]]]] = defaultdict(list)
+    for way_id, way in raw.ways.items():
+        if way_id in overrides.ways or not is_abolished(way.tags, raw.osm_timestamp[:10]):
+            continue
+        key = (way.tags.get("name", ""), way.tags["end_date"].strip())
+        groups[key].append((line_length_m(way.coords), way_id, way.coords[len(way.coords) // 2]))
+    lines = []
+    for (name, end_date), items in groups.items():
+        _, longest, point = max(items)
+        km = sum(item[0] for item in items) / 1000
+        lines.append(AbolishedLine(name or None, end_date, km, len(items), longest, point))
+    return sorted(lines, key=lambda line: (-line.km, line.way))
+
+
+@dataclass
 class OddGauge:
     way: int
     value: str  # the raw `gauge` tag, or the gauge key that did not fit the bitmask
@@ -180,6 +209,7 @@ class BuildResult:
     unpaired_crossing_ends: list[tuple[int, int]] = field(default_factory=list)
     odd_gauges: list[OddGauge] = field(default_factory=list)
     odd_powers: list[OddPower] = field(default_factory=list)
+    abolished: list[AbolishedLine] = field(default_factory=list)
     # Where linked blocks differ in what decides whether a car can run on: gauge,
     # electrification or drive. The web app shows those that the rules cut.
     boundaries: list[Boundary] = field(default_factory=list)
@@ -236,7 +266,7 @@ def _prepare_ways(
     for way_id in sorted(raw.ways):
         way = raw.ways[way_id]
         override = overrides.ways.get(way_id)
-        classified = classify_way(way.tags)
+        classified = classify_way(way.tags, raw.osm_timestamp[:10])
         if classified is None:
             if override is None:
                 continue
@@ -1080,6 +1110,7 @@ def build_graph(raw: RawData, overrides: Overrides) -> BuildResult:
         near_misses=_near_misses(ways, occurrences),
         auto_joins=sorted(auto_joins, key=lambda j: (j.reason, j.distance, j.node, j.way)),
         isolated=isolated,
+        abolished=_abolished(raw, overrides),
         untagged_shared_nodes=untagged_shared,
         unpaired_crossing_ends=sorted(set(unpaired)),
         odd_gauges=odd,
