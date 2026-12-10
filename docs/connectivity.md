@@ -6,7 +6,8 @@ alternatives are in [ADR 0002](adr/0002-client-side-connectivity-rules.md).
 
 ## Included OSM ways
 
-- `railway=rail`, `narrow_gauge`, `subway`, `light_rail`, `tram` and `monorail`.
+- `railway=rail`, `narrow_gauge`, `subway`, `light_rail`, `tram`, `monorail` and
+  `funicular` (ケーブルカー).
   `railway:preserved=yes` track (and the older `railway=preserved`) counts as active
   rail.
 - `railway=disused`, and `disused:railway=<one of the kinds above>` on a way without
@@ -25,7 +26,7 @@ alternatives are in [ADR 0002](adr/0002-client-side-connectivity-rules.md).
   example `railway=abandoned` track whose rails remain); it is then kind `rail` unless
   a lifecycle tag names another kind.
 
-Excluded: `funicular`, `construction`, `abandoned`, `razed`, `proposed`, `miniature`,
+Excluded: `construction`, `abandoned`, `razed`, `proposed`, `miniature`,
 trolleybuses and aerialways.
 
 ## Segments
@@ -64,11 +65,11 @@ the overrides, the pipeline adds these joins, and lists each in the build report
 - Dangling ends: a way end that no other included way shares is joined to the closest
   other track within 2 m (`SNAP_M`). The two ways must be on the same level (equal
   `layer`, and both or neither with `bridge` or with `tunnel`), and their `gauge` tags,
-  when both have one, must share a gauge; monorail and rubber-tyred track only join
-  their own kind. Track centres come this close only where one track merges into the
-  other: parallel tracks are about 3 m apart or more even on tramways. An end that
-  lands within 0.5 m of a node of the other way joins that node; elsewhere a new node
-  (a negative ID, never an OSM node) is added to the other way at that point.
+  when both have one, must share a gauge; monorail, rubber-tyred track and funiculars
+  only join their own kind. Track centres come this close only where one track merges
+  into the other: parallel tracks are about 3 m apart or more even on tramways. An end
+  that lands within 0.5 m of a node of the other way joins that node; elsewhere a new
+  node (a negative ID, never an OSM node) is added to the other way at that point.
 - Neither rule touches a way end that is a `railway=railway_crossing` or `force_split`
   node, and an end within 5 m of such a node is never snapped: there the crossing and
   override rules alone decide what connects.
@@ -82,7 +83,7 @@ Each segment has these attributes:
 | --- | --- |
 | gauges | Set of gauge keys, stored as a bitmask over `meta.gauges` |
 | powers | Set of electrification keys, stored as a bitmask over `meta.powers` |
-| kind | `rail`, `narrow_gauge`, `subway`, `light_rail`, `tram`, `monorail` |
+| kind | `rail`, `narrow_gauge`, `subway`, `light_rail`, `tram`, `monorail`, `funicular` |
 | status | `0` active, `1` suspended |
 | flags | Bitmask: `1` freight_only, `2` siding, `4` linear_motor, `8` isolated |
 
@@ -91,35 +92,39 @@ Each segment has these attributes:
 - Track gauges in millimetres as strings: `"1067"`, `"1372"`, `"1435"`, `"762"`,
   `"1000"` and any other value found.
 - Pseudo-gauges for systems that are not steel wheel on steel rail: `"monorail"` and
-  `"agt"` (rubber-tyred guideways, including rubber-tyred subways such as Sapporo's).
+  `"agt"` (rubber-tyred guideways, including rubber-tyred subways such as Sapporo's);
+  and `"funicular"`, since a cable-hauled car never runs onto other track whatever
+  the gauge of its rails.
 - `"unknown"`, which connects only to `"unknown"`.
 
 `gauge=1067;1435` sets both bits; values such as `1067 mm` and `standard` (1435) are
 read too. A value the pipeline cannot read (such as `1,067` or `narrow`, or the
 unreadable part of `1067;foo`) is ignored, and the build report lists the way with the
-raw value. `railway=monorail` is always `"monorail"`; `rubber_tyres=yes`,
-`tyres=rubber` or `wheels=rubber` makes a way `"agt"`; an override can set any gauge
-key. `meta.gauges` lists the numeric gauges in ascending order, then `"monorail"`,
-`"agt"` and `"unknown"`. At most 32 keys fit the bitmask: when there are more, the
-numeric gauges with the least track length become `"unknown"` until they fit (one bit
-stays for `"unknown"`), and the build report lists them.
+raw value. `railway=monorail` is always `"monorail"` and `railway=funicular` always
+`"funicular"`; `rubber_tyres=yes`, `tyres=rubber` or `wheels=rubber` makes a way
+`"agt"`; an override can set any gauge key. `meta.gauges` lists the numeric gauges in
+ascending order, then `"monorail"`, `"agt"`, `"funicular"` and `"unknown"`. At most 32
+keys fit the bitmask: when there are more, the numeric gauges with the least track
+length become `"unknown"` until they fit (one bit stays for `"unknown"`), and the build
+report lists them.
 
 A segment without a readable `gauge` takes its gauge from its connected neighbours when
 that is unambiguous; otherwise it gets `"unknown"`, and the build report lists it. A
 connected run of segments without `gauge` takes the gauge set of its neighbours when
 they all have the same set, otherwise the one gauge common to all of them; with no
 neighbours or nothing in common it is `"unknown"`. Only steel-rail neighbours count:
-a neighbour whose gauges include `"monorail"`, `"agt"` or `"unknown"` is ignored, so a
-rail never takes a pseudo-gauge from a monorail or a rubber-tyred line.
+a neighbour whose gauges include `"monorail"`, `"agt"`, `"funicular"` or `"unknown"` is
+ignored, so a rail never takes a pseudo-gauge from a monorail, a rubber-tyred line or a
+funicular.
 
 ### Flags
 
 - `1` freight_only: `usage=freight` or `usage=industrial` on a line without passenger
   service, or operator JR貨物 (JR Freight) or a 臨海鉄道 (port railway). The pipeline
   reads "without passenger service" as "not a member of a passenger route relation"
-  (`route=train`, `subway`, `light_rail`, `tram` or `monorail`), and matches the
-  operator on `日本貨物鉄道`, `JR貨物` or `臨海鉄道` in `operator`. An override's
-  `freight_only: true` or `false` sets or clears the flag.
+  (`route=train`, `subway`, `light_rail`, `tram`, `monorail` or `funicular`), and
+  matches the operator on `日本貨物鉄道`, `JR貨物` or `臨海鉄道` in `operator`. An
+  override's `freight_only: true` or `false` sets or clears the flag.
 - `2` siding: `service=siding`, `yard`, `spur` or `crossover`, or `usage=industrial` on
   a private siding. A `usage=industrial` way is a private siding (専用線), so it gets
   both siding and freight_only.
@@ -170,11 +175,16 @@ segments at every join where both have the same gauges and the same status, what
 their electrification or flags. An active piece is part of a working line when
 
 1. for a route relation that it carries (`route=railway`, `train`, `subway`,
-   `light_rail`, `tram` or `monorail`, with a name; relations are told apart by their
-   OSM ID, not their name), it shares a gauge with the longest active piece of that
-   relation and reaches it over active track of any gauge; or
-2. it has a way with `usage=main` or `branch` that is not a yard, siding or other
-   `service` track, and carries no route relation for which rule 1 fails; or
+   `light_rail`, `tram`, `monorail` or `funicular`, with a name; relations are told
+   apart by their OSM ID, not their name), it shares a gauge with the longest active
+   piece of that relation and reaches it over active track of any gauge; or
+2. it has a way that is not a yard, siding or other `service` track and that has
+   `usage=main` or `branch`, is a funicular with an `operator`, or is a named heritage
+   railway (`railway:preserved=yes` or `railway=preserved`, with a `name`), such as the
+   SLスチーム号 at the 京都鉄道博物館; and it carries no route relation for which rule 1
+   fails. A museum's unnamed display and yard track, `usage=tourism` alone (an
+   amusement park's ride), and a funicular with no operator (a farm's or a shrine's
+   incline) are not such ways; or
 3. it joins no other track at all, has a way with `usage=industrial`, `freight` or
    `military`, carries no route relation for which rule 1 fails, and has a switch (a
    join of three or more of its own segments, not counting the joins made on a mapped
@@ -217,7 +227,8 @@ the same input gives the same indices.
 
 Each block gets the name that covers most of its length, taken from the first of these
 that its ways have: names of `route=railway` relations (the line, 路線), names of
-service relations (`route=train`, `subway`, `tram`, `light_rail`, `monorail`), the
+service relations (`route=train`, `subway`, `tram`, `light_rail`, `monorail`,
+`funicular`), the
 way's `name` tag. Tile features carry the name of their own way in the same order of
 preference.
 

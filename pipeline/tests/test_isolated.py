@@ -213,3 +213,53 @@ def test_private_service_track_that_meets_only_on_a_traverser_is_isolated(tmp_pa
     build = build_osm(tmp_path / "a.osm.pbf", nodes, ways)
     assert {j.reason for j in build.auto_joins} == {"turntable"}
     assert all(flagged(build, w) for w in (101, 102, 103))
+
+
+def _alone(tmp_path, **tags):
+    """Way 11 alone, joining nothing, and a working line (way 21) elsewhere."""
+    nodes = {1: (140.0, LAT), 2: (140.001, LAT), 3: (140.1, LAT), 4: (140.101, LAT)}
+    ways = {11: ([1, 2], tags), 21: ([3, 4], rail())}
+    return build_osm(tmp_path / "a.osm.pbf", nodes, ways)
+
+
+@pytest.mark.parametrize(
+    "tags",
+    [
+        {"railway": "rail", "usage": "tourism", "railway:preserved": "yes", "name": "SLスチーム号線路"},
+        {"railway": "rail", "railway:preserved": "yes", "name": "三笠トロッコ鉄道"},
+        {"railway": "preserved", "name": "保存鉄道"},
+        {"railway": "funicular", "name": "高尾山ケーブル", "operator": "高尾登山電鉄"},
+        {"railway": "funicular", "operator": "高尾登山電鉄"},
+    ],
+)
+def test_a_named_preserved_line_or_an_operated_funicular_is_a_line_of_its_own(tmp_path, tags):
+    assert not flagged(_alone(tmp_path, **tags), 11)
+
+
+@pytest.mark.parametrize(
+    "tags",
+    [
+        # A museum's unnamed display track, and named heritage track that is a siding.
+        {"railway": "rail", "railway:preserved": "yes"},
+        {"railway": "rail", "usage": "tourism"},
+        {"railway": "rail", "usage": "tourism", "name": "展示線", "service": "yard"},
+        {"railway": "funicular", "service": "siding", "operator": "高尾登山電鉄"},
+        # An amusement park's ride, and an incline with no operator.
+        {"railway": "rail", "usage": "tourism", "name": "こども汽車"},
+        {"railway": "funicular", "name": "インクライン"},
+        {"railway": "funicular"},
+    ],
+)
+def test_rides_inclines_and_unnamed_or_service_heritage_track_stay_isolated(tmp_path, tags):
+    assert flagged(_alone(tmp_path, **tags), 11)
+
+
+def test_a_funicular_never_joins_the_rail_line_it_meets(tmp_path):
+    # A valley station where OSM lets the funicular share a node with a 1067 mm terminus.
+    nodes = {1: (140.0, LAT), 2: (140.001, LAT), 3: (140.002, LAT)}
+    ways = {11: ([1, 2], rail()), 12: ([2, 3], {"railway": "funicular", "gauge": "1067", "name": "ケーブル"})}
+    build = build_osm(tmp_path / "a.osm.pbf", nodes, ways)
+    rail_block, cable = block_of_way(build, 11), block_of_way(build, 12)
+    assert build.graph.gauge_keys(cable) == ["funicular"]
+    networks = compute_networks(build.graph, Rules())
+    assert networks.primary[rail_block] != networks.primary[cable]

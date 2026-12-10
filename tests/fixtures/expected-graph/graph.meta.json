@@ -1,6 +1,6 @@
 {
   "version": 3,
-  "build_id": "20261208T120000Z-73896300",
+  "build_id": "20261208T120000Z-5ab63648",
   "osm_timestamp": "2026-12-08T12:00:00Z",
   "gauges": [
     "1067",
@@ -22,7 +22,8 @@
     "subway",
     "light_rail",
     "tram",
-    "monorail"
+    "monorail",
+    "funicular"
   ],
   "names": [
     "U線",

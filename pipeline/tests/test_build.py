@@ -36,7 +36,7 @@ def test_build_outputs(built):
     assert re.fullmatch(r"20261208T120000Z-[0-9a-f]{8}", build_id)
     meta, graph = read_graph_dir(paths.graph_dir(build_id))
     assert meta["build_id"] == build_id and meta["osm_timestamp"] == "2026-12-08T12:00:00Z"
-    assert meta["kinds"] == ["rail", "narrow_gauge", "subway", "light_rail", "tram", "monorail"]
+    assert meta["kinds"] == ["rail", "narrow_gauge", "subway", "light_rail", "tram", "monorail", "funicular"]
     records = (paths.work / SEGMENTS_FILE).read_bytes().split(b"\x1e")[1:]
     features = [json.loads(r) for r in records]
     # One feature per block, way name and train protection, with the segments merged.
