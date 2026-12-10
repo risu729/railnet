@@ -35,7 +35,7 @@ function loadGraph(): Graph {
   return parseGraph(meta, bin as ArrayBuffer);
 }
 
-/** Every rule combination: 3 gauge modes × 32 switch settings × 3 power modes × 2. */
+/** Every rule combination: 2 gauge modes × 32 switch settings × 3 power modes × 2. */
 const everyRules = (): Rules[] =>
   GAUGE_MODES.flatMap((mode) =>
     Array.from({ length: 32 }, (_, bits) => bits.toString(2).padStart(5, "0")).flatMap((switches) =>

@@ -158,7 +158,7 @@ four tabs (the WAI-ARIA tabs pattern: arrow keys, Home and End; every panel stay
 mounted, so the network list keeps how far it was expanded). Icons are from
 `lucide-react`.
 
-- 分け方: only the rules that cut networks. 軌間 (the three gauge modes as radio
+- 分け方: only the rules that cut networks. 軌間 (the two gauge modes as radio
   options); 同じ車両が自分で走れる範囲 (the 電化 choice as radio options, with a
   one-line hint that an electric car keeps to one supply and that track whose
   electrification is unknown is split off, and the リニアモーターの線を分ける switch);
