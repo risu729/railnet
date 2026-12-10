@@ -186,3 +186,33 @@ def test_network_gaps_take_unknown_gauge_as_able_to_meet(tmp_path):
 
 def test_network_gaps_skip_track_farther_than_the_limit(tmp_path):
     assert network_gaps(_gap_build(tmp_path, 0.0006)) == []  # about 67 m
+
+
+def test_network_gaps_skip_ends_near_their_own_network(tmp_path):
+    """A siding of the main line that stops 11 m from it is in the same network."""
+    lat = 40.0
+    nodes = {1: (139.99, lat), 2: (140.01, lat), 3: (140.0, lat + 0.0001)}
+    ways = {11: ([1, 2], rail(name="本線")), 12: ([2, 3], rail(service="siding"))}
+    assert network_gaps(build_osm(tmp_path / "a.osm.pbf", nodes, ways)) == []
+
+
+def test_network_gaps_skip_suspended_track(tmp_path):
+    lat = 40.0
+    nodes = {1: (139.99, lat), 2: (140.01, lat), 3: (140.0, lat + 0.01), 4: (140.0, lat + 0.0001)}
+    ways = {11: ([1, 2], rail(name="本線")), 21: ([3, 4], {"railway": "disused", "gauge": "1067", "usage": "main"})}
+    assert network_gaps(build_osm(tmp_path / "a.osm.pbf", nodes, ways)) == []
+
+
+def test_network_gaps_pair_dual_gauge_track_by_the_gauge_that_meets(tmp_path):
+    """A 1067 mm yard stops 11 m from dual-gauge track 11, which a long 1435 mm line 12
+    continues. Only the 1067 mm network of way 11 is listed, not the 1435 mm one."""
+    lat = 40.0
+    nodes = {1: (139.99, lat), 2: (140.0, lat), 7: (140.1, lat), 3: (139.995, lat + 0.01), 4: (139.995, lat + 0.0001)}
+    ways = {
+        11: ([1, 2], rail("1067;1435", name="三線軌条")),
+        12: ([2, 7], rail("1435", name="標準軌線")),
+        21: ([3, 4], rail("1067", usage="", service="yard")),
+    }
+    [gap] = network_gaps(build_osm(tmp_path / "a.osm.pbf", nodes, ways))
+    assert (gap["way"], gap["other_way"]) == (21, 11)
+    assert gap["other_network"]["name"] == "三線軌条" and gap["other_network"]["km"] < 1

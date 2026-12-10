@@ -22,7 +22,7 @@ INDUSTRIAL = FLAG_SIDING | FLAG_FREIGHT_ONLY  # freight-only sidings, including 
 NETWORKS_VERSION = 1
 # A rail end this close to track of another network is listed for review (network_gaps).
 GAP_M = 50.0
-_GAP_CELL_DEG = 0.001  # about 110 m north-south; GAP_M must stay below one cell
+_GAP_CELL_DEG = 0.001  # about 110 m north-south; the cell size only affects speed
 UNNAMED = "(unnamed)"
 
 
@@ -184,21 +184,24 @@ def gauge_break_report(build: BuildResult, known: list[KnownBreak]) -> dict[str,
     }
 
 
-def _gauges_meet(a: frozenset[str], b: frozenset[str]) -> bool:
-    """Two tracks could carry the same cars: they share a gauge key, or one is unknown and
-    the other is steel rail."""
-    if a & b:
+def _keys_meet(a: str, b: str) -> bool:
+    """Two gauge keys could carry the same cars: they are the same, or one is unknown and the
+    other is steel rail."""
+    if a == b:
         return True
-    return (GAUGE_UNKNOWN in a and bool(b - NON_STEEL)) or (GAUGE_UNKNOWN in b and bool(a - NON_STEEL))
+    return (a == GAUGE_UNKNOWN and b not in NON_STEEL) or (b == GAUGE_UNKNOWN and a not in NON_STEEL)
 
 
 def network_gaps(build: BuildResult) -> list[dict[str, Any]]:
-    """Rail ends within GAP_M of track in another network, with isolated track counted as
-    networks of its own (Rules(includeIsolated=True)) and the two gauges able to meet.
-    One entry per pair of networks, the closest. Each is either a join that OSM misses or
-    a real separation, which someone has to check against a track diagram."""
+    """Rail ends within GAP_M of track in another network, under the default rules with
+    isolated track enabled (Rules(includeIsolated=True)), and only through gauge keys that
+    can meet. One entry per pair of networks, the closest. Each is either a join that OSM
+    misses or a real separation, which someone has to check against a track diagram."""
     graph = build.graph
     result = compute_networks(graph, Rules(includeIsolated=True))
+    # Per enabled block: its (gauge key, network) pairs and the set of its networks.
+    keyed = [[(graph.gauges[bit], net) for bit, net in pairs] for pairs in result.by_gauge]
+    nets_of = [frozenset(net for _, net in pairs) for pairs in result.by_gauge]
     degree: dict[int, int] = defaultdict(int)
     for segment in build.segments:
         degree[segment.start] += 1
@@ -207,22 +210,25 @@ def network_gaps(build: BuildResult) -> list[dict[str, Any]]:
     def cell(point: tuple[float, float]) -> tuple[int, int]:
         return (math.floor(point[0] / _GAP_CELL_DEG), math.floor(point[1] / _GAP_CELL_DEG))
 
+    def enabled(segment: Any) -> bool:
+        return segment.block >= 0 and bool(keyed[segment.block])
+
     ends: list[tuple[int, int, tuple[float, float]]] = []  # (node, segment index, point)
     cells: dict[tuple[int, int], list[int]] = defaultdict(list)
     for index, segment in enumerate(build.segments):
-        if segment.block < 0 or not result.by_gauge[segment.block]:
+        if not enabled(segment):
             continue
         for node, point in ((segment.start, segment.coords[0]), (segment.end, segment.coords[-1])):
-            if degree[node] == 1:
+            if degree[node] == 1:  # a way end that no other included way shares
                 cells[cell(point)].append(len(ends))
                 ends.append((node, index, point))
     margin_lat = GAP_M / 111_000
     margin_lon = margin_lat * 2  # generous at Japan's latitudes
-    found: dict[tuple[frozenset[int], frozenset[int]], tuple[float, int, int, int]] = {}
+    found: dict[tuple[int, int], tuple[float, int, int, int]] = {}  # (end's net, other net) -> closest
     for other, segment in enumerate(build.segments):
-        if segment.block < 0 or not result.by_gauge[segment.block]:
+        if not enabled(segment):
             continue
-        other_nets = frozenset(result.networks_of(segment.block))
+        other_nets = nets_of[segment.block]
         for a, b in pairwise(segment.coords):
             x0, y0 = cell((min(a[0], b[0]) - margin_lon, min(a[1], b[1]) - margin_lat))
             x1, y1 = cell((max(a[0], b[0]) + margin_lon, max(a[1], b[1]) + margin_lat))
@@ -230,27 +236,33 @@ def network_gaps(build: BuildResult) -> list[dict[str, Any]]:
                 for y in range(y0, y1 + 1):
                     for end in cells.get((x, y), ()):
                         node, index, point = ends[end]
-                        mine = build.segments[index]
-                        nets = frozenset(result.networks_of(mine.block))
-                        if nets & other_nets or not _gauges_meet(mine.attrs.gauges, segment.attrs.gauges):
+                        block = build.segments[index].block
+                        if nets_of[block] & other_nets:
+                            continue
+                        keys = [
+                            (mine, theirs)
+                            for key, mine in keyed[block]
+                            for other_key, theirs in keyed[segment.block]
+                            if _keys_meet(key, other_key)
+                        ]
+                        if not keys:
                             continue
                         distance = point_line_distance_m(point, [a, b])
                         if distance > GAP_M:
                             continue
-                        key = (nets, other_nets)
-                        current = found.get(key)
-                        if current is None or (distance, node) < current[:2]:
-                            found[key] = (distance, node, index, other)
+                        for key in keys:
+                            current = found.get(key)
+                            if current is None or (distance, node) < current[:2]:
+                                found[key] = (distance, node, index, other)
     # A pair seen from both sides is kept once, from the side with the closer end.
-    pairs: dict[frozenset[frozenset[int]], tuple[frozenset[int], frozenset[int]]] = {}
+    pairs: dict[frozenset[int], tuple[int, int]] = {}
     for key, value in found.items():
         both = frozenset(key)
-        if both not in pairs or (value[0], value[1]) < found[pairs[both]][:2]:
+        if both not in pairs or value[:2] < found[pairs[both]][:2]:
             pairs[both] = key
 
-    def describe(nets: frozenset[int]) -> dict[str, Any]:
-        best = max(nets, key=lambda n: (result.networks[n].length, -n))
-        network = result.networks[best]
+    def describe(net: int) -> dict[str, Any]:
+        network = result.networks[net]
         return {
             "name": None if network.name == NO_NAME else graph.names[network.name],
             "km": round(network.length / 1000, 3),
@@ -258,8 +270,8 @@ def network_gaps(build: BuildResult) -> list[dict[str, Any]]:
         }
 
     items = []
-    for key in pairs.values():
-        distance, node, index, other = found[key]
+    for mine_net, other_net in pairs.values():
+        distance, node, index, other = found[(mine_net, other_net)]
         mine, theirs = build.segments[index], build.segments[other]
         point = mine.coords[0] if mine.start == node else mine.coords[-1]
         items.append(
@@ -270,11 +282,17 @@ def network_gaps(build: BuildResult) -> list[dict[str, Any]]:
                 "distance_m": round(distance, 2),
                 "lon": round(point[0], 6),
                 "lat": round(point[1], 6),
-                "network": describe(key[0]),
-                "other_network": describe(key[1]),
+                "network": describe(mine_net),
+                "other_network": describe(other_net),
             }
         )
     return sorted(items, key=lambda i: (i["distance_m"], i["node"], i["other_way"]))
+
+
+def _gap_section(build: BuildResult) -> dict[str, Any]:
+    # Every item is listed, unlike the other lists: each one is to be checked by hand.
+    items = network_gaps(build)
+    return {"max_m": GAP_M, "count": len(items), "items": items}
 
 
 def build_report(
@@ -394,7 +412,7 @@ def build_report(
                 for m in build.near_misses[:LIST_LIMIT]
             ],
         },
-        "network_gaps": {"max_m": GAP_M, "items": network_gaps(build)},
+        "network_gaps": _gap_section(build),
         "auto_joins": {
             "turntable": sum(1 for j in build.auto_joins if j.reason == "turntable"),
             "near": sum(1 for j in build.auto_joins if j.reason == "near"),
@@ -635,7 +653,7 @@ def report_markdown(report: dict[str, Any]) -> str:
             " force_join to data/overrides.yaml or a `different` check to data/expected/."
         ),
         "",
-        f"Count: {len(gaps['items'])}",
+        f"Count: {gaps['count']} (all listed)",
         "",
     ]
     lines += [
