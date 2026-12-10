@@ -79,7 +79,7 @@ def main(argv: list[str] | None = None) -> int:
         breaks = report["gauge_breaks"]
         if breaks["failed"]:
             print(
-                f"  failed: {breaks['unchecked']} unchecked joins between tracks with no common gauge,"
+                f"  failed: {breaks['unchecked']} unchecked gauge breaks (joins with no common gauge or ends of short networks),"
                 f" {len(breaks['stale'])} gauge_breaks entries that match no join",
                 file=sys.stderr,
             )

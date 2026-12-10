@@ -144,9 +144,10 @@ def diff_networks(
 
 
 def gauge_break_report(build: BuildResult, known: list[KnownBreak]) -> dict[str, Any]:
-    """Every join between tracks with no common gauge, with the entry of
-    data/expected/*.yaml that confirms it; an unconfirmed join and an entry that
-    matches no join fail the build (docs/data.md#gauge-breaks)."""
+    """Every gauge break (a join between tracks with no common gauge, or an end of a
+    short network of one gauge), with the entry of data/expected/*.yaml that confirms
+    it; an unconfirmed break and an entry that matches no break fail the build
+    (docs/data.md#gauge-breaks)."""
     by_node = {node: k for k in known for node in k.nodes}
     found = {b.node for b in build.gauge_breaks}
     items = []
@@ -159,8 +160,8 @@ def gauge_break_report(build: BuildResult, known: list[KnownBreak]) -> dict[str,
             "ways": [{"way": way, "gauges": list(gauges)} for way, gauges in b.ways],
             "status": ("unverified" if entry.unverified else "known") if entry else "unchecked",
         }
-        if b.short_network:
-            item["short_network"] = {"gauge": b.short_network[0], "km": b.short_network[1]}
+        if b.short_networks:
+            item["short_networks"] = [{"gauge": gauge, "km": km} for gauge, km in b.short_networks]
         if entry:
             item["name"] = entry.name
             item["source"] = entry.source
@@ -454,7 +455,7 @@ def report_markdown(report: dict[str, Any]) -> str:
     breaks = report["gauge_breaks"]
     lines += [
         "",
-        "## Joins between tracks with no common gauge",
+        "## Gauge breaks: joins with no common gauge and ends of short networks",
         "",
         (
             f"Count: {breaks['count']}, unchecked: {breaks['unchecked']}, unverified: {breaks['unverified']}. Joins"
@@ -469,9 +470,8 @@ def report_markdown(report: dict[str, Any]) -> str:
     for b in breaks["items"]:
         ways = ", ".join(f"{_osm('way', w['way'])} ({';'.join(w['gauges'])})" for w in b["ways"])
         label = f"{b['status']}: {_cell(b['name'])}" if b["status"] != "unchecked" else "FAIL unchecked"
-        short = b.get("short_network")
-        end = f"end of a {short['km']} km {short['gauge']} network; " if short else ""
-        lines.append(f"- {label}: {_osm('node', b['node'])} at {b['lat']}, {b['lon']}; {end}{ways}")
+        short = "".join(f"end of a {n['km']} km network of {n['gauge']}; " for n in b.get("short_networks", []))
+        lines.append(f"- {label}: {_osm('node', b['node'])} at {b['lat']}, {b['lon']}; {short}{ways}")
     lines += [f"- FAIL entry matches no join: node {s['node']} ({_cell(s['name'])})" for s in breaks["stale"]]
     gauge = report["gauge"]
     lines += [
