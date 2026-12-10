@@ -81,9 +81,13 @@ Smaller owner decisions:
 - 2026-12-10 02:27 UTC (11:27 JST): the owner said that the 京都鉄道博物館's
   SLスチーム号 should not be hidden, and at 02:28 UTC (11:28 JST) asked why funiculars
   were not on the map. Funiculars (`railway=funicular`) are now included as kind
-  `funicular`, and a funicular or a named heritage or tourist railway counts as running
-  track for the isolated-track rules, so it is a network of its own; a museum's unnamed
-  display track stays isolated ([connectivity](connectivity.md#isolated-track)).
+  `funicular`, and a funicular with an `operator` or a named heritage railway
+  (`railway:preserved=yes` or `railway=preserved`) counts as running track for the
+  isolated-track rules, so it is a network of its own; a museum's unnamed display track
+  stays isolated ([connectivity](connectivity.md#isolated-track)). A first build that
+  also counted every funicular and `usage=tourism` track showed amusement park rides
+  (こども汽車, 子供汽車) and inclines with no operator as networks, so at 03:20 UTC
+  (12:20 JST) those were left isolated.
 - 2026-12-10 02:30 UTC (11:30 JST): the owner asked that each place where a network
   splits or a gauge differs be checked against sources, not left to OSM, and named five:
   名古屋工場 (its yard shares no node with the JR track; joined at an estimated point),
