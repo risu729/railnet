@@ -9,7 +9,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
-from .expected import evaluate, load_expected
+from .expected import ExpectedError, evaluate, load_expected
 from .extract import extract
 from .graph import BuildResult, Segment, build_graph
 from .graphbin import encode_graph, graph_meta, meta_bytes
@@ -165,6 +165,10 @@ def run_build(
     """
     overrides = load_overrides(overrides_path)
     expected = [load_expected(p) for p in expected_paths or []]
+    known = [entry for file in expected for entry in file.gauge_breaks]
+    repeated = sorted({k.node for k in known if sum(1 for o in known if o.node == k.node) > 1})
+    if repeated:
+        raise ExpectedError(f"gauge_breaks list these nodes more than once: {repeated}")
     paths.work.mkdir(parents=True, exist_ok=True)
     raw = extract(source, set(overrides.ways), workdir=paths.work)
     build = build_graph(raw, overrides)
@@ -175,7 +179,7 @@ def run_build(
     if previous is not None:
         baseline = json.loads(previous.read_text(encoding="utf-8"))
         diff = diff_networks(baseline, snapshot, limits or DiffLimits(), accepted=accept_changes)
-    report = build_report(build, build_id, checks, diff)
+    report = build_report(build, build_id, checks, diff, known)
     (paths.work / NETWORKS_FILE).write_text(json.dumps(snapshot, ensure_ascii=False) + "\n", encoding="utf-8")
     (paths.work / REPORT_JSON).write_text(json.dumps(report, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     (paths.work / REPORT_MD).write_text(report_markdown(report), encoding="utf-8")
