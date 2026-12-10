@@ -277,6 +277,26 @@
   source: https://www.jrkyushu.co.jp/news/__icsFiles/afieldfile/2026/06/29/260629_hisatsu-line_2.pdf
   note: >-
     JR Kyushu, 2026-06-29: 吉松-隼人 reopens on 2026-07-12, and "八代駅～吉松駅間は、令和2年7月豪雨による被災のため引き続き不通".
+- nodes:
+    - 9793257269
+    - 9793257268
+  force_join: true
+  source: https://kumanichi.com/articles/1732588
+  note: >-
+    JR肥薩線 west of 人吉: the bridge between ways 24462759 and 1066498821 (way 1066498822, 9.5 m) was
+    destroyed in the July 2020 floods and is tagged destroyed:railway=rail, so the suspended line
+    beyond 人吉 was cut off even with suspended track included. 熊本県 and JR九州 signed the final
+    agreement to rebuild 八代-人吉 as a railway on 2025-04-01, so the bridge is joined at its two ends
+    as part of the suspended section, as the washed-out bridge of 米坂線 (tagged disused) is.
+- nodes:
+    - 9793234180
+    - 9793234181
+  force_join: true
+  source: https://kumanichi.com/articles/1732588
+  note: >-
+    JR肥薩線 east of 渡: the bridge between ways 1066495977 and 24462767 (way 1066495978, 11 m) was
+    destroyed in the July 2020 floods (destroyed:railway=rail); joined for the same reason as the
+    bridge west of 人吉, so the suspended track from 人吉 past 渡 is one section.
 # JR 米坂線 今泉-坂町 has run no trains since the floods of 2022-08-03; OSM marks only the
 # washed-out bridge between 羽前椿 and 手ノ子 (way 1130876377) disused and tags the rest as active
 # railway=rail, so the default rules cut the line at that bridge instead of at 今泉. These are the
@@ -1754,25 +1774,24 @@
     名古屋市営地下鉄 藤が丘工場: way 858731721 (233 m) stops 11.5 m from depot way 858731723; joined
     at its south end, an estimate.
 - nodes:
-    - 9793257269
-    - 9793257268
+    - 2212673249
+    - 2212673234
   force_join: true
-  source: https://kumanichi.com/articles/1732588
+  source: https://maps.gsi.go.jp/#18/35.554541/140.118924/&base=ort
   note: >-
-    JR肥薩線 west of 人吉: the bridge between ways 24462759 and 1066498821 (way 1066498822, 9.5 m) was
-    destroyed in the July 2020 floods and is tagged destroyed:railway=rail, so the suspended line
-    beyond 人吉 was cut off even with suspended track included. 熊本県 and JR九州 signed the final
-    agreement to rebuild 八代-人吉 as a railway on 2025-04-01, so the bridge is joined like the
-    washed-out bridge of 米坂線 (a suspended section, not an end of the line).
+    千葉貨物 (千葉臨海鉄道): in the GSI aerial photo the rails of yard way 211246475 (with 211246496 and
+    211246517, 1.16 km) run on without a break to yard way 211246532, 2.7 m from its south-west end;
+    joined at node 21.6 m away, an estimate.
 - nodes:
-    - 9793234180
-    - 9793234181
+    - 8419675640
+    - 8419675639
   force_join: true
-  source: https://kumanichi.com/articles/1732588
+  source: https://maps.gsi.go.jp/#18/33.874199/130.799053/&base=ort
   note: >-
-    JR肥薩線 east of 渡: the bridge between ways 1066495977 and 24462767 (way 1066495978, 11 m) was
-    destroyed in the July 2020 floods (destroyed:railway=rail); joined for the same reason as the
-    bridge west of 人吉, so the suspended track from 人吉 past 渡 is one section.
+    日本製鉄専用鉄道 at 八幡: in the GSI aerial photo the two tracks (ways 906717331 and 906717330) draw
+    together at the south end and enter a bridge one track wide, beyond which the other end stops at
+    a quay, so they merge before the bridge. Way 906717331 (1.62 km) stops 7.1 m from way 906717330;
+    joined at node 9.1 m away, an estimate (the switch itself is not visible).
 # Joins between tracks with no common gauge (docs/data.md#軌間の切れ目), checked one by
 # one on 2026-12-10 against track diagrams, operators and news reports. The ones that are
 # real are listed under gauge_breaks in data/expected/gauge-breaks.yaml.

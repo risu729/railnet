@@ -808,7 +808,8 @@ def _flag_isolated(
     carries; or when it joins no other track at all, has a way
     with `usage=industrial`, `freight` or `military`, and has such a way that is not
     `service` track or is named, or has a switch (a private railway of its own); or when it
-    has no route relation and the working active pieces it joins carry every gauge of it.
+    has no route relation and the working active pieces it joins carry every gauge of it
+    between them.
     A suspended piece is part of a working line when it joins one, sharing a gauge. Every
     other piece is isolated.
     """

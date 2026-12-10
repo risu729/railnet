@@ -263,7 +263,8 @@ def test_a_funicular_never_joins_the_rail_line_it_meets(tmp_path):
 
 def test_a_yard_of_one_gauge_off_a_dual_gauge_spur_of_the_line_is_not_isolated(tmp_path):
     """Line A has a three-rail spur (way 3) in its route relation; a 1435 mm yard (way 5) leaves
-    the spur. The spur carries 1435 mm, so the yard is part of the line."""
+    the spur. The spur carries 1435 mm, so the yard is part of the line (and of the small
+    1435 mm network of the spur: docs/connectivity.md, 分かっている限界)."""
     nodes = {1: (140.0, LAT), 2: (140.01, LAT), 3: (140.02, LAT), 4: (140.0201, LAT), 5: (140.0202, LAT)}
     ways = {
         1: ([1, 2], rail()),
@@ -285,13 +286,28 @@ def test_dual_gauge_yard_between_lines_of_two_gauges_is_not_isolated(tmp_path):
         3: (140.0, LAT + 0.01),
         4: (140.01, LAT + 0.0001),
         5: (140.0101, LAT + 0.0002),
+        7: (140.01, LAT + 0.00005),
     }
     ways = {
         1: ([1, 2], rail()),
         2: ([3, 4], rail(gauge="1435")),
-        5: ([2, 4], rail(gauge="1067;1435", usage="", service="yard")),
-        6: ([4, 5], rail(gauge="1435", usage="", service="siding")),
+        5: ([2, 7, 4], rail(gauge="1067;1435", usage="", service="yard")),
+        6: ([7, 5], rail(gauge="1435", usage="", service="siding")),
     }
     relations = {**route(90, "A線", 1), **route(91, "B線", 2)}
     build = build_osm(tmp_path / "e.osm.pbf", nodes, ways, relations=relations)
     assert not any(flagged(build, w) for w in (1, 2, 5, 6))
+
+
+def test_track_in_a_route_relation_is_not_made_part_of_a_line_through_another_gauge(tmp_path):
+    """Way 5 (1435 mm) is in the route relation of the 1067 mm line A but shares no gauge with
+    it; it leaves A's three-rail spur (way 3). Rule 4 is only for track without a route relation."""
+    nodes = {1: (140.0, LAT), 2: (140.01, LAT), 3: (140.02, LAT), 4: (140.0201, LAT), 5: (140.0202, LAT)}
+    ways = {
+        1: ([1, 2], rail()),
+        2: ([2, 3], rail()),
+        3: ([3, 4], rail(gauge="1067;1435", usage="", service="spur")),
+        5: ([4, 5], rail(gauge="1435", usage="", service="yard")),
+    }
+    build = build_osm(tmp_path / "f.osm.pbf", nodes, ways, relations=route(90, "A線", 1, 2, 3, 5))
+    assert not flagged(build, 3) and flagged(build, 5)
