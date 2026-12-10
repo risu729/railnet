@@ -1,0 +1,85 @@
+# Joins between tracks with no common gauge that are real (docs/data.md#gauge-breaks).
+# Format: pipeline/src/railnet_pipeline/expected.py.
+#
+# The build lists every OSM node where two ways that share no gauge join, unless a third
+# way there shares a gauge with both (where a dual-gauge track parts). Each such join was
+# checked against an outside source on 2026-12-10: a wrong join or gauge tag is corrected
+# in data/overrides.yaml, and a join that is real is listed here. `unverified: true` marks
+# the ones that no source settles; they are reported but never fail the build. A join that
+# is neither corrected nor listed fails the build, and so does an entry here that matches
+# no join.
+gauge_breaks:
+  - node: 1692589008
+    name: 新八代 gauge changer between 九州新幹線 and 鹿児島本線
+    source: https://news.mynavi.jp/article/20240804-freegaugetrain/
+    note: >-
+      OSM tags the node railway=gauge_conversion: the gauge changer of the approach line built for the
+      tests of the free gauge train (https://www.mlit.go.jp/common/000192538.pdf lists the tests on
+      九州新幹線 in 2009). The article reports that 鉄道・運輸機構 decided in 2024 to remove the test
+      facilities at 新八代, with the work to end in fiscal 2025; when the removal shows in OSM, this entry
+      matches no join and fails the build, and is removed.
+  - node:
+      - 7856613584
+      - 7856613585
+    name: 桑名 bogie exchange between 養老鉄道 and 近鉄名古屋線
+    source: https://tetsudo-ch.com/40211.html
+    note: >-
+      養老鉄道 cars go to 近鉄's 塩浜工場 by changing to temporary 1435 mm bogies at 東方信号場
+      (https://trafficnews.jp/post/129775). The article says the shed has standard-gauge rails laid outside
+      the narrow-gauge rails, not three-rail track, so no car runs through. The shed track (way 842144932)
+      has no gauge tag; it joins the 1067 mm way 239980616 and the 1435 mm way 239980595.
+  - node:
+      - 3880459878
+      - 3880459886
+      - 3880459888
+      - 3880459893
+      - 3880459910
+      - 3880459916
+      - 3880459920
+      - 3880459926
+      - 3880459967
+    name: 静岡 three-rail tracks between 静岡貨物 and the 東海道新幹線 maintenance base
+    source: https://www.haisenryakuzu.net/documents/jr/tokai/tokaido_1/
+    unverified: true
+    note: >-
+      The diagrams (figure 050_06 here and figure 020_04 of
+      https://www.haisenryakuzu.net/documents/jr/shinkansen/tokaido/) draw 1067 mm tracks from 静岡貨物 joining
+      1435 mm tracks of the base through several three-rail tracks. OSM tags every track there with one
+      gauge (1435 mm: ways 384690791, 384690806, 384690811, 384690813, 384690814 and 384690815; 1067 mm:
+      384690788, 384690794, 384690796, 384690797, 384690799 and 384690805); which of them are three-rail
+      cannot be read from the schematic diagrams.
+  - node: 3721571478
+    name: 郡山 three-rail stub at the 東北新幹線 maintenance base
+    source: https://www.haisenryakuzu.net/documents/jr/shinkansen/tohoku/
+    unverified: true
+    note: >-
+      The diagram (figure 010_05) draws a 1067 mm track from 郡山駅 and a 1435 mm track merging into a
+      three-rail stub that ends at a buffer stop. In OSM the 1067 mm spur 820166821 ends where two 1435 mm
+      ways (368306162 and 368306184) start, which does not match the diagram, so which way is the stub is
+      not known.
+  - node: 11632371063
+    name: 苗穂 stub tagged 1435 mm on a 1067 mm track
+    source: https://www.haisenryakuzu.net/documents/jr/hokkaido/hakodate_3/
+    unverified: true
+    note: >-
+      A 2024 edit (changeset 147551116, no source) split the end of the 1067 mm yard track 182522649 off as way
+      1251346829 with gauge=1435. The diagram of 苗穂工場 (figure 021_02) has no 1435 mm track, but the two ways
+      join no other track and are isolated track, so the diagram does not show them either way.
+  - node: 11540006626
+    name: 鉄道博物館 display track with a 1067 mm and a 1435 mm part
+    source: https://www.railway-museum.jp/
+    unverified: true
+    note: >-
+      Ways 1241939576 (1067 mm) and 1241939591 (1435 mm) are one covered display track next to the turntable of
+      the 鉄道博物館 in 大宮 that ends at a buffer stop and joins no other track. No floor plan was found that
+      shows whether the two gauges meet end to end.
+  - node:
+      - 2472030461
+      - 12292580781
+    name: 碓氷峠鉄道文化むら 1435 mm display stub on the 1067 mm track 庫3
+    source: https://www.usuitouge.com/bunkamura/
+    unverified: true
+    note: >-
+      Way 1328659576 (1435 mm, 9 m, buffer stops at both ends) lies on the disused 1067 mm track 庫3 (way
+      610652195) under the vehicle outline 新幹線軌道確認車 GA-100 (way 1168867222). The museum's pages do not
+      describe it.
