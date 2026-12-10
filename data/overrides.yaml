@@ -544,6 +544,66 @@
   note: >-
     鹿児島車両センター: way 230344738 stops 3.6 m from the depot ways 230344736 and 230344744; joined at
     their node 3.6 m away, an estimate.
+- nodes:
+    - 4098108783
+    - 4098108788
+  force_join: true
+  source: https://www.haisenryakuzu.net/documents/jr/east/nikko/#tsuruta
+  note: >-
+    鶴田 on 日光線: the diagram joins the second track at the station to the main track at both
+    ends. Way 407780182 (with way 407780187) stops 4.4 m from 日光線 way 407780185; joined at
+    node 6.5 m away, an estimate.
+- nodes:
+    - 9926280961
+    - 265829434
+  force_join: true
+  source: https://www.haisenryakuzu.net/documents/jr/tokai/takayama/#sugisaki
+  note: >-
+    打保 on 高山本線: the diagram joins the siding beside the station to the main track. Way
+    567890301 stops 4.2 m from 高山本線 way 370253232; joined at node 4.6 m away, an estimate.
+- nodes:
+    - 2399273475
+    - 2399273474
+  force_join: true
+  source: https://www.haisenryakuzu.net/documents/jr/east/sobu/#kurosuna
+  note: >-
+    千葉-東千葉 on 総武本線: the diagram joins the sidings beside the line to it. Way 231561052 stops
+    4.0 m from 総武本線 way 249319580 at both ends; joined at node 5.5 m away, an estimate.
+- nodes:
+    - 5192460806
+    - 12522392780
+  force_join: true
+  source: https://www.haisenryakuzu.net/documents/jr/west/sanin_3/#izumoshi
+  note: >-
+    後藤総合車両所出雲支所 between 西出雲 and 出雲神西: every track of the depot in the diagram joins the
+    others. Way 535837540 stops 5.2 m from the depot way 1353319663; joined at node 12.9 m
+    away, an estimate.
+- nodes:
+    - 5574112791
+    - 5574112989
+  force_join: true
+  source: https://www.haisenryakuzu.net/documents/jr/east/shinetsu_2/#kitajo
+  note: >-
+    来迎寺 on 信越本線: the diagram joins the sidings beside the station to the main tracks. Way
+    582974843 (with three more yard ways) stops 2.6 m from the yard way 582974808; joined at
+    node 4.7 m away, an estimate.
+- nodes:
+    - 3716249326
+    - 3716271247
+  force_join: true
+  source: https://www.haisenryakuzu.net/documents/jr/west/sanyo_3/#shinnanyo
+  note: >-
+    新南陽: every yard track in the diagram joins the station. Way 367738204 (with ways 367738206
+    and another) stops 11.4 m from the siding way 921822625; joined at node 16.8 m away, an
+    estimate.
+- nodes:
+    - 2178060563
+    - 2199282409
+  force_join: true
+  source: https://www.haisenryakuzu.net/documents/metro/tokyometro/chiyoda/#kitaayase
+  note: >-
+    東京地下鉄綾瀬検車区 at 北綾瀬: every track of the depot in the diagram joins the others. Way 207543001
+    stops 6.7 m from the depot way 209735117; joined at its end node 19.1 m away, an estimate.
 - way:
     - 328306021
     - 448895920
