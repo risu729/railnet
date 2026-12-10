@@ -39,7 +39,7 @@ export function SelectionPanel({
   const { meta } = graph;
   const blockNets =
     block === null ? [] : [result.primary[block]!, result.secondary[block]!].filter((n) => n >= 0);
-  const color = net === null ? undefined : networkColor(net, result.lengthM[net]!);
+  const color = net === null ? undefined : networkColor(result, net);
   return (
     <section
       className="selection"
@@ -129,7 +129,7 @@ export function SelectionPanel({
                       aria-pressed={n === net}
                       onClick={() => onSelectNetwork(n)}
                     >
-                      <Swatch color={networkColor(n, result.lengthM[n]!)} />
+                      <Swatch color={networkColor(result, n)} />
                       <span className="network-name">{networkName(meta, result, n)}</span>
                       <span className="network-gauge">
                         {gaugeLabels(meta, result.gauges[n]!).join("・")}
