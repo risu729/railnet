@@ -78,3 +78,11 @@ Smaller owner decisions:
   a switch, or a way that is not `service` track or has a name, to be a network
   ([connectivity](connectivity.md#isolated-track)); a way override can give unnamed
   track a `label` ([overrides](data.md#overrides)).
+- 2026-12-10 02:30 UTC (11:30 JST): the owner asked that each place where a network
+  splits or a gauge differs be checked against sources, not left to OSM, and named five:
+  名古屋工場 (its yard shares no node with the JR track; joined at an estimated point),
+  郡上八幡 (a siding tagged 1435 mm), 札幌市営地下鉄 (the 東西線-東豊線 connector is not
+  in OSM; joined), ブルーライン at 湘南台 (shares a node with 相鉄いずみ野線 on another
+  level; split) and 札沼線. At 02:40 UTC (11:40 JST) the owner chose to leave abolished
+  sections whose rails remain off the map: disused track with an `end_date` is no
+  longer included ([connectivity](connectivity.md#included-osm-ways)).

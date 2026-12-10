@@ -47,8 +47,10 @@ def classify_way(tags: Mapping[str, str]) -> WayClass | None:
 
     `railway=<kind>` and `railway=preserved` are active track. `railway=disused` and
     `disused:railway=<kind>` without another `railway` value are suspended track: in
-    OSM, disused means the rails are still in place. Everything else (abandoned,
-    razed, construction, proposed, funicular, miniature, platforms) is excluded.
+    OSM, disused means the rails are still in place. Disused track with an `end_date`
+    is a line that has been abolished (廃止), not suspended, and is excluded. Everything
+    else (abandoned, razed, construction, proposed, funicular, miniature, platforms) is
+    excluded.
     """
     railway = tags.get("railway")
     if railway in KINDS:
@@ -56,6 +58,8 @@ def classify_way(tags: Mapping[str, str]) -> WayClass | None:
     if railway == "preserved":
         return WayClass("rail", STATUS_ACTIVE)
     disused = tags.get("disused:railway")
+    if tags.get("end_date", "").strip():
+        return None
     if railway == "disused" and disused in (None, *KINDS):
         return WayClass(disused or "rail", STATUS_SUSPENDED)
     if railway is None and disused in KINDS:

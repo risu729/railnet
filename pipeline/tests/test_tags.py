@@ -29,6 +29,12 @@ from railnet_pipeline.tags import (
         ({"disused:railway": "rail"}, WayClass("rail", STATUS_SUSPENDED)),
         ({"disused:railway": "platform"}, None),
         ({"railway": "abandoned", "disused:railway": "rail"}, None),
+        # Abolished (廃止) track whose rails remain: disused with an end_date.
+        ({"railway": "disused", "end_date": "2020-04-17"}, None),
+        ({"disused:railway": "rail", "end_date": "2019"}, None),
+        ({"railway": "disused", "end_date": " "}, WayClass("rail", STATUS_SUSPENDED)),
+        # A planned closure does not end active track.
+        ({"railway": "rail", "end_date": "2030"}, WayClass("rail", STATUS_ACTIVE)),
         ({"railway": "abandoned"}, None),
         ({"railway": "razed"}, None),
         ({"railway": "construction"}, None),
