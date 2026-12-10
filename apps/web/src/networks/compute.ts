@@ -123,7 +123,7 @@ export function computeNetworks(graph: Graph, rules: Rules): NetworkResult {
     reference = colorReference(defaults.result, defaults.anchor);
     references.set(graph, reference);
   }
-  result.color = networkColorIndices(result, anchor, reference);
+  result.color = networkColorIndices(graph, result, anchor, reference);
   return result;
 }
 
@@ -291,10 +291,10 @@ function stableBlock(graph: Graph): (block: number) => boolean {
 }
 
 /**
- * How many of the palette's first colours (its hand-picked ones) a network can take
- * when no reference network has its anchor.
+ * How many of the palette's first colours (the hand-picked ones and the first
+ * golden-angle hues) a network can take when no reference network has its anchor.
  */
-const PICKABLE_COLORS = 16;
+const PICKABLE_COLORS = 32;
 
 /** The networks under the default rules, which the colours start from. */
 interface ColorReference {
@@ -325,10 +325,13 @@ function colorReference(result: NetworkResult, anchor: Int32Array): ColorReferen
  * of every network it leaves alone (owner, 2026-12-10 02:27 UTC). A network whose anchor
  * is a reference network's anchor takes that network's colour; under the default rules
  * every network does, which gives the rank colours. Any other network, such as the part
- * of a split network without the anchor, takes a hand-picked colour chosen by a hash of
- * its anchor, skipping those of the reference networks its blocks are in.
+ * of a split network without the anchor, takes one of the first 32 palette colours,
+ * chosen by a hash of its anchor, skipping those of the reference networks its blocks
+ * are in or linked to. All of this depends on the network's own blocks only; two new
+ * networks side by side can still share a colour.
  */
 function networkColorIndices(
+  graph: Graph,
   result: NetworkResult,
   anchor: Int32Array,
   reference: ColorReference,
@@ -342,11 +345,30 @@ function networkColorIndices(
     if (first >= 0) touched[first] = (touched[first]! | mask) >>> 0;
     if (second >= 0) touched[second] = (touched[second]! | mask) >>> 0;
   }
-  const all = (1 << PICKABLE_COLORS) - 1;
+  // Also those of the blocks linked to its blocks, so that it does not take the colour
+  // of a neighbour that kept its reference colour.
+  const { links } = graph;
+  for (let i = 0; i < graph.nlinks; i++) {
+    const a = links[2 * i]!;
+    const b = links[2 * i + 1]!;
+    for (const [from, to] of [
+      [a, b],
+      [b, a],
+    ] as const) {
+      const mask = reference.blockColors[to]!;
+      if (mask === 0) continue;
+      const first = result.primary[from]!;
+      const second = result.secondary[from]!;
+      if (first >= 0) touched[first] = (touched[first]! | mask) >>> 0;
+      if (second >= 0) touched[second] = (touched[second]! | mask) >>> 0;
+    }
+  }
+  const all = 0xff_ff_ff_ff;
   const color = new Int32Array(result.count);
   for (let net = 0; net < result.count; net++) {
     const key = anchor[net]!;
-    color[net] = reference.byAnchor.get(key) ?? pickColor(hashKey(key), all & ~touched[net]!);
+    color[net] =
+      reference.byAnchor.get(key) ?? pickColor(hashKey(key), (all & ~touched[net]!) >>> 0);
   }
   return color;
 }

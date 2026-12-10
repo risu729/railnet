@@ -133,9 +133,12 @@ the loaded tiles, before the per-block bounding boxes.
   and each takes the colour of its rank, so the 16 longest get the hand-picked colours.
   A network whose anchor is a reference network's anchor takes that colour; under the
   default rules every network does. Any other network, such as the part of a split
-  network that lost the anchor, takes a hand-picked colour chosen by a hash of its
-  anchor, skipping those of the reference networks its blocks are in; two neighbours
-  that are both new can still share one. Networks shorter than 2 km are grey, and
+  network that lost the anchor, takes one of the first 32 palette colours (the 16
+  hand-picked ones and the first 16 hues), chosen by a hash of its anchor, skipping
+  those of the reference networks its blocks are in or linked to. Two neighbours that
+  are both new can still share one: on the 2026-12-08 build, 3 of the 200 pairs of
+  linked networks of 2 km or more do under `powerMode: "current"` and 3 of 214 under
+  `"system"`; for any other single switch none do. Networks shorter than 2 km are grey, and
   disabled blocks light grey and translucent (`src/networks/compute.ts`, `color`, and
   `src/map/palette.ts`).
 - Clicking a track selects its network (the primary one; the panel offers both for a
