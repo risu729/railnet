@@ -31,18 +31,20 @@ trolleybuses and aerialways.
 
 ## Segments
 
-A segment is a piece of an OSM rail way between junction nodes. Two segments connect
-at a node only if the node is a real join: a shared node where the track continues, or
-a switch. A `railway=railway_crossing` node (a diamond crossing) is never a join.
+A segment is a piece of an OSM rail way between junction nodes. Two segments connect at
+a node only if the node is a real join: a shared node where the track continues, or a
+switch. A `railway=railway_crossing` node (a diamond crossing) is never a join.
 Grade-separated crossings should not share nodes in OSM, but some do: a shared node
-where two ways on different levels (another `layer` value, or one way on a `bridge` and
-the other in a `tunnel`) both pass through is treated as a `railway=railway_crossing`
-node. Where a way ends at the node, the node stays a join whatever the levels: it is a
-switch or the end of a bridge or a tunnel, and the level tags of such ways often
-differ only in how they were tagged (subway sidings and connecting tracks). The
-build report lists these nodes, and lists a `force_split` entry that only repeats this
-rule (every way passes through, on different levels) as an override that changes
-nothing.
+where two ways on different levels both pass through is treated as a
+`railway=railway_crossing` node. Two ways are on different levels when their `layer`
+values differ and one of them is on a `bridge` or in a `tunnel` while the other is not;
+two ways that are both in tunnels or both on bridges count as one level, since the
+`layer` tags of the tracks at a subway junction often differ although they join. Where a
+way ends at the node, the node stays a join whatever the levels: it is a switch or the
+end of a bridge or a tunnel, and the level tags of such ways often differ only in how
+they were tagged (subway sidings and connecting tracks). The build report lists these
+nodes, and lists a `force_split` entry that only repeats this rule (every way passes
+through, on different levels) as an override that changes nothing.
 
 The pipeline splits every included way at each node that two included ways (or both
 ends of a closed way) share. At a shared node all segment ends connect, except:

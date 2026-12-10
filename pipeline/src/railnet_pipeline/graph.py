@@ -582,9 +582,12 @@ def _level(tags: Mapping[str, str]) -> tuple[str, bool, bool]:
 
 
 def _other_level(a: Mapping[str, str], b: Mapping[str, str]) -> bool:
-    """Two ways on different `layer` values, or one on a bridge and one in a tunnel."""
+    """Two ways on different `layer` values of which one is on a bridge or in a tunnel
+    and the other not. Two ways that are both in tunnels, or both on bridges, often
+    differ in `layer` only in how they were tagged, such as the tracks of a subway
+    junction."""
     (layer_a, bridge_a, tunnel_a), (layer_b, bridge_b, tunnel_b) = _level(a), _level(b)
-    return layer_a != layer_b or (bridge_a and tunnel_b) or (tunnel_a and bridge_b)
+    return layer_a != layer_b and (bridge_a != bridge_b or tunnel_a != tunnel_b)
 
 
 def _grade_separated(ways: list[_Way], occurrences: dict[int, list[tuple[int, int]]], nodes: set[int]) -> list[int]:

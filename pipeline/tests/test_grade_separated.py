@@ -23,8 +23,8 @@ def _joined(build) -> bool:
     ("upper", "lower"),
     [
         ({"bridge": "yes", "layer": "1"}, None),
-        ({"layer": "1"}, {"layer": "-1"}),
-        ({"bridge": "yes"}, {"tunnel": "yes"}),
+        ({"tunnel": "yes", "layer": "-1"}, None),
+        ({"bridge": "yes", "layer": "1"}, {"tunnel": "yes", "layer": "-1"}),
     ],
 )
 def test_ways_on_different_levels_that_pass_through_do_not_join(tmp_path, upper, lower):
@@ -41,6 +41,22 @@ def test_ways_on_one_level_that_pass_through_still_join(tmp_path):
     assert _joined(build)
     assert build.grade_separated_nodes == []
     assert build.untagged_shared_nodes == [2]
+
+
+@pytest.mark.parametrize(
+    ("upper", "lower"),
+    [
+        ({"tunnel": "yes", "layer": "-2"}, {"tunnel": "yes", "layer": "-4"}),
+        ({"bridge": "yes", "layer": "2"}, {"bridge": "yes", "layer": "1"}),
+        ({"layer": "1"}, {"layer": "-1"}),
+    ],
+)
+def test_ways_that_differ_only_in_layer_still_join(tmp_path, upper, lower):
+    """Both in tunnels, both on bridges, or neither: at subway junctions the `layer` tags
+    of the tracks often differ although they join."""
+    build = _cross(tmp_path, upper, lower)
+    assert _joined(build)
+    assert build.grade_separated_nodes == []
 
 
 def test_a_line_that_continues_off_a_bridge_still_joins(tmp_path):
