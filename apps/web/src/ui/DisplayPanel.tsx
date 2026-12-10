@@ -1,5 +1,5 @@
 import { Triangle } from "lucide-react";
-import { DISABLED_COLOR, SMALL_NETWORK_COLOR, networkColor } from "../map/palette.ts";
+import { DISABLED_COLOR, SMALL_NETWORK_COLOR, paletteColor } from "../map/palette.ts";
 import { BOUNDARIES_HINT, BOUNDARIES_LABEL } from "./labels.ts";
 import { Switch } from "./controls.tsx";
 
@@ -8,11 +8,7 @@ interface Props {
   onShowBoundaries: (show: boolean) => void;
 }
 
-const [FIRST, SECOND, THIRD] = [0, 1, 2].map((rank) => networkColor(rank, Infinity)) as [
-  string,
-  string,
-  string,
-];
+const [FIRST, SECOND, THIRD] = [0, 1, 2].map(paletteColor) as [string, string, string];
 
 /** A short sample of a track line, drawn like the map's layers (docs/web.md, "Map"). */
 function LineSample({

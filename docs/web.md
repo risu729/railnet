@@ -55,7 +55,7 @@ enabled when it passes every `include*` switch; union-find (path halving, union 
 size) runs over (block, gauge) nodes in `per` mode and over blocks in `dual` and `any`
 mode. Networks are numbered by rank, longest first, with ties going to the network
 that holds the lowest block index, so the same graph and rules always give the same
-numbers and colours. For each block the result gives a primary network and, for a
+numbers. For each block the result gives a primary network and, for a
 multi-gauge block in `per` mode, a secondary one (the lower rank is primary). For each
 network it gives the total length (a dual-gauge block counts in both of its networks),
 the gauge bitmask, the number of blocks, and the representative name: the name with the
@@ -123,9 +123,21 @@ the loaded tiles, before the per-block bounding boxes.
   tile of a source again when a data-driven paint property changes. A selection
   therefore sets `sel` on the blocks that enter or leave it, and dims the other layers
   by changing their constant `line-opacity`.
-- Colours: 16 hand-picked distinct colours for the 16 longest networks, then
-  golden-angle hues; networks shorter than 2 km are grey, and disabled blocks light
-  grey and translucent.
+- Colours: a network's colour depends only on its own tracks, so a rule change keeps
+  the colour of every network it does not change (owner, 2026-12-10 02:27 UTC (11:27
+  JST): 「オプション変えても色変わらないようにして」「関係ないとこの色ね」). The
+  palette is 16 hand-picked distinct colours, then golden-angle hues. Each network has
+  an anchor: its node (block and gauge bit) on the longest block, preferring blocks
+  that no `include*` switch disables and that are not linear-motor track; ties go to
+  the lowest block and bit. The networks under the default rules are the reference,
+  and each takes the colour of its rank, so the 16 longest get the hand-picked colours.
+  A network whose anchor is a reference network's anchor takes that colour; under the
+  default rules every network does. Any other network, such as the part of a split
+  network that lost the anchor, takes a hand-picked colour chosen by a hash of its
+  anchor, skipping those of the reference networks its blocks are in; two neighbours
+  that are both new can still share one. Networks shorter than 2 km are grey, and
+  disabled blocks light grey and translucent (`src/networks/compute.ts`, `color`, and
+  `src/map/palette.ts`).
 - Clicking a track selects its network (the primary one; the panel offers both for a
   dual-gauge block), highlights it and dims the rest, and the panel shows the clicked
   track: name, kind, gauge, electrification (such as 直流 1500 V・架線), train
