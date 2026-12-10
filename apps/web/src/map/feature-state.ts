@@ -40,12 +40,14 @@ export class AppliedStates {
     result: NetworkResult,
     colors: readonly string[],
     selected: number | null,
+    showDisabled = true,
   ): Generator<[block: number, state: BlockState]> {
     const target = selected ?? -1;
+    const disabled = showDisabled ? DISABLED_COLOR : TRANSPARENT;
     for (let block = 0; block < this.sel.length; block++) {
       const net = result.primary[block]!;
       const net2 = result.secondary[block]!;
-      const color = net >= 0 ? colors[net]! : DISABLED_COLOR;
+      const color = net >= 0 ? colors[net]! : disabled;
       const color2 =
         this.multiGauge[block] === 1 ? (net2 >= 0 ? colors[net2]! : TRANSPARENT) : undefined;
       const sel = net >= 0 && net === target ? 1 : net2 >= 0 && net2 === target ? 2 : 0;
@@ -60,5 +62,11 @@ export class AppliedStates {
       if (this.sel[block] !== sel) state.sel = this.sel[block] = sel;
       yield [block, state];
     }
+  }
+
+  /** Whether the block was last given no visible colour: disabled while those are hidden. */
+  hidden(block: number): boolean {
+    const color2 = this.color2[block];
+    return this.color[block] === TRANSPARENT && (color2 === undefined || color2 === TRANSPARENT);
   }
 }

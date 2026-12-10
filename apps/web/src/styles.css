@@ -371,6 +371,36 @@ button {
   transform: translateX(16px);
 }
 
+/* Slider rows */
+
+.range-row {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  align-items: start;
+  gap: 10px;
+  padding: 7px 0;
+}
+
+.range-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 8px;
+}
+
+.range-value {
+  font-size: 0.8rem;
+  font-variant-numeric: tabular-nums;
+  color: var(--muted);
+}
+
+.range {
+  width: 100%;
+  margin: 6px 0 2px;
+  accent-color: var(--ink);
+  cursor: pointer;
+}
+
 /* Radio options */
 
 .choice {

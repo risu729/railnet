@@ -36,11 +36,16 @@ export const LAYER = {
 
 /** The layers that the selection dims, with their opacity without and with one. */
 export const DIMMED_LAYERS = [LAYER.track, LAYER.suspended, LAYER.dual] as const;
+/** The layers drawn at the normal width, and those drawn wider for the selection. */
+export const NORMAL_WIDTH_LAYERS = [LAYER.track, LAYER.suspended, LAYER.dual] as const;
+export const SELECTED_WIDTH_LAYERS = [LAYER.selected, LAYER.selectedSuspended] as const;
 const OPACITY = 0.95;
-const DIMMED_OPACITY = 0.2;
+/** How much wider the selected network is drawn. */
+const SELECTED_SCALE = 1.8;
 
-export const selectionOpacity = (anySelected: boolean): number =>
-  anySelected ? DIMMED_OPACITY : OPACITY;
+/** The dimmed layers' opacity: `dimmed` (a display choice) while a network is selected. */
+export const selectionOpacity = (anySelected: boolean, dimmed: number): number =>
+  anySelected ? dimmed : OPACITY;
 
 const color: ExpressionSpecification = ["coalesce", ["feature-state", "color"], DISABLED_COLOR];
 const color2: ExpressionSpecification = ["coalesce", ["feature-state", "color2"], TRANSPARENT];
@@ -58,10 +63,13 @@ const suspended: ExpressionSpecification = ["==", ["get", "status"], 1];
 const notSuspended: ExpressionSpecification = ["!", suspended];
 const multiGauge: ExpressionSpecification = ["==", ["get", "multi_gauge"], 1];
 
-/** Line width by zoom; sidings are thinner, and the selection is wider. */
-function width(scale: number): ExpressionSpecification {
+/**
+ * Line width by zoom, times `scale` (the display choice 線の太さ). Sidings are thinner;
+ * the selection is wider and drawn at one width.
+ */
+export function lineWidth(scale: number, selected = false): ExpressionSpecification {
   const at = (normal: number, thin: number): ExpressionSpecification | number =>
-    scale === 1 ? ["case", siding, thin, normal] : normal * scale;
+    selected ? normal * SELECTED_SCALE * scale : ["case", siding, thin * scale, normal * scale];
   return [
     "interpolate",
     ["linear"],
@@ -77,15 +85,15 @@ function width(scale: number): ExpressionSpecification {
   ];
 }
 
-export function trackLayers(sourceLayer: string | undefined): LayerSpecification[] {
+export function trackLayers(sourceLayer: string | undefined, widthScale = 1): LayerSpecification[] {
   const common = {
     source: TRACK_SOURCE,
     ...(sourceLayer === undefined ? {} : { "source-layer": sourceLayer }),
   };
   const solid = { "line-cap": "round", "line-join": "round" } as const;
   const dashed = { "line-join": "round" } as const;
-  const base = { "line-width": width(1), "line-opacity": OPACITY };
-  const highlight = { "line-color": selectedColor, "line-width": width(1.8) };
+  const base = { "line-width": lineWidth(widthScale), "line-opacity": OPACITY };
+  const highlight = { "line-color": selectedColor, "line-width": lineWidth(widthScale, true) };
   return [
     {
       id: LAYER.track,

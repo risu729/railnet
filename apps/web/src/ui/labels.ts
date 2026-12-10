@@ -130,6 +130,12 @@ export const BOUNDARIES_HINT =
   "線路は繋がっていても、今のルールで網が切れる所に出す。拡大すると出て、押すと理由が分かる";
 export const BOUNDARY_TITLE = "同じ車両はこの先へ行けない";
 
+export const SHOW_DISABLED_LABEL = "どの網にも入らない線路（灰色）";
+export const SHOW_DISABLED_HINT = "分け方で外した線路。消しても網は変わらない";
+export const LINE_WIDTH_LABEL = "線の太さ";
+export const DIMMED_OPACITY_LABEL = "網を選んだときのほかの線の濃さ";
+export const DIMMED_OPACITY_HINT = "0% にすると、選んだ網だけが見える";
+
 /** Why a boundary stops a car, in Japanese, such as 軌間が違う（1067 mm と 1435 mm）. */
 export function cutReasonLabel(meta: GraphMeta, reason: CutReason): string {
   if (reason.kind === "linear") return "リニアモーターの線と普通の線の境目";

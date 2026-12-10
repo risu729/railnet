@@ -85,3 +85,64 @@ export function Choice<T extends string>({
     </fieldset>
   );
 }
+
+interface RangeProps {
+  icon: LucideIcon;
+  label: string;
+  hint?: string;
+  min: number;
+  max: number;
+  step: number;
+  value: number;
+  /** The value as shown next to the label, such as 150%. */
+  format: (value: number) => string;
+  onChange: (value: number) => void;
+}
+
+/** A slider row, with an icon, a label, the current value and an optional hint. */
+export function Range({
+  icon: Icon,
+  label,
+  hint,
+  min,
+  max,
+  step,
+  value,
+  format,
+  onChange,
+}: RangeProps) {
+  const id = useId();
+  const text = format(value);
+  return (
+    <div className="range-row">
+      <Icon className="row-icon" aria-hidden="true" />
+      <span className="row-text">
+        <span className="range-head">
+          <label htmlFor={id} className="row-label">
+            {label}
+          </label>
+          <output htmlFor={id} className="range-value">
+            {text}
+          </output>
+        </span>
+        <input
+          id={id}
+          type="range"
+          className="range"
+          min={min}
+          max={max}
+          step={step}
+          value={value}
+          aria-valuetext={text}
+          aria-describedby={hint === undefined ? undefined : `${id}-hint`}
+          onChange={(event) => onChange(Number(event.target.value))}
+        />
+        {hint !== undefined && (
+          <span id={`${id}-hint`} className="hint">
+            {hint}
+          </span>
+        )}
+      </span>
+    </div>
+  );
+}
