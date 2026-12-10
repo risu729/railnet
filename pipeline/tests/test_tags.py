@@ -39,7 +39,7 @@ from railnet_pipeline.tags import (
         ({"railway": "razed"}, None),
         ({"railway": "construction"}, None),
         ({"railway": "proposed"}, None),
-        ({"railway": "funicular"}, None),
+        ({"railway": "funicular"}, WayClass("funicular", STATUS_ACTIVE)),
         ({"railway": "miniature"}, None),
         ({"railway": "platform"}, None),
         ({"highway": "primary"}, None),

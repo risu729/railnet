@@ -213,3 +213,38 @@ def test_private_service_track_that_meets_only_on_a_traverser_is_isolated(tmp_pa
     build = build_osm(tmp_path / "a.osm.pbf", nodes, ways)
     assert {j.reason for j in build.auto_joins} == {"turntable"}
     assert all(flagged(build, w) for w in (101, 102, 103))
+
+
+def _alone(tmp_path, **tags):
+    """Way 11 alone, joining nothing, and a working line (way 21) elsewhere."""
+    nodes = {1: (140.0, LAT), 2: (140.001, LAT), 3: (140.1, LAT), 4: (140.101, LAT)}
+    ways = {11: ([1, 2], tags), 21: ([3, 4], rail())}
+    return build_osm(tmp_path / "a.osm.pbf", nodes, ways)
+
+
+@pytest.mark.parametrize(
+    "tags",
+    [
+        {"railway": "rail", "usage": "tourism", "name": "SLスチーム号線路"},
+        {"railway": "rail", "railway:preserved": "yes", "name": "三笠トロッコ鉄道"},
+        {"railway": "preserved", "name": "保存鉄道"},
+        {"railway": "funicular", "name": "高尾登山電鉄"},
+        {"railway": "funicular"},
+    ],
+)
+def test_a_named_heritage_line_or_a_funicular_is_a_line_of_its_own(tmp_path, tags):
+    assert not flagged(_alone(tmp_path, **tags), 11)
+
+
+@pytest.mark.parametrize(
+    "tags",
+    [
+        # A museum's unnamed display track, and named heritage track that is a siding.
+        {"railway": "rail", "railway:preserved": "yes"},
+        {"railway": "rail", "usage": "tourism"},
+        {"railway": "rail", "usage": "tourism", "name": "展示線", "service": "yard"},
+        {"railway": "funicular", "service": "siding"},
+    ],
+)
+def test_unnamed_or_service_heritage_track_stays_isolated(tmp_path, tags):
+    assert flagged(_alone(tmp_path, **tags), 11)

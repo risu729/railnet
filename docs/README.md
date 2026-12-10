@@ -78,6 +78,12 @@ Smaller owner decisions:
   a switch, or a way that is not `service` track or has a name, to be a network
   ([connectivity](connectivity.md#isolated-track)); a way override can give unnamed
   track a `label` ([overrides](data.md#overrides)).
+- 2026-12-10 02:27 UTC (11:27 JST): the owner said that the 京都鉄道博物館's
+  SLスチーム号 should not be hidden, and at 02:28 UTC (11:28 JST) asked why funiculars
+  were not on the map. Funiculars (`railway=funicular`) are now included as kind
+  `funicular`, and a funicular or a named heritage or tourist railway counts as running
+  track for the isolated-track rules, so it is a network of its own; a museum's unnamed
+  display track stays isolated ([connectivity](connectivity.md#isolated-track)).
 - 2026-12-10 02:30 UTC (11:30 JST): the owner asked that each place where a network
   splits or a gauge differs be checked against sources, not left to OSM, and named five:
   名古屋工場 (its yard shares no node with the JR track; joined at an estimated point),

@@ -739,15 +739,36 @@ def _flag_isolated(
     Pieces join segments that the default rules join: the same gauges and the same
     status. An active piece is part of a working line when, for a route relation it
     carries, it shares a gauge with the longest active piece of that relation and
-    reaches it over active track of any gauge; or when it has a way with `usage=main` or
-    `branch` that is not `service` track and is not, by the first test, a stray piece of
-    a route relation it carries; or when it joins no other track at all, has a way
+    reaches it over active track of any gauge; or when it has a way that is not `service`
+    track and has `usage=main` or `branch`, is a funicular, or is a named heritage or
+    tourist railway, and is not, by the first test, a stray piece of a route relation it
+    carries; or when it joins no other track at all, has a way
     with `usage=industrial`, `freight` or `military`, and has such a way that is not
     `service` track or is named, or has a switch (a private railway of its own). A suspended piece is part of a working line when it
     joins one, sharing a gauge. Every other piece is isolated.
     """
     main_ways = {
         way.raw.id for way in ways if way.raw.tags.get("usage") in MAIN_USAGES and "service" not in way.raw.tags
+    }
+    # Running lines of their own that no route relation names: a funicular, and a named
+    # heritage or tourist railway (`usage=tourism`, `railway:preserved=yes` or
+    # `railway=preserved`) such as the SLスチーム号 at the 京都鉄道博物館. A museum's
+    # unnamed display and yard track is not one.
+    main_ways |= {
+        way.raw.id
+        for way in ways
+        if "service" not in way.raw.tags
+        and (
+            way.kind == "funicular"
+            or (
+                way.raw.tags.get("name")
+                and (
+                    way.raw.tags.get("usage") == "tourism"
+                    or way.raw.tags.get("railway:preserved") == "yes"
+                    or way.raw.tags.get("railway") == "preserved"
+                )
+            )
+        )
     }
     # Private and freight railways that join no other track are networks of their own
     # when they have running track (a way that is not `service` track, or a named one)

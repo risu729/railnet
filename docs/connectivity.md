@@ -6,7 +6,8 @@ alternatives are in [ADR 0002](adr/0002-client-side-connectivity-rules.md).
 
 ## Included OSM ways
 
-- `railway=rail`, `narrow_gauge`, `subway`, `light_rail`, `tram` and `monorail`.
+- `railway=rail`, `narrow_gauge`, `subway`, `light_rail`, `tram`, `monorail` and
+  `funicular` (ケーブルカー).
   `railway:preserved=yes` track (and the older `railway=preserved`) counts as active
   rail.
 - `railway=disused`, and `disused:railway=<one of the kinds above>` on a way without
@@ -25,7 +26,7 @@ alternatives are in [ADR 0002](adr/0002-client-side-connectivity-rules.md).
   example `railway=abandoned` track whose rails remain); it is then kind `rail` unless
   a lifecycle tag names another kind.
 
-Excluded: `funicular`, `construction`, `abandoned`, `razed`, `proposed`, `miniature`,
+Excluded: `construction`, `abandoned`, `razed`, `proposed`, `miniature`,
 trolleybuses and aerialways.
 
 ## Segments
@@ -82,7 +83,7 @@ Each segment has these attributes:
 | --- | --- |
 | gauges | Set of gauge keys, stored as a bitmask over `meta.gauges` |
 | powers | Set of electrification keys, stored as a bitmask over `meta.powers` |
-| kind | `rail`, `narrow_gauge`, `subway`, `light_rail`, `tram`, `monorail` |
+| kind | `rail`, `narrow_gauge`, `subway`, `light_rail`, `tram`, `monorail`, `funicular` |
 | status | `0` active, `1` suspended |
 | flags | Bitmask: `1` freight_only, `2` siding, `4` linear_motor, `8` isolated |
 
@@ -117,9 +118,9 @@ rail never takes a pseudo-gauge from a monorail or a rubber-tyred line.
 - `1` freight_only: `usage=freight` or `usage=industrial` on a line without passenger
   service, or operator JR貨物 (JR Freight) or a 臨海鉄道 (port railway). The pipeline
   reads "without passenger service" as "not a member of a passenger route relation"
-  (`route=train`, `subway`, `light_rail`, `tram` or `monorail`), and matches the
-  operator on `日本貨物鉄道`, `JR貨物` or `臨海鉄道` in `operator`. An override's
-  `freight_only: true` or `false` sets or clears the flag.
+  (`route=train`, `subway`, `light_rail`, `tram`, `monorail` or `funicular`), and
+  matches the operator on `日本貨物鉄道`, `JR貨物` or `臨海鉄道` in `operator`. An
+  override's `freight_only: true` or `false` sets or clears the flag.
 - `2` siding: `service=siding`, `yard`, `spur` or `crossover`, or `usage=industrial` on
   a private siding. A `usage=industrial` way is a private siding (専用線), so it gets
   both siding and freight_only.
@@ -170,11 +171,14 @@ segments at every join where both have the same gauges and the same status, what
 their electrification or flags. An active piece is part of a working line when
 
 1. for a route relation that it carries (`route=railway`, `train`, `subway`,
-   `light_rail`, `tram` or `monorail`, with a name; relations are told apart by their
-   OSM ID, not their name), it shares a gauge with the longest active piece of that
-   relation and reaches it over active track of any gauge; or
-2. it has a way with `usage=main` or `branch` that is not a yard, siding or other
-   `service` track, and carries no route relation for which rule 1 fails; or
+   `light_rail`, `tram`, `monorail` or `funicular`, with a name; relations are told
+   apart by their OSM ID, not their name), it shares a gauge with the longest active
+   piece of that relation and reaches it over active track of any gauge; or
+2. it has a way that is not a yard, siding or other `service` track and that has
+   `usage=main` or `branch`, is a funicular, or is a named heritage or tourist railway
+   (`usage=tourism`, `railway:preserved=yes` or `railway=preserved`, with a `name`),
+   such as the SLスチーム号 at the 京都鉄道博物館; and it carries no route relation for
+   which rule 1 fails. A museum's unnamed display and yard track is not such a way; or
 3. it joins no other track at all, has a way with `usage=industrial`, `freight` or
    `military`, carries no route relation for which rule 1 fails, and has a switch (a
    join of three or more of its own segments, not counting the joins made on a mapped
@@ -217,7 +221,8 @@ the same input gives the same indices.
 
 Each block gets the name that covers most of its length, taken from the first of these
 that its ways have: names of `route=railway` relations (the line, 路線), names of
-service relations (`route=train`, `subway`, `tram`, `light_rail`, `monorail`), the
+service relations (`route=train`, `subway`, `tram`, `light_rail`, `monorail`,
+`funicular`), the
 way's `name` tag. Tile features carry the name of their own way in the same order of
 preference.
 
