@@ -514,16 +514,18 @@
   force_split: true
   source: https://www.haisenryakuzu.net/documents/jr/east/tazawako/
   note: >-
-    Level crossings of 1435 mm and 1067 mm track tagged railway=switch: at 盛岡 a 1067 mm siding (ways
-    387624045 and 387624046) crosses 田沢湖線 (way 360140959) at grade (figure 010_05; also figure
-    011_11 of https://www.haisenryakuzu.net/documents/jr/east/tohoku_3/), and at 秋田 the access track
-    of the 秋田新幹線車両センター (way 394664361) crosses the 1067 mm 奥羽本線 (way 24299495) at grade (figure
-    030_14 of https://www.haisenryakuzu.net/documents/jr/east/ou_1/). Neither diagram has a switch
-    there.
+    At 盛岡 a 1067 mm siding crosses 田沢湖線 (way 360140959) at grade, with no switch (figure 010_05; also
+    figure 011_11 of https://www.haisenryakuzu.net/documents/jr/east/tohoku_3/), but OSM tags the node
+    railway=switch. The siding is two ways that end there (387624045 and 387624046), so the split also
+    cuts the siding; each half still joins other 1067 mm yard track (ways 394728704, 387836216 and
+    387836235).
 - node: 3976380542
   force_split: true
-  source: https://www.haisenryakuzu.net/documents/jr/east/tazawako/
-  note: As node 3910697243.
+  source: https://www.haisenryakuzu.net/documents/jr/east/ou_1/
+  note: >-
+    At 秋田 the access track of the 秋田新幹線車両センター (way 394664361, 1435 mm) crosses the 1067 mm
+    奥羽本線 (way 24299495) at grade, with no switch (figure 030_14), but OSM tags the node railway=switch.
+    Both ways pass through the node and stay continuous.
 - node: 448129789
   force_split: true
   source: https://tetsudo-ch.com/11423499.html

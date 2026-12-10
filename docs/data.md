@@ -240,8 +240,11 @@ dual-gauge way parts into its two gauges, the dual-gauge way shares a gauge with
 so that is not a break. No car runs across a break, so a break is almost always an OSM
 error: two lines that cross at different levels but share a node (東北新幹線 and
 東北本線 south of 宇都宮), a level crossing tagged as a switch, a wrong `gauge` tag on a
-siding (`1676`, `1000`, `914`, or 1435 mm in a 1067 mm station), or three-rail track
-mapped with one gauge. A real break is rare: a gauge changer or a bogie-exchange shed.
+siding (`1676`, `1000`, `914`, or 1435 mm in a 1067 mm station), three-rail track
+mapped with one gauge, or a way without a `gauge` tag whose gauge cannot be inferred
+(`unknown` joins only `unknown`). A real break is rare: a gauge changer or a
+bogie-exchange shed. A break at a point that an automatic join added (a negative node
+ID, which changes between builds) cannot be listed and is fixed in the overrides.
 
 Every build lists the breaks in the report, with their node, point and ways. Each one
 must be settled by an outside source, the same way as an override: a wrong one is
@@ -251,10 +254,10 @@ IDs, a name and the `source`; `unverified: true` marks a break that no source se
 such as three-rail track whose exact ways a schematic diagram does not show. A break
 that is neither corrected nor listed fails the build, and so does a listed node that is
 no longer a break, so a new OSM error shows up in the next build and an entry that OSM
-has caught up with is removed. The owner asked on 2026-12-10 02:31 UTC (11:31 JST) that
+has caught up with is removed. The owner asked on 2026-12-10 02:30 UTC (11:30 JST) that
 such places be checked one by one against sources rather than left to OSM; all 77 breaks
-of the build of the OSM data of 2026-12-09 21:20 UTC were checked that day against
-配線略図.net diagrams, operator pages and news reports.
+of the build of the OSM data of 2026-12-09 21:20 UTC (06:20 JST on 12-10) were checked
+that day against 配線略図.net diagrams, operator pages and news reports.
 
 ## Unverified as of 2026-12-09
 
