@@ -199,9 +199,8 @@ def network_gaps(build: BuildResult) -> list[dict[str, Any]]:
     misses or a real separation, which someone has to check against a track diagram."""
     graph = build.graph
     result = compute_networks(graph, Rules(includeIsolated=True))
-    # Per enabled block: its (gauge key, network) pairs and the set of its networks.
+    # Per enabled block: its (gauge key, network) pairs.
     keyed = [[(graph.gauges[bit], net) for bit, net in pairs] for pairs in result.by_gauge]
-    nets_of = [frozenset(net for _, net in pairs) for pairs in result.by_gauge]
     degree: dict[int, int] = defaultdict(int)
     for segment in build.segments:
         degree[segment.start] += 1
@@ -219,7 +218,7 @@ def network_gaps(build: BuildResult) -> list[dict[str, Any]]:
         if not enabled(segment):
             continue
         for node, point in ((segment.start, segment.coords[0]), (segment.end, segment.coords[-1])):
-            if degree[node] == 1:  # a way end that no other included way shares
+            if degree[node] == 1:  # shared by no other segment of the build, suspended ones included
                 cells[cell(point)].append(len(ends))
                 ends.append((node, index, point))
     margin_lat = GAP_M / 111_000
@@ -228,7 +227,6 @@ def network_gaps(build: BuildResult) -> list[dict[str, Any]]:
     for other, segment in enumerate(build.segments):
         if not enabled(segment):
             continue
-        other_nets = nets_of[segment.block]
         for a, b in pairwise(segment.coords):
             x0, y0 = cell((min(a[0], b[0]) - margin_lon, min(a[1], b[1]) - margin_lat))
             x1, y1 = cell((max(a[0], b[0]) + margin_lon, max(a[1], b[1]) + margin_lat))
@@ -237,13 +235,15 @@ def network_gaps(build: BuildResult) -> list[dict[str, Any]]:
                     for end in cells.get((x, y), ()):
                         node, index, point = ends[end]
                         block = build.segments[index].block
-                        if nets_of[block] & other_nets:
+                        if block == segment.block:
                             continue
+                        # Pairs are counted per gauge key: two dual-gauge blocks may share
+                        # their 1435 mm network and still have separate 1067 mm ones.
                         keys = [
                             (mine, theirs)
                             for key, mine in keyed[block]
                             for other_key, theirs in keyed[segment.block]
-                            if _keys_meet(key, other_key)
+                            if mine != theirs and _keys_meet(key, other_key)
                         ]
                         if not keys:
                             continue
@@ -648,9 +648,10 @@ def report_markdown(report: dict[str, Any]) -> str:
         "",
         (
             "Under the default rules with isolated track counted as networks of its own, and only where the two"
-            " gauges can meet (a common gauge, or unknown against steel rail). One per pair of networks, the closest."
-            " Each is a join that OSM misses or a real separation: check it against a track diagram, then add a"
-            " force_join to data/overrides.yaml or a `different` check to data/expected/."
+            " gauges can meet (the same gauge key, or unknown against steel rail). One per pair of networks, the"
+            " closest, so one gap can give several items (dual-gauge or unknown track). Each is a join that OSM misses"
+            " or a real separation: check it against a track diagram, then add a force_join to data/overrides.yaml"
+            " or a `different` check to data/expected/ (a `different` check does not remove the item)."
         ),
         "",
         f"Count: {gaps['count']} (all listed)",

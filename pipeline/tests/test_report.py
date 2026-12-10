@@ -216,3 +216,24 @@ def test_network_gaps_pair_dual_gauge_track_by_the_gauge_that_meets(tmp_path):
     [gap] = network_gaps(build_osm(tmp_path / "a.osm.pbf", nodes, ways))
     assert (gap["way"], gap["other_way"]) == (21, 11)
     assert gap["other_network"]["name"] == "三線軌条" and gap["other_network"]["km"] < 1
+
+
+def test_network_gaps_count_each_gauge_of_dual_gauge_track(tmp_path):
+    """Dual-gauge ways 41 and 43 share a 1435 mm network through way 42, but their 1067 mm
+    networks are separate. The end of way 41 stops 11 m from way 43, so that pair is listed."""
+    lat = 40.0
+    nodes = {
+        11: (140.0, lat + 0.0001),
+        12: (140.0, lat + 0.01),
+        13: (140.02, lat + 0.01),
+        14: (140.02, lat),
+        15: (139.99, lat),
+    }
+    ways = {
+        41: ([11, 12], rail("1067;1435", name="甲線")),
+        42: ([12, 13], rail("1435", name="標準軌線")),
+        43: ([13, 14, 15], rail("1067;1435", name="乙線")),
+    }
+    [gap] = network_gaps(build_osm(tmp_path / "a.osm.pbf", nodes, ways))
+    assert (gap["node"], gap["way"], gap["other_way"]) == (11, 41, 43)
+    assert 10 < gap["distance_m"] < 12
