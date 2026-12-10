@@ -102,12 +102,16 @@ Smaller owner decisions:
   相鉄いずみ野線 at 湘南台). At 02:46 UTC (11:46 JST) the owner said old links need no
   compatibility, so the hash readers for older forms are gone too
   ([web app](web.md#interface)).
-- 2026-12-10 04:10 UTC (13:10 JST): asked whether ways on different levels that share
-  a node should join, the owner agreed that they should not: where a way passes through
-  a shared node and another way there is on another `layer` (or one is on a bridge and
-  the other in a tunnel), the node is treated as a diamond crossing
+- 2026-12-10 04:10 UTC (13:10 JST): asked whether ways on different levels that share a
+  node should join, the owner agreed that they should not: where two ways on different
+  `layer` values (or one on a bridge and the other in a tunnel) both pass through a
+  shared node, the node is treated as a diamond crossing
   ([connectivity](connectivity.md#segments)). Such nodes had been cut one by one with
-  `force_split` overrides, such as 東北新幹線 over 東北本線 south of 宇都宮.
+  `force_split` overrides, such as 東北新幹線 over 東北本線 south of 宇都宮. A first
+  version that also counted a way ending at such a node matched 1280 nodes in the build
+  of the OSM data of 2026-12-09 21:20 UTC and cut subway lines from their sidings and
+  connecting tracks, whose levels are often tagged differently, so only ways that pass
+  through count.
 - 2026-12-10 04:15 UTC (13:15 JST): the owner asked whether the include switches
   (網に含める線路) belong in the 表示 tab, and for line widths to be adjustable there.
   The include switches disable blocks in the network computation (`blockFilter` in

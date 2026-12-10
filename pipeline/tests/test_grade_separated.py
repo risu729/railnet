@@ -51,18 +51,18 @@ def test_a_line_that_continues_off_a_bridge_still_joins(tmp_path):
     assert build.grade_separated_nodes == []
 
 
-def test_a_way_that_ends_at_a_grade_separated_node_joins_its_straight_continuation(tmp_path):
-    """Way 2 passes over node 2 on a bridge; ways 1 and 3 meet there at ground level."""
+def test_a_way_that_ends_where_a_way_on_another_level_passes_through_still_joins(tmp_path):
+    """Way 2 passes node 2 on a bridge, where ways 1 and 3 end at ground level: a switch
+    whose ways were tagged with different levels, as often at the ends of subway
+    sidings, so it stays a join."""
     ways = {
         1: ([1, 2], rail()),
         3: ([2, 3], rail()),
         2: ([4, 2, 5], rail(bridge="yes", layer="1")),
     }
     build = build_osm(tmp_path / "a.osm.pbf", NODES, ways)
-    assert build.grade_separated_nodes == [2]
-    assert block_of_way(build, 1) == block_of_way(build, 3)
-    assert block_of_way(build, 2) != block_of_way(build, 1)
-    assert not any(block_of_way(build, 2) in link for link in build.graph.links)
+    assert build.grade_separated_nodes == []
+    assert _joined(build)
 
 
 def test_a_force_split_where_ways_on_different_levels_pass_through_is_reported(tmp_path):

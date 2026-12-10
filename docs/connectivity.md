@@ -35,10 +35,11 @@ A segment is a piece of an OSM rail way between junction nodes. Two segments con
 at a node only if the node is a real join: a shared node where the track continues, or
 a switch. A `railway=railway_crossing` node (a diamond crossing) is never a join.
 Grade-separated crossings should not share nodes in OSM, but some do: a shared node
-where a way passes through and another way there is on another level (another
-`layer` value, or one way on a `bridge` and the other in a `tunnel`) is treated as a
-`railway=railway_crossing` node. A line that goes on from a bridge or a tunnel at
-ground level ends at that node rather than passing through it, so it still joins. The
+where two ways on different levels (another `layer` value, or one way on a `bridge` and
+the other in a `tunnel`) both pass through is treated as a `railway=railway_crossing`
+node. Where a way ends at the node, the node stays a join whatever the levels: it is a
+switch or the end of a bridge or a tunnel, and the level tags of such ways often
+differ only in how they were tagged (subway sidings and connecting tracks). The
 build report lists these nodes, and lists a `force_split` entry that only repeats this
 rule (every way passes through, on different levels) as an override that changes
 nothing.

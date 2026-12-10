@@ -588,18 +588,14 @@ def _other_level(a: Mapping[str, str], b: Mapping[str, str]) -> bool:
 
 
 def _grade_separated(ways: list[_Way], occurrences: dict[int, list[tuple[int, int]]], nodes: set[int]) -> list[int]:
-    """Shared nodes where a way that passes through is on another level than another way
-    there: OSM draws one line over or under the other with a common node by mistake. A
-    line that goes on from a bridge or tunnel at ground level ends there and passes
-    through nothing."""
+    """Shared nodes where two ways on different levels both pass through: OSM draws one
+    line over or under the other with a common node by mistake. Where a way ends at the
+    node, the node is a switch or the end of a bridge or tunnel, and the levels of the
+    ways only say how they were tagged, so it stays a join."""
     found = []
     for node in sorted(nodes):
-        here = [(ways[w].raw.tags, 0 < p < len(ways[w].nodes) - 1, w) for w, p in occurrences[node]]
-        if any(
-            through and w != other and _other_level(tags, other_tags)
-            for tags, through, w in here
-            for other_tags, _, other in here
-        ):
+        through = [(ways[w].raw.tags, w) for w, p in occurrences[node] if 0 < p < len(ways[w].nodes) - 1]
+        if any(w != other and _other_level(tags, other_tags) for tags, w in through for other_tags, other in through):
             found.append(node)
     return found
 
