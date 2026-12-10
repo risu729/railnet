@@ -123,24 +123,23 @@ the loaded tiles, before the per-block bounding boxes.
   tile of a source again when a data-driven paint property changes. A selection
   therefore sets `sel` on the blocks that enter or leave it, and dims the other layers
   by changing their constant `line-opacity`.
-- Colours: a network's colour depends only on its own tracks, so a rule change keeps
-  the colour of every network it does not change (owner, 2026-12-10 02:27 UTC (11:27
-  JST): 「オプション変えても色変わらないようにして」「関係ないとこの色ね」). The
-  palette is 16 hand-picked distinct colours, then golden-angle hues. Each network has
-  an anchor: its node (block and gauge bit) on the longest block, preferring blocks
-  that no `include*` switch disables and that are not linear-motor track; ties go to
-  the lowest block and bit. The networks under the default rules are the reference,
-  and each takes the colour of its rank, so the 16 longest get the hand-picked colours.
-  A network whose anchor is a reference network's anchor takes that colour; under the
-  default rules every network does. Any other network, such as the part of a split
-  network that lost the anchor, takes one of the first 32 palette colours (the 16
-  hand-picked ones and the first 16 hues), chosen by a hash of its anchor, skipping
-  those of the reference networks its blocks are in or linked to. Two neighbours that
-  are both new can still share one: on the 2026-12-08 build, 3 of the 200 pairs of
-  linked networks of 2 km or more do under `powerMode: "current"` and 3 of 214 under
-  `"system"`; for any other single switch none do. Networks shorter than 2 km are grey, and
-  disabled blocks light grey and translucent (`src/networks/compute.ts`, `color`, and
-  `src/map/palette.ts`).
+- Colours: a network's colour depends only on its own tracks, so a rule change keeps the
+  colour of every network it does not change (owner, 2026-12-10 02:27 UTC (11:27 JST):
+  「オプション変えても色変わらないようにして」「関係ないとこの色ね」). The palette is 16
+  hand-picked distinct colours, then golden-angle hues. Each network has an anchor: its
+  node (block and gauge bit) on the longest block, preferring blocks that no `include*`
+  switch disables and that are not linear-motor track; ties go to the lowest block and
+  bit. The networks under the default rules are the reference, and each takes the colour
+  of its rank, so the 16 longest get the hand-picked colours. A network whose anchor is
+  a reference network's anchor takes that colour; under the default rules every network
+  does. Any other network, such as the part of a split network that lost the anchor,
+  takes one of the first 32 palette colours (the 16 hand-picked ones and the first 16
+  hues), chosen by a hash of its anchor, skipping those of the reference networks its
+  blocks are in or linked to. Two neighbours that are both new can still share one: on
+  the 2026-12-08 build, 3 of the 200 pairs of linked networks of 2 km or more do under
+  `powerMode: "current"` and 3 of 214 under `"system"`; for any other single switch none
+  do. Networks shorter than 2 km are grey, and disabled blocks light grey and
+  translucent (`src/networks/compute.ts`, `color`, and `src/map/palette.ts`).
 - Clicking a track selects its network (the primary one; the panel offers both for a
   dual-gauge block), highlights it and dims the rest, and the panel shows the clicked
   track: name, kind, gauge, electrification (such as 直流 1500 V・架線), train
