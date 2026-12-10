@@ -4,7 +4,14 @@ import dataclasses
 from conftest import build_osm, rail
 
 from railnet_pipeline.model import FLAG_FREIGHT_ONLY, FLAG_SIDING
-from railnet_pipeline.report import DiffLimits, build_report, diff_networks, network_snapshot, report_markdown
+from railnet_pipeline.report import (
+    DiffLimits,
+    build_report,
+    diff_networks,
+    network_gaps,
+    network_snapshot,
+    report_markdown,
+)
 
 
 def snapshot(*networks):
@@ -136,3 +143,46 @@ def test_report_lists_every_network_under_1_km(tmp_path):
     assert item["name"] == "短い線" and item["km"] < 1 and item["ways"] == [2]
     assert item["gauges"] == ["1435"] and item["kinds"] == ["rail"] and item["gauge_sources"] == ["tag"]
     assert "## Networks under 1.0 km under the default rules" in report_markdown(report)
+
+
+def _gap_build(tmp_path, gap_deg: float, yard_gauge: str | None = "1067"):
+    """Main line 11 runs east; yard way 21 (no usage, so isolated) ends `gap_deg` north of it,
+    and a 1435 mm line 31 ends 0.0002 degrees (about 22 m) south of it."""
+    lat = 40.0
+    nodes = {
+        1: (139.99, lat),
+        2: (140.01, lat),
+        3: (140.0, lat + 0.01),
+        4: (140.0, lat + gap_deg),
+        5: (140.0, lat - 0.01),
+        6: (140.0, lat - 0.0002),
+    }
+    ways = {
+        11: ([1, 2], rail(name="本線")),
+        21: ([3, 4], rail(yard_gauge, usage="", service="yard")),
+        31: ([5, 6], rail("1435", name="標準軌線")),
+    }
+    return build_osm(tmp_path / "a.osm.pbf", nodes, ways)
+
+
+def test_network_gaps_list_isolated_track_that_stops_short(tmp_path):
+    build = _gap_build(tmp_path, 0.0001)  # about 11 m
+    [gap] = network_gaps(build)
+    assert (gap["node"], gap["way"], gap["other_way"]) == (4, 21, 11)
+    assert 10 < gap["distance_m"] < 12
+    assert gap["network"]["isolated"] and not gap["other_network"]["isolated"]
+    assert gap["other_network"]["name"] == "本線"
+    # The 1435 mm line 31 is 22 m away but cannot meet 1067 mm track, so it is not listed.
+    report = build_report(build, "b", [], None)
+    assert report["network_gaps"]["items"] == [gap]
+    assert "## Rail ends within 50 m of another network" in report_markdown(report)
+
+
+def test_network_gaps_take_unknown_gauge_as_able_to_meet(tmp_path):
+    """A yard without a gauge tag may meet the 1435 mm line too, 33 m away."""
+    gaps = network_gaps(_gap_build(tmp_path, 0.0001, yard_gauge=None))
+    assert [(g["way"], g["other_way"]) for g in gaps] == [(21, 11), (21, 31)]
+
+
+def test_network_gaps_skip_track_farther_than_the_limit(tmp_path):
+    assert network_gaps(_gap_build(tmp_path, 0.0006)) == []  # about 67 m
