@@ -48,7 +48,7 @@ def classify_way(tags: Mapping[str, str]) -> WayClass | None:
     `railway=<kind>` and `railway=preserved` are active track. `railway=disused` and
     `disused:railway=<kind>` without another `railway` value are suspended track: in
     OSM, disused means the rails are still in place. Disused track with an `end_date`
-    is a line that has been abolished (廃止), not suspended, and is excluded. Everything
+    (`is_abolished`) is taken as abolished (廃止), not suspended, and is excluded. Everything
     else (abandoned, razed, construction, proposed, funicular, miniature, platforms) is
     excluded.
     """
@@ -58,13 +58,23 @@ def classify_way(tags: Mapping[str, str]) -> WayClass | None:
     if railway == "preserved":
         return WayClass("rail", STATUS_ACTIVE)
     disused = tags.get("disused:railway")
-    if tags.get("end_date", "").strip():
+    if is_abolished(tags):
         return None
     if railway == "disused" and disused in (None, *KINDS):
         return WayClass(disused or "rail", STATUS_SUSPENDED)
     if railway is None and disused in KINDS:
         return WayClass(disused, STATUS_SUSPENDED)
     return None
+
+
+def is_abolished(tags: Mapping[str, str]) -> bool:
+    """Disused track with an `end_date`: rails that remain on a line whose service has
+    ended for good (廃止). The build report lists every such way, so a suspended line
+    that carries the tag is found and an override with `status` can bring it back."""
+    railway = tags.get("railway")
+    disused = tags.get("disused:railway")
+    is_disused = (railway == "disused" and disused in (None, *KINDS)) or (railway is None and disused in KINDS)
+    return is_disused and bool(tags.get("end_date", "").strip())
 
 
 def kind_for_override(tags: Mapping[str, str]) -> str:

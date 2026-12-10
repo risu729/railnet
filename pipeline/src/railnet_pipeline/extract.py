@@ -20,7 +20,7 @@ import osmium.filter
 
 from .geo import polygon_centroid
 from .model import ROUTE_TYPES
-from .tags import classify_way, is_anchor_area, is_crossing, is_station, is_turntable
+from .tags import classify_way, is_abolished, is_anchor_area, is_crossing, is_station, is_turntable
 
 # `landuse` passes every landuse object of the input to Python, which drops all but the
 # named `landuse=railway` areas; the subset stays small.
@@ -68,7 +68,9 @@ class RawData:
 
 
 def _keep_way(tags: osmium.osm.TagList, way_id: int, extra_ways: Collection[int]) -> bool:
-    return way_id in extra_ways or classify_way(dict(tags)) is not None
+    # Abolished track is kept only so that the build report can list it.
+    plain = dict(tags)
+    return way_id in extra_ways or classify_way(plain) is not None or is_abolished(plain)
 
 
 def _keep_relation(tags: osmium.osm.TagList) -> bool:

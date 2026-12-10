@@ -82,11 +82,12 @@ checks:
     absent:
       - station: 新十津川
       - station: 夕張
-  - name: Abolished track whose rails remain stays absent with every switch on (札沼線)
+  - name: Abolished branches stay absent with every switch on (札沼線, 石勝線 夕張支線)
     source: https://ja.wikipedia.org/wiki/札沼線
     note: >-
-      Owner, 2026-12-10 02:40 UTC: abolished sections are left off the map. 北海道医療大学-新十津川 was
-      abolished on 2020-05-07; OSM keeps it as railway=disused with end_date 2020-04-17.
+      Owner, 2026-12-10 02:40 UTC: abolished sections are left off the map. 札沼線
+      北海道医療大学-新十津川 was abolished on 2020-05-07; OSM keeps it as railway=disused with
+      end_date 2020-04-17, its last day of service.
     allow_missing: true
     rules:
       includeSuspended: true
