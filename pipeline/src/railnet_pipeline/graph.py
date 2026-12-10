@@ -752,8 +752,8 @@ def _flag_isolated(
     status. An active piece is part of a working line when, for a route relation it
     carries, it shares a gauge with the longest active piece of that relation and
     reaches it over active track of any gauge; or when it has a way that is not `service`
-    track and has `usage=main` or `branch`, is a funicular with an operator, or is a named
-    heritage railway, and is not, by the first test, a stray piece of a route relation it
+    track and has `usage=main` or `branch`, is a funicular, or is a named heritage or
+    tourist railway, and is not, by the first test, a stray piece of a route relation it
     carries; or when it joins no other track at all, has a way
     with `usage=industrial`, `freight` or `military`, and has such a way that is not
     `service` track or is named, or has a switch (a private railway of its own). A suspended piece is part of a working line when it
@@ -762,20 +762,23 @@ def _flag_isolated(
     main_ways = {
         way.raw.id for way in ways if way.raw.tags.get("usage") in MAIN_USAGES and "service" not in way.raw.tags
     }
-    # Running lines of their own that no route relation names: a funicular with an
-    # `operator`, and a named heritage railway (`railway:preserved=yes` or
+    # Running lines of their own that no route relation names: a funicular, and a named
+    # heritage or tourist railway (`usage=tourism`, `railway:preserved=yes` or
     # `railway=preserved`) such as the SLスチーム号 at the 京都鉄道博物館. A museum's
-    # unnamed display and yard track, an amusement ride tagged only `usage=tourism`, and an
-    # incline or slope car without an operator are not.
+    # unnamed display and yard track is not one.
     main_ways |= {
         way.raw.id
         for way in ways
         if "service" not in way.raw.tags
         and (
-            (way.kind == "funicular" and way.raw.tags.get("operator"))
+            way.kind == "funicular"
             or (
                 way.raw.tags.get("name")
-                and (way.raw.tags.get("railway:preserved") == "yes" or way.raw.tags.get("railway") == "preserved")
+                and (
+                    way.raw.tags.get("usage") == "tourism"
+                    or way.raw.tags.get("railway:preserved") == "yes"
+                    or way.raw.tags.get("railway") == "preserved"
+                )
             )
         )
     }

@@ -179,12 +179,10 @@ their electrification or flags. An active piece is part of a working line when
    apart by their OSM ID, not their name), it shares a gauge with the longest active
    piece of that relation and reaches it over active track of any gauge; or
 2. it has a way that is not a yard, siding or other `service` track and that has
-   `usage=main` or `branch`, is a funicular with an `operator`, or is a named heritage
-   railway (`railway:preserved=yes` or `railway=preserved`, with a `name`), such as the
-   SLスチーム号 at the 京都鉄道博物館; and it carries no route relation for which rule 1
-   fails. A museum's unnamed display and yard track, `usage=tourism` alone (an
-   amusement park's ride), and a funicular with no operator (a farm's or a shrine's
-   incline) are not such ways; or
+   `usage=main` or `branch`, is a funicular, or is a named heritage or tourist railway
+   (`usage=tourism`, `railway:preserved=yes` or `railway=preserved`, with a `name`),
+   such as the SLスチーム号 at the 京都鉄道博物館; and it carries no route relation for
+   which rule 1 fails. A museum's unnamed display and yard track is not such a way; or
 3. it joins no other track at all, has a way with `usage=industrial`, `freight` or
    `military`, carries no route relation for which rule 1 fails, and has a switch (a
    join of three or more of its own segments, not counting the joins made on a mapped
