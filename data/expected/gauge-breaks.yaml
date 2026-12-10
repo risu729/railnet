@@ -2,13 +2,24 @@
 # Format: pipeline/src/railnet_pipeline/expected.py.
 #
 # The build lists every OSM node where two ways that share no gauge join, unless a third
-# way there shares a gauge with both (where a dual-gauge track parts). Each such join was
+# way there shares a gauge with both (where a dual-gauge track parts), and every node where
+# the rail of a network of one gauge shorter than 20 km ends while track of another gauge
+# goes on. Each such join was
 # checked against an outside source on 2026-12-10: a wrong join or gauge tag is corrected
 # in data/overrides.yaml, and a join that is real is listed here. `unverified: true` marks
 # the ones that no source settles; a join they list does not fail the build. A join that
 # is neither corrected nor listed fails the build, and so does a node listed here (with or
 # without `unverified`) that is no longer a join of this kind.
 gauge_breaks:
+  - node: 1305250096
+    name: The 1067 mm rail of the four-rail track at 大井車両基地 (東海道新幹線)
+    source: https://www.haisenryakuzu.net/documents/jr/shinkansen/tokaido/
+    note: >-
+      The diagram of 東京第一車両所 and 大井車両基地 (figure 020_09) draws a four-rail track
+      (1435 mm outside, 1067 mm inside) in a shed, reached by a 1067 mm track from a buffer
+      stop, with no other 1067 mm track in the depot. OSM maps the four-rail track as way
+      561378595 (1067;1435), whose 1067 mm rail ends at this node where yard way 561378596
+      (1435) goes on: a 485 m 1067 mm network.
   - node: 1692589008
     name: 新八代 gauge changer between 九州新幹線 and 鹿児島本線
     source: https://news.mynavi.jp/article/20240804-freegaugetrain/
