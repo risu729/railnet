@@ -157,7 +157,7 @@ class AbolishedLine:
 def _abolished(raw: RawData, overrides: Overrides) -> list[AbolishedLine]:
     groups: dict[tuple[str, str], list[tuple[float, int, tuple[float, float]]]] = defaultdict(list)
     for way_id, way in raw.ways.items():
-        if way_id in overrides.ways or not is_abolished(way.tags):
+        if way_id in overrides.ways or not is_abolished(way.tags, raw.osm_timestamp[:10]):
             continue
         key = (way.tags.get("name", ""), way.tags["end_date"].strip())
         groups[key].append((line_length_m(way.coords), way_id, way.coords[len(way.coords) // 2]))
@@ -255,7 +255,7 @@ def _prepare_ways(
     for way_id in sorted(raw.ways):
         way = raw.ways[way_id]
         override = overrides.ways.get(way_id)
-        classified = classify_way(way.tags)
+        classified = classify_way(way.tags, raw.osm_timestamp[:10])
         if classified is None:
             if override is None:
                 continue

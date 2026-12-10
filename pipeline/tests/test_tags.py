@@ -148,3 +148,10 @@ def test_train_protection():
     assert train_protection({"railway:atc": "NO", "railway:ats": "Yes;yes"}) == ("ats",)
     assert train_protection({"railway:atc": "DS;DS"}) == ("atc:DS",)
     assert train_protection({}) == ()
+
+
+def test_a_disused_line_whose_end_date_is_still_to_come_stays_suspended():
+    tags = {"railway": "disused", "end_date": "2027-03-31"}
+    assert classify_way(tags, "2026-12-08") == WayClass("rail", STATUS_SUSPENDED)
+    assert classify_way(tags, "2027-03-31") is None
+    assert classify_way({"railway": "disused", "end_date": "2019"}, "2026-12-08") is None
