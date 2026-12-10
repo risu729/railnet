@@ -115,3 +115,10 @@ Smaller owner decisions:
   `usage=tourism`, `railway:preserved=yes` or `railway=preserved` counts as running
   track for the isolated-track rules again; `service` track and unnamed heritage or
   tourist track do not count this way ([connectivity](connectivity.md#isolated-track)).
+- 2026-12-10 05:45 UTC (14:45 JST): the owner said the 豊橋 depot being a separate
+  network looked wrong and asked that each split-off network be checked one by one.
+  豊橋運輸区's lead track stops 2.7 m short of the 飯田線 in OSM, beyond the 2 m
+  automatic join, though 配線略図.net draws it joined. Isolated track of at least 0.3 km
+  within 30 m of a network was measured, and the 19 places that a track diagram (熊本:
+  ja.wikipedia) shows joined are now joined at the nearest node, an estimated point
+  ([overrides](data.md#overrides)).
