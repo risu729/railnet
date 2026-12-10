@@ -247,19 +247,45 @@ checks:
       - station: 青森
         gauge: "1067"
   - name: 米坂線 今泉-坂町 is suspended, so 米沢-今泉 and 山形鉄道 are cut off from JR
-    unverified: true
+    source: https://www.jreast.co.jp/press/2025/niigata/20260225_ni01.pdf
     note: >-
-      Suspended since 2022-08 with its future undecided. At 米沢 the 奥羽本線 is 1435 mm, so the 1067 mm
-      米坂線 reaches the JR network only through 坂町. Holds once OSM or an override marks 今泉-坂町
-      suspended; the 今泉 connection to 山形鉄道 is not verified.
-    source: https://tabiris.com/archives/yonesakasen202610/
+      JR East runs replacement buses between 今泉 and 坂町 since 2022-08-12
+      (data/overrides.yaml marks the section suspended). At 米沢 the 奥羽本線 is 1435 mm
+      and the 1067 mm 米坂線 tracks do not meet it
+      (https://www.haisenryakuzu.net/documents/jr/east/yonesaka/#yonezawa), so 米坂線
+      reaches the 1067 mm JR network only through 坂町. JR East took the cars out of 今泉
+      in 2023 because they could not run to the depot by way of 坂町
+      (https://www.jreast.co.jp/press/2023/sendai/20230413_s01.pdf).
     different:
       - station: 米沢
         line: 米坂線
       - station: 坂町
         line: 羽越本線
+  - name: 米坂線 has no active track between 羽前椿 and 坂町
+    source: https://www.jreast.co.jp/press/2025/niigata/20260225_ni01.pdf
+    absent:
+      - station: 手ノ子
+        line: 米坂線
+      - station: 小国
+        line: 米坂線
+      - station: 越後下関
+        line: 米坂線
+  - name: 米坂線 joins 米沢-今泉 to 坂町 when suspended track is included
+    source: https://www.haisenryakuzu.net/documents/jr/east/yonesaka/
+    rules:
+      includeSuspended: true
+    same:
+      - station: 米沢
+        line: 米坂線
+      - station: 小国
+        line: 米坂線
+      - station: 坂町
+        line: 羽越本線
   - name: 山形鉄道 joins 米坂線 at 今泉
-    unverified: true
+    source: https://www.haisenryakuzu.net/documents/jr/east/yonesaka/#imaizumi
+    note: >-
+      The 今泉 diagram draws switches between the 山形鉄道 tracks and 米坂線 on both sides
+      of the station.
     same:
       - station: 荒砥
       - station: 今泉

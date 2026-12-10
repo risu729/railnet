@@ -275,6 +275,137 @@
   source: https://www.jrkyushu.co.jp/news/__icsFiles/afieldfile/2026/06/29/260629_hisatsu-line_2.pdf
   note: >-
     JR Kyushu, 2026-06-29: 吉松-隼人 reopens on 2026-07-12, and "八代駅～吉松駅間は、令和2年7月豪雨による被災のため引き続き不通".
+# JR 米坂線 今泉-坂町 has run no trains since the floods of 2022-08-03; OSM marks only the
+# washed-out bridge between 羽前椿 and 手ノ子 (way 1130876377) disused and tags the rest as active
+# railway=rail, so the default rules cut the line at that bridge instead of at 今泉. These are the
+# ways of the 米坂線 route relations (8633055, 9090180) west of node 264409196, where 山形鉄道 leaves
+# the track it shares with 米坂線 out of 今泉, and up to node 4500141809, where 米坂線 meets the
+# 坂町 station tracks.
+- way:
+    - 24370766
+    - 24370772
+    - 24370773
+    - 24370779
+    - 24370789
+    - 24370792
+    - 24370796
+    - 24370799
+    - 24370801
+    - 24370802
+    - 24370803
+    - 24370810
+    - 79331730
+    - 79331800
+    - 79331806
+    - 79331812
+    - 79331817
+    - 79331824
+    - 79331830
+    - 79331835
+    - 79331848
+    - 79367917
+    - 79367925
+    - 79367933
+    - 79367937
+    - 79367951
+    - 79367957
+    - 79367963
+    - 79367973
+    - 79367980
+    - 79367984
+    - 79367985
+    - 299065390
+    - 299065391
+    - 507043905
+    - 507043906
+    - 507043907
+    - 507043908
+    - 507043909
+    - 507043910
+    - 507043911
+    - 507043912
+    - 507043913
+    - 507043914
+    - 588340155
+    - 588340156
+    - 588340157
+    - 588340158
+    - 588340159
+    - 588340160
+    - 588340161
+    - 588340164
+    - 588340166
+    - 588340167
+    - 588340168
+    - 588340169
+    - 588340174
+    - 588340180
+    - 622021383
+    - 622021384
+    - 622021411
+    - 653683306
+    - 653683307
+    - 653687186
+    - 653687189
+    - 653687193
+    - 653687196
+    - 653687200
+    - 653687204
+    - 653687219
+    - 653687223
+    - 653688258
+    - 653688259
+    - 653688260
+    - 653688261
+    - 657638140
+    - 657638141
+    - 657638142
+    - 657638143
+    - 699259111
+    - 699259112
+    - 699259130
+    - 699259131
+    - 699259132
+    - 735183063
+    - 735183064
+    - 934668412
+    - 934668413
+    - 1072327443
+    - 1072327444
+    - 1072327455
+    - 1072327456
+    - 1072327459
+    - 1108473716
+    - 1108473717
+    - 1130706651
+    - 1130706652
+    - 1130706656
+    - 1130706657
+    - 1130706658
+    - 1130706659
+    - 1130876376
+    - 1429166849
+    - 1429166850
+    - 1429166916
+    - 1429166917
+    - 1429166918
+    - 1429166919
+    - 1429166924
+    - 1429166925
+    - 1487937799
+    - 1487937800
+    - 1571093734
+    - 1571093735
+  status: suspended
+  source: https://www.jreast.co.jp/press/2025/niigata/20260225_ni01.pdf
+  note: >-
+    JR East, 2026-02-25: 米坂線 has run replacement buses between 今泉 and 坂町 since
+    2022-08-12 because the rain of 2022-08-03 damaged the railway, and the bus timetable
+    from 2026-03-14 runs "当分の間". JR East, 2023-04-13
+    (https://www.jreast.co.jp/press/2023/sendai/20230413_s01.pdf): trains shuttle between
+    米沢 and 今泉, and the cars kept at 今泉 had to be taken out by other means because the
+    damage stops them from running to the depot by way of 坂町. The 山形鉄道 track out of
+    今泉 (ways east of node 264409196) stays active.
 # いすみ鉄道 has run no trains since a derailment on 2024-10-04; OSM tags it as active
 # railway=rail. These are the ways named いすみ鉄道 いすみ線 or in its route relations,
 # plus the unnamed tracks of the 大多喜 depot (722708455-722708458) and the 国吉 siding
