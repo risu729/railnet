@@ -74,11 +74,13 @@ const KIND_LABEL: Record<string, string> = {
   light_rail: "ライトレール",
   tram: "路面電車",
   monorail: "モノレール",
+  funicular: "ケーブルカー",
 };
 
 const GAUGE_LABEL: Record<string, string> = {
   monorail: "モノレール",
   agt: "新交通（ゴムタイヤ）",
+  funicular: "ケーブルカー",
   unknown: "軌間不明",
 };
 

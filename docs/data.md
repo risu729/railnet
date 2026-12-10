@@ -89,7 +89,7 @@ with is removed this way.
 
 ```yaml
 - way: 123456789 # or a list of way IDs
-  gauge: "1067;1435" # millimetres, or monorail, agt, unknown
+  gauge: "1067;1435" # millimetres, or monorail, agt, funicular, unknown
   status: suspended # active or suspended
   linear_motor: true
   freight_only: true

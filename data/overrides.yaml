@@ -5,7 +5,7 @@
 # can open (an operator press release, a 配線略図.net page and the like):
 #
 # - way: 123456789          # or a list of way IDs
-#   gauge: "1067;1435"      # gauge keys: millimetres, or monorail, agt, unknown
+#   gauge: "1067;1435"      # gauge keys: millimetres, or monorail, agt, funicular, unknown
 #   status: suspended       # active or suspended
 #   linear_motor: true      # or false; see the name entries below
 #   freight_only: true      # or false to clear the flag that OSM tags give
