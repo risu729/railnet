@@ -428,80 +428,9 @@
     11.6 m from way 225059342. The entrance switch is under an expressway viaduct and
     not visible in aerial photos, so the point joined here is the closest one, an
     estimate.
-- node: 3007085619
-  force_split: true
-  source: https://ja.wikipedia.org/wiki/湘南台駅
-  note: >-
-    湘南台: 横浜市営地下鉄ブルーライン (way 68506910, 1435 mm, platforms on B2) and
-    相鉄いずみ野線 (way 145550544, 1067 mm, platforms on B3) share this node in OSM
-    although they lie on different levels (layer tags 1 and -3). The lines have no
-    track connection.
 # Joins between tracks with no common gauge (docs/data.md#gauge-breaks), checked one by
 # one on 2026-12-10 against track diagrams, operators and news reports. The ones that are
 # real are listed under gauge_breaks in data/expected/gauge-breaks.yaml.
-- node: 9237915745
-  force_split: true
-  source: https://www.haisenryakuzu.net/documents/jr/shinkansen/tohoku/
-  note: >-
-    東北新幹線 (ways 368287375 and 368287376, bridge=viaduct, layer 1) shares four nodes with 東北本線 (way
-    616996723) south of 宇都宮, where it runs beside it on a viaduct. The diagram has no track between
-    the two lines there.
-- node: 9237915746
-  force_split: true
-  source: https://www.haisenryakuzu.net/documents/jr/shinkansen/tohoku/
-  note: As node 9237915745.
-- node: 9237915747
-  force_split: true
-  source: https://www.haisenryakuzu.net/documents/jr/shinkansen/tohoku/
-  note: As node 9237915745.
-- node: 9237915748
-  force_split: true
-  source: https://www.haisenryakuzu.net/documents/jr/shinkansen/tohoku/
-  note: As node 9237915745.
-- node: 9273437723
-  force_split: true
-  source: https://www.haisenryakuzu.net/documents/jr/shinkansen/tohoku/
-  note: >-
-    東北新幹線 (way 671096793, bridge, layer 2) shares a node with いわて銀河鉄道線 (way 1005090598) north of 盛岡,
-    where it crosses over it. The diagram has no track between the two lines there.
-- node: 9952697634
-  force_split: true
-  source: https://www.haisenryakuzu.net/documents/pr/toyokosoku/
-  note: >-
-    At 北習志野 the 東葉高速線 tracks (ways 151560240 and 182171997, tunnel, layer -1) share four nodes with
-    the 京成松戸線 tracks above them (ways 184521020 and 238923602). The diagram (figure 010_02) draws
-    北習志野 with no track to another line.
-- node: 9952697647
-  force_split: true
-  source: https://www.haisenryakuzu.net/documents/pr/toyokosoku/
-  note: As node 9952697634.
-- node: 9952697682
-  force_split: true
-  source: https://www.haisenryakuzu.net/documents/pr/toyokosoku/
-  note: As node 9952697634.
-- node: 9952697695
-  force_split: true
-  source: https://www.haisenryakuzu.net/documents/pr/toyokosoku/
-  note: As node 9952697634.
-- node: 11647297678
-  force_split: true
-  source: https://www.haisenryakuzu.net/documents/jr/shinkansen/hokuriku/
-  note: >-
-    At 敦賀 a 北陸新幹線 track (way 1253091196, bridge, layer 2) shares four nodes with 北陸本線 (way
-    1263041928) below it. The diagram of 敦賀駅構内 (figure 08) shows the only 1067 mm track into the
-    Shinkansen depot as a non-electrified three-rail stub at 白山総合車両所敦賀支所 (way 1263024233).
-- node: 11647297679
-  force_split: true
-  source: https://www.haisenryakuzu.net/documents/jr/shinkansen/hokuriku/
-  note: As node 11647297678.
-- node: 11734951906
-  force_split: true
-  source: https://www.haisenryakuzu.net/documents/jr/shinkansen/hokuriku/
-  note: As node 11647297678.
-- node: 11734951907
-  force_split: true
-  source: https://www.haisenryakuzu.net/documents/jr/shinkansen/hokuriku/
-  note: As node 11647297678.
 - way: 1263024233
   gauge: 1067;1435
   source: https://www.haisenryakuzu.net/documents/jr/shinkansen/hokuriku/
