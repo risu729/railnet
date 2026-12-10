@@ -123,9 +123,12 @@ against track diagrams (配線略図.net), operator pages and news reports rathe
 鶴舞線), track that OSM leaves a few metres short (depot tracks at 藤が丘, 八尾 and
 放出), a junction that OSM draws but that is buried (甘木鉄道 at 基山), missing or wrong
 gauge tags (桜通線, the 田原本線 connector), and the 肥薩線 八代–吉松 and いすみ鉄道,
-which OSM tags as active although they have run no trains since 2020 and 2024. The
-last entries come from checking every join between tracks with no common gauge
-([gauge breaks](#gauge-breaks)).
+which OSM tags as active although they have run no trains since 2020 and 2024. The last
+entries come from checking every join between tracks with no common gauge
+([gauge breaks](#gauge-breaks)). The depot and yard joins after the 放出 entry come from
+checking each split-off network against track diagrams (owner, 2026-12-10): OSM stops
+the track a few metres short of its line, so each is joined at the nearest node, an
+estimated point.
 
 ## Validation
 

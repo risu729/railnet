@@ -379,6 +379,171 @@
   note: >-
     放出派出所 on JRおおさか東線: ways 418263396, 418263400, 418263401 and 418263406 stop 2.9 m from way
     418263395.
+# Depots, yards and sidings cut off from their line, checked one by one on 2026-12-10 at the owner's
+# request (05:45 UTC). Each is drawn joined on its 配線略図.net diagram (熊本: ja.wikipedia), and OSM
+# stops it a few metres short of the line, beyond the 2 m automatic join.
+- nodes:
+    - 3013826144
+    - 3013826147
+  force_join: true
+  source: https://www.haisenryakuzu.net/documents/jr/tokai/iida/#toyohashi
+  note: >-
+    豊橋運輸区 north of 豊橋: the diagram joins the depot to the station tracks. Its lead track (way
+    297491816, with the depot ways 297491710, 297491742, 297491764 and others) stops 2.7 m from
+    飯田線 way 297491751; joined at the switch node 13.2 m away, the nearest one, so the point is
+    an estimate.
+- nodes:
+    - 6005326344
+    - 1992126010
+  force_join: true
+  source: https://ja.wikipedia.org/wiki/熊本総合車両所
+  note: >-
+    熊本総合車両所 (富合): the article says trains enter and leave by the 引込み線 and 連絡線 toward 熊本. The
+    depot's lead track (way 636911952, with way 188593021 and the depot tracks) stops 3.0 m from
+    九州新幹線 way 188589174 (layer 4, so the automatic join skipped it); joined at node 9.1 m away,
+    an estimate.
+- nodes:
+    - 4539362415
+    - 264884286
+  force_join: true
+  source: https://www.haisenryakuzu.net/documents/jr/tokai/chuo/#sakashita
+  note: >-
+    中津川: the diagram joins the yard south of the station to the main tracks. In OSM its 13
+    siding ways (457871102, 457871115, 457871118 and others) share no node with 中央本線; way
+    457871118 stops 9.8 m from it. Joined at node 11.4 m away, an estimate.
+- nodes:
+    - 8537181528
+    - 1304382426
+  force_join: true
+  source: https://www.haisenryakuzu.net/documents/jr/east/tohoku_2/#fujita
+  note: >-
+    白石: the diagram joins the sidings beside the station to the main tracks at both ends. Ways
+    919214291 and 919214292 stop 4.4 m from 東北本線; joined at node 16.5 m away, an estimate.
+- nodes:
+    - 5181469733
+    - 5181449774
+  force_join: true
+  source: https://www.haisenryakuzu.net/documents/jr/west/sanyo_3/#shimonoseki
+  note: >-
+    下関総合車両所運用検修センター at 下関: the diagram joins its tracks to the station. Way 534225265 (with way
+    686521446) stops 5.4 m from the siding way 534225243; joined at node 16.8 m away, an
+    estimate.
+- nodes:
+    - 1207430028
+    - 1204221787
+  force_join: true
+  source: https://www.haisenryakuzu.net/documents/jr/tokai/tokaido_2/#inazawa
+  note: >-
+    愛知機関区 at 稲沢: every track of the yard in the diagram joins the others. Way 241484006 stops
+    4.8 m from 東海道本線 way 104266621; joined at node 7.1 m away, an estimate.
+- nodes:
+    - 4142070388
+    - 4142070382
+  force_join: true
+  source: https://www.haisenryakuzu.net/documents/jr/west/sanin_2/#yasugi
+  note: >-
+    東松江: the diagram joins the yard tracks to the station. Ways 412874602 and 412874603 stop 3.0
+    m from yard way 412874600; joined at node 11.0 m away, an estimate.
+- nodes:
+    - 6084408647
+    - 6084408652
+  force_join: true
+  source: https://www.haisenryakuzu.net/documents/jr/west/sanyo_3/#shinyamaguchi
+  note: >-
+    新山口 (下関総合車両所新山口支所): the diagram joins its tracks to the station. Way 648002719 stops 6.4 m
+    from yard way 315267713; joined at node 14.5 m away, an estimate.
+- nodes:
+    - 4144104150
+    - 6066262056
+  force_join: true
+  source: https://www.haisenryakuzu.net/documents/jr/east/ou_2/#owanionsen
+  note: >-
+    弘前 and つがる運輸区: the diagram joins the sidings north of the station to 奥羽本線. Way 413080144
+    (with ways 413080145, 610518456-610518459 and others) stops 8.5 m from 奥羽本線 way 632091467;
+    joined at node 10.6 m away, an estimate.
+- nodes:
+    - 1677072765
+    - 1677072766
+  force_join: true
+  source: https://www.haisenryakuzu.net/documents/jr/east/yamanote/#shinokubo
+  note: >-
+    池袋運輸区 north of 池袋: the diagram joins its tracks to 山手線. Ways 155308836, 155308849,
+    155308853, 155308858 and 155308878 stop 3 to 9 m from the yard ways 155308801 and 155308819;
+    way 155308853 is joined at node 6.5 m away, an estimate.
+- nodes:
+    - 3355569952
+    - 3355569954
+  force_join: true
+  source: https://www.haisenryakuzu.net/documents/pr/tobu/isesaki/#tatebayashi
+  note: >-
+    東武鉄道 館林: the diagram joins every track west of the station to 伊勢崎線. Ways 328728586,
+    328728594, 328728595 and others stop 4 to 10 m from yard way 328728576; way 328728586 is
+    joined at node 9.1 m away, an estimate.
+- nodes:
+    - 5746435534
+    - 2420025425
+  force_join: true
+  source: https://www.haisenryakuzu.net/documents/jr/east/joetsu/#shibukawa
+  note: >-
+    渋川: the diagram joins the siding beside 上越線 north of the station. Way 606001882 stops 5.7 m
+    from 上越線 way 247671179; joined at node 8.2 m away, an estimate.
+- nodes:
+    - 5714327508
+    - 355840790
+  force_join: true
+  source: https://www.haisenryakuzu.net/documents/jr/east/joetsu/#shibukawa
+  note: >-
+    渋川: the diagram joins the siding beside 吾妻線 north of the station. Way 601161474 (with way
+    601161473) stops 4.0 m from 吾妻線 way 233654214; joined at node 5.9 m away, an estimate.
+- nodes:
+    - 6269050289
+    - 5826643311
+  force_join: true
+  source: https://www.haisenryakuzu.net/documents/jr/east/tohoku_2/#toyohara
+  note: >-
+    白河: the diagram joins the sidings beside the station at both ends. Way 669453808 stops 5.7 m
+    from 東北本線 way 648771823; joined at node 16.7 m away, an estimate.
+- nodes:
+    - 2490558524
+    - 7407287727
+  force_join: true
+  source: https://www.haisenryakuzu.net/documents/jr/tokai/tokaido_2/#biwajima
+  note: >-
+    五条川信号場: the diagram joins the siding beside the elevated 東海道本線. Way 241409387 stops 5.7 m
+    from it; joined at node 5.7 m away, the end of the 東海道本線 way, an estimate.
+- nodes:
+    - 4406502695
+    - 264864342
+  force_join: true
+  source: https://www.haisenryakuzu.net/documents/jr/tokai/iida/#miyaki
+  note: >-
+    辰野: the diagram joins the yard north of the station. Ways 442998562, 442998564 and 442998567
+    share no node with the station tracks; way 442998567 is joined to the siding way 264864342's
+    node 25.9 m away, an estimate.
+- nodes:
+    - 4397162775
+    - 4397162767
+  force_join: true
+  source: https://www.haisenryakuzu.net/documents/jr/tokai/chuo/#jinryo
+  note: >-
+    神領車両区: every track of the depot in the diagram joins the others. Way 442026486 stops 13.9 m
+    from the depot ways 442026487 and 642986990; joined at node 22.0 m away, an estimate.
+- nodes:
+    - 2388580940
+    - 265855790
+  force_join: true
+  source: https://www.haisenryakuzu.net/documents/jr/kyushu/ibusuki/#kagoshimachuo
+  note: >-
+    鹿児島車両センター: every track of the depot in the diagram joins the station. Way 230344731 stops
+    6.0 m from 指宿枕崎線 way 24460484; joined at node 6.2 m away, an estimate.
+- nodes:
+    - 2388580939
+    - 2388580938
+  force_join: true
+  source: https://www.haisenryakuzu.net/documents/jr/kyushu/ibusuki/#kagoshimachuo
+  note: >-
+    鹿児島車両センター: way 230344738 stops 3.6 m from the depot ways 230344736 and 230344744; joined at
+    their node 3.6 m away, an estimate.
 - way:
     - 328306021
     - 448895920
