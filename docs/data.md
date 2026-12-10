@@ -123,7 +123,9 @@ against track diagrams (配線略図.net), operator pages and news reports rathe
 鶴舞線), track that OSM leaves a few metres short (depot tracks at 藤が丘, 八尾 and
 放出), a junction that OSM draws but that is buried (甘木鉄道 at 基山), missing or wrong
 gauge tags (桜通線, the 田原本線 connector), and the 肥薩線 八代–吉松 and いすみ鉄道,
-which OSM tags as active although they have run no trains since 2020 and 2024.
+which OSM tags as active although they have run no trains since 2020 and 2024. The
+last entries come from checking every join between tracks with no common gauge
+([gauge breaks](#gauge-breaks)).
 
 ## Validation
 
@@ -205,8 +207,9 @@ which OSM tags as active although they have run no trains since 2020 and 2024.
   `yard`, `spur` or `crossover`; listed under their map name, which is the line's name
   inside a line relation) with their length and networks, and the unnamed length; the 30
   longest networks under the default rules, each with its gauges and its 8 longest
-  names; the expected-connectivity results; and the per-network length difference from
-  the previous build.
+  names; the expected-connectivity results; the joins between tracks with no common
+  gauge ([below](#gauge-breaks)); and the per-network length difference from the
+  previous build.
 - Every build also writes `work/networks.json`: each network under the default rules
   with its name, length and the IDs of the OSM ways in it. The next build compares
   against it (`--previous <networks.json>`), pairing each network with the network of
@@ -228,6 +231,30 @@ which OSM tags as active although they have run no trains since 2020 and 2024.
   accepted build becomes the next baseline. A failed check, comparison or override
   makes the build exit with status 1; `tiles` then refuses to write `latest.json`, and
   nothing is published.
+
+## Gauge breaks
+
+A gauge break is an OSM node where two ways that share no gauge join (after the
+overrides and gauge inference), and no third way there shares a gauge with both. Where a
+dual-gauge way parts into its two gauges, the dual-gauge way shares a gauge with each,
+so that is not a break. No car runs across a break, so a break is almost always an OSM
+error: two lines that cross at different levels but share a node (東北新幹線 and
+東北本線 south of 宇都宮), a level crossing tagged as a switch, a wrong `gauge` tag on a
+siding (`1676`, `1000`, `914`, or 1435 mm in a 1067 mm station), or three-rail track
+mapped with one gauge. A real break is rare: a gauge changer or a bogie-exchange shed.
+
+Every build lists the breaks in the report, with their node, point and ways. Each one
+must be settled by an outside source, the same way as an override: a wrong one is
+corrected in `data/overrides.yaml`, and a real one is listed under `gauge_breaks` in
+[`data/expected/gauge-breaks.yaml`](../data/expected/gauge-breaks.yaml) with its node
+IDs, a name and the `source`; `unverified: true` marks a break that no source settles,
+such as three-rail track whose exact ways a schematic diagram does not show. A break
+that is neither corrected nor listed fails the build, and so does a listed node that is
+no longer a break, so a new OSM error shows up in the next build and an entry that OSM
+has caught up with is removed. The owner asked on 2026-12-10 02:31 UTC (11:31 JST) that
+such places be checked one by one against sources rather than left to OSM; all 77 breaks
+of the build of the OSM data of 2026-12-09 21:20 UTC were checked that day against
+配線略図.net diagrams, operator pages and news reports.
 
 ## Unverified as of 2026-12-09
 

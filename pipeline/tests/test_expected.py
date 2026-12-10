@@ -100,7 +100,7 @@ def test_repository_expectations_parse():
     assert files
     for path in files:
         expected = load_expected(path)
-        assert expected.checks
+        assert expected.checks or expected.gauge_breaks
 
 
 def test_same_detects_a_break_inside_a_line(mini):

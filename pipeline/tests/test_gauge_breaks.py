@@ -12,7 +12,13 @@ LAT = 40.0
 def _junction(tmp_path, branch_gauge: str, third: str | None = None, overrides=None):
     """Way 1 (1067 mm) passes through node 2; way 2 leaves it with `branch_gauge`, and
     way 3, when given, leaves it with `third`."""
-    nodes = {1: (140.0, LAT), 2: (140.001, LAT), 3: (140.002, LAT), 4: (140.002, LAT + 0.001), 5: (140.001, LAT + 0.001)}
+    nodes = {
+        1: (140.0, LAT),
+        2: (140.001, LAT),
+        3: (140.002, LAT),
+        4: (140.002, LAT + 0.001),
+        5: (140.001, LAT + 0.001),
+    }
     ways = {1: ([1, 2, 3], rail("1067")), 2: ([2, 4], rail(branch_gauge, service="siding"))}
     if third:
         ways[3] = ([2, 5], rail(third, service="siding"))
@@ -42,7 +48,13 @@ def test_a_dual_gauge_way_where_its_gauges_part_is_not_a_break(tmp_path):
 
 
 def test_two_lines_that_pass_through_one_node_are_a_break(tmp_path):
-    nodes = {1: (140.0, LAT), 2: (140.001, LAT), 3: (140.002, LAT), 4: (140.001, LAT - 0.001), 5: (140.001, LAT + 0.001)}
+    nodes = {
+        1: (140.0, LAT),
+        2: (140.001, LAT),
+        3: (140.002, LAT),
+        4: (140.001, LAT - 0.001),
+        5: (140.001, LAT + 0.001),
+    }
     ways = {1: ([1, 2, 3], rail("1067")), 2: ([4, 2, 5], rail("1435"))}
     assert [b.node for b in build_osm(tmp_path / "a.osm.pbf", nodes, ways).gauge_breaks] == [2]
 
@@ -81,8 +93,12 @@ def test_unchecked_breaks_and_stale_entries_fail_the_build(tmp_path):
 def test_gauge_break_entries_are_parsed_and_checked():
     data = {"gauge_breaks": [{"node": 5, "name": "Changer", "source": "https://example.com/x", "note": "n"}]}
     parsed = parse_expected(data, "f.yaml")
-    assert parsed.checks == [] and parsed.gauge_breaks == [KnownBreak((5,), "Changer", "https://example.com/x", note="n")]
-    listed = parse_expected({"gauge_breaks": [{"node": [5, 6], "name": "x", "source": "https://e.com", "unverified": True}]}, "f")
+    assert parsed.checks == [] and parsed.gauge_breaks == [
+        KnownBreak((5,), "Changer", "https://example.com/x", note="n")
+    ]
+    listed = parse_expected(
+        {"gauge_breaks": [{"node": [5, 6], "name": "x", "source": "https://e.com", "unverified": True}]}, "f"
+    )
     assert listed.gauge_breaks[0].nodes == (5, 6) and listed.gauge_breaks[0].unverified
     for bad in (
         {"node": "5", "name": "x", "source": "https://example.com/x"},
