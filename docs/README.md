@@ -119,6 +119,10 @@ Smaller owner decisions:
   network looked wrong and asked that each split-off network be checked one by one.
   豊橋運輸区's lead track stops 2.7 m short of the 飯田線 in OSM, beyond the 2 m
   automatic join, though 配線略図.net draws it joined. Isolated track of at least 0.3 km
-  within 30 m of a network was measured, and the 19 places that a track diagram (熊本:
+  within 30 m of a network was measured, and the 26 places that a track diagram (熊本:
   ja.wikipedia) shows joined are now joined at the nearest node, an estimated point
-  ([overrides](data.md#overrides)).
+  ([overrides](data.md#overrides)). Networks of the same gauge that come within 100 m of
+  another network and that no check covered were read against diagrams too; those the
+  diagrams draw apart (世田谷線 and 京王線, 叡山電鉄 and 京阪, 阪堺 上町線, 熊本市電,
+  門司港レトロ観光線) are `different` checks marked `unverified`
+  ([validation](data.md#validation)).

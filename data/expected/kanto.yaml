@@ -160,3 +160,13 @@ checks:
           - 小湊鉄道線
           - 小湊鐵道
       - 内房線
+  - name: 東急世田谷線 is separate from 京王線 at 下高井戸
+    unverified: true
+    source: https://www.haisenryakuzu.net/documents/metro/tokyu/setagaya/#miyanosaka
+    note: >-
+      Read from the diagram only: 世田谷線 ends at 下高井戸 with no link to 京王線. Both are 1372 mm,
+      and in OSM
+      the tracks pass 6 m apart there.
+    different:
+      - 東急電鉄世田谷線
+      - 京王電鉄京王線

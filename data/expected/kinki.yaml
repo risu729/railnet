@@ -90,3 +90,25 @@ checks:
     different:
       - 紀州鉄道線
       - 紀勢本線
+  - name: 叡山電鉄 is separate from 京阪鴨東線 at 出町柳
+    unverified: true
+    source: https://www.haisenryakuzu.net/documents/pr/keihan/oto/#sanjo
+    note: >-
+      Read from the diagram only: 鴨東線 ends at 出町柳 with buffer stops and draws no 叡山電鉄 track.
+      Both are
+      1435 mm, and in OSM the tracks end 34 m apart.
+    different:
+      - 叡山電鉄叡山本線
+      - 京阪電気鉄道京阪本線
+  - name: 阪堺電車 上町線 is separate from Osaka Metro at 天王寺駅前 and 阿倍野
+    unverified: true
+    source: https://www.haisenryakuzu.net/documents/metro/hankai/uemachi/#tennoji
+    note: >-
+      Read from the diagram only: 上町線 ends at 天王寺駅前 with no link to other track. Both are
+      1435 mm, and in
+      OSM the tram comes within 2 m of Osaka Metro track near 阿倍野.
+    different:
+      - 阪堺電車上町線
+      - line:
+          - Osaka Metor谷町線
+          - Osaka Metro谷町線

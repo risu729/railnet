@@ -66,3 +66,25 @@ checks:
     different:
       - 甘木鉄道甘木線
       - 鹿児島本線
+  - name: 熊本市電 is separate from JR at 上熊本 and 熊本駅前
+    unverified: true
+    source: https://www.haisenryakuzu.net/documents/metro/kumamoto/#kamikumamoto
+    note: >-
+      Read from the diagram only: the tram ends at 上熊本 and 田崎橋 with no link to JR
+      (https://www.haisenryakuzu.net/documents/metro/kumamoto/#tazakibashi). The tram is
+      1435 mm like
+      九州新幹線, which passes 23 m away at 上熊本 in OSM.
+    different:
+      - 熊本市電上熊本線
+      - 鹿児島本線
+      - 九州新幹線
+  - name: 平成筑豊鉄道 門司港レトロ観光線 is separate from JR at 門司港
+    unverified: true
+    source: https://www.haisenryakuzu.net/documents/pr/heisei-chikuho/mojiko/#kyushutetsudokinenkan
+    note: >-
+      Read from the diagram only: the line starts at 九州鉄道記念館 with a buffer stop and does not
+      reach the JR
+      tracks of 門司港, which end 10 m away in OSM.
+    different:
+      - 平成筑豊鉄道門司港レトロ観光線
+      - 鹿児島本線
