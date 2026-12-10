@@ -186,8 +186,8 @@
 # railway=rail on most of it. These are the ways named JR肥薩線 north of 吉松 station
 # that OSM does not already mark disused or abandoned, except the track shared with
 # くま川鉄道 at 人吉 (named JR肥薩線;くま川鉄道湯前線), plus the unnamed station tracks at
-# 渡 (1066492650, 1066492653) and the 大畑 loop and switchback (230631215, 369001069,
-# 1562526691).
+# 渡 (1066492650, 1066492653), the 大畑 loop and switchback (230631215, 369001069,
+# 1562526691), and the 人吉 sidings that join only the suspended line (1066505138, 1066505143).
 - way:
     - 24462730
     - 24462732
@@ -271,6 +271,8 @@
     - 230631215
     - 369001069
     - 1562526691
+    - 1066505138
+    - 1066505143
   status: suspended
   source: https://www.jrkyushu.co.jp/news/__icsFiles/afieldfile/2026/06/29/260629_hisatsu-line_2.pdf
   note: >-
@@ -1755,11 +1757,22 @@
     - 9793257269
     - 9793257268
   force_join: true
-  source: https://www.haisenryakuzu.net/documents/jr/kyushu/hisatsu/#hitoyoshi
+  source: https://kumanichi.com/articles/1732588
   note: >-
-    JR肥薩線 west of 人吉: ways 24462759 and 1066498821 of the line stop 9.5 m apart in OSM, so the
-    suspended line beyond 人吉 was cut off even with suspended track included. The diagram draws one
-    continuous main track.
+    JR肥薩線 west of 人吉: the bridge between ways 24462759 and 1066498821 (way 1066498822, 9.5 m) was
+    destroyed in the July 2020 floods and is tagged destroyed:railway=rail, so the suspended line
+    beyond 人吉 was cut off even with suspended track included. 熊本県 and JR九州 signed the final
+    agreement to rebuild 八代-人吉 as a railway on 2025-04-01, so the bridge is joined like the
+    washed-out bridge of 米坂線 (a suspended section, not an end of the line).
+- nodes:
+    - 9793234180
+    - 9793234181
+  force_join: true
+  source: https://kumanichi.com/articles/1732588
+  note: >-
+    JR肥薩線 east of 渡: the bridge between ways 1066495977 and 24462767 (way 1066495978, 11 m) was
+    destroyed in the July 2020 floods (destroyed:railway=rail); joined for the same reason as the
+    bridge west of 人吉, so the suspended track from 人吉 past 渡 is one section.
 # Joins between tracks with no common gauge (docs/data.md#軌間の切れ目), checked one by
 # one on 2026-12-10 against track diagrams, operators and news reports. The ones that are
 # real are listed under gauge_breaks in data/expected/gauge-breaks.yaml.
