@@ -135,11 +135,13 @@ jobs:
           path: dist/
           if-no-files-found: error
 
+  # The issue tracks main only: a manual run on another branch tries out a change, and its
+  # result stays on its own run page.
   report-failure:
     name: Report a failed build
     needs: build
     # Also after a timeout or a cancelled run.
-    if: ${{ always() && needs.build.result != 'success' }}
+    if: ${{ always() && needs.build.result != 'success' && github.ref == 'refs/heads/main' }}
     runs-on: ubuntu-26.04
     timeout-minutes: 10
     permissions:
@@ -176,4 +178,28 @@ jobs:
             gh issue comment "${issue}" --body-file "${body}"
           else
             gh issue create --title "${title}" --body-file "${body}"
+          fi
+
+  close-issue:
+    name: Close the failure issue
+    needs: build
+    if: ${{ needs.build.result == 'success' && github.ref == 'refs/heads/main' }}
+    runs-on: ubuntu-26.04
+    timeout-minutes: 10
+    permissions:
+      issues: write # Close the data build issue.
+    steps:
+      - name: Close the issue
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          RUN_URL: >-
+            ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |-
+          title="Data build failed"
+          issue=$(gh issue list --state open --search "\"${title}\" in:title" --json number \
+            --jq '.[0].number // empty')
+          if [[ -n "${issue}" ]]; then
+            gh issue close "${issue}" --reason completed \
+              --comment "The [data build run](${RUN_URL}) on main succeeded."
           fi
