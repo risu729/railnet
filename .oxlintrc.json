@@ -16,8 +16,12 @@
   "overrides": [
     {
       // A dedicated worker's postMessage takes a transfer list or options, not a targetOrigin.
+      // It hears only the page that started it, so its message events have no origin to
+      // check; CodeQL's js/missing-origin-check flags addEventListener("message") here, but
+      // not the onmessage handler the worker keeps.
       "files": ["apps/web/src/networks/worker.ts"],
       "rules": {
+        "unicorn/prefer-add-event-listener": "allow",
         "unicorn/require-post-message-target-origin": "allow"
       }
     }
