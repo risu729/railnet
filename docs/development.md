@@ -41,7 +41,7 @@ mise run check
 | `mise run //apps/web:test` | Web アプリの `bun test` の単体テスト |
 | `mise run //apps/web:build` | Web アプリを `apps/web/dist/` にビルドする |
 
-Web アプリの依存関係は `apps/web/bun.lock` でロックし、そのタスクは最初に `bun install --frozen-lockfile` を動かす。`apps/web/bunfig.toml` の `minimumReleaseAge = "1d"` により、bun が版を選ぶとき（`bun add`・`bun update`・ロックの作り直し）は公開から 1 日以上たった版だけを使う。共通の Renovate のプリセットが 1 日待つのと揃えている。
+Web アプリの依存関係は `apps/web/bun.lock` でロックする。入れるのは `apps/web/mise.toml` の mise の deps のプロバイダー `[deps.bun]` だけで、`auto = true` により、`apps/web` のタスク（`mise run //apps/web:<task>`、`checks` から動くものも）と `mise exec` の前に `bun install --frozen-lockfile` を動かし、`bun.lock` と `package.json` が変わらず `node_modules` があるあいだは飛ばす。インストールのタスクや、タスクの中のインストールのコマンド、CI の `bun install` の手順は足さない。設定するのは既定と違う `auto` と `run`（既定は `auto = false`、`bun install`）だけ。`[deps]` は mise では実験的な機能で、ルートの `experimental = true` が要る。`apps/web/bunfig.toml` の `minimumReleaseAge = "1d"` により、bun が版を選ぶとき（`bun add`・`bun update`・ロックの作り直し）は公開から 1 日以上たった版だけを使う。共通の Renovate のプリセットが 1 日待つのと揃えている。
 
 ## パイプライン
 
