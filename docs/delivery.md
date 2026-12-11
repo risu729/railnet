@@ -8,6 +8,7 @@
 - [`codeql.yml`](../.github/workflows/codeql.yml) は、すべての PR、main へのすべての push、毎週の実行で、`javascript-typescript`・`python`・`actions` を `security-extended` のクエリと `build-mode: none` で解析する。risu729/kogane のワークフローの日程を変えたもの。advanced setup なので、CodeQL の default setup は切ったままにする。2 つは一緒に動かせない。
 - [`build-data.yml`](../.github/workflows/build-data.yml) は、毎週と手動の実行で、OpenStreetMap からデータを作って検証する（[データのビルド](#データのビルド)）。
 - [`refresh-osm.yml`](../.github/workflows/refresh-osm.yml) は、キャッシュした日本の抽出ファイルを更新するだけで、2 回のデータのビルドの間に毎週と、手動の実行で動く（[データのビルド](#データのビルド)）。
+- [`mise-audit.yml`](../.github/workflows/mise-audit.yml) は、すべての PR、main へのすべての push、毎日の実行（03:41 UTC（12:41 JST））、手動の実行で、`mise.toml` の道具の版の既知の脆弱性を `mise audit --no-global --format sarif` で調べ、コードスキャン（カテゴリ `mise-audit`）にアラートとして上げる。道具は入れず、`mise.lock` の版を読む。見つかった脆弱性ではジョブは失敗せず、失敗するのは調べられなかったときだけ。`mise upgrade --vulnerable` で該当する道具を上げる。脆弱性の情報源が無い道具（`conda:tippecanoe`）は「not checked」と出て調べない。ワークフローは risu729/github-notification-cleanup・risu729/renovate-config・risu729/tsconfigs のものと同じ中身にする。`CI Check` には入れない。
 
 どのワークフローも `permissions: {}` から始め、各ジョブに要るものだけを与える。action はコミットの SHA 全体で固定し、pinact・ghalint・zizmor で確かめる。
 

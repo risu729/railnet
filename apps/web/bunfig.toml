@@ -2,3 +2,5 @@
 # When bun resolves versions, pick only those published at least a day ago, like the
 # one-day minimumReleaseAge of the shared Renovate preset.
 minimumReleaseAge = "1d"
+# The preset updates @risu729/** packages right after release, so bun must accept them too.
+minimumReleaseAgeExcludes = ["@risu729/tsconfigs"]

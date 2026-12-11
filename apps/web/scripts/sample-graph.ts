@@ -224,19 +224,21 @@ export function sampleGeoJson() {
   };
 }
 
+/** What a car needs to run on a block: its gauges, electrification and linear motor drive. */
+const vehicle = (block: SampleBlock): string =>
+  JSON.stringify([
+    [...block.gauges].toSorted(),
+    [...samplePowers(block)].toSorted(),
+    ((block.flags ?? 0) & FLAG_LINEAR_MOTOR) !== 0,
+  ]);
+
+const same = (p: [number, number], q: [number, number]): boolean => p[0] === q[0] && p[1] === q[1];
+
 /**
  * The boundary points with the same properties as the tiles' boundary layer: one at
  * the shared end of each link whose blocks differ in gauge, electrification or drive.
  */
 export function sampleBoundaries() {
-  const vehicle = (block: SampleBlock): string =>
-    JSON.stringify([
-      [...block.gauges].sort(),
-      [...samplePowers(block)].sort(),
-      ((block.flags ?? 0) & FLAG_LINEAR_MOTOR) !== 0,
-    ]);
-  const same = (p: [number, number], q: [number, number]): boolean =>
-    p[0] === q[0] && p[1] === q[1];
   const features = SAMPLE_LINKS.flatMap(([a, b], link) => {
     const first = SAMPLE_BLOCKS[a]!;
     const second = SAMPLE_BLOCKS[b]!;
