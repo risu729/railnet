@@ -61,7 +61,7 @@ export function blockFilter(graph: Graph, rules: Rules): (block: number) => bool
 export function powerMasks(graph: Graph, rules: Rules): Uint32Array | undefined {
   if (rules.powerMode === "any") return undefined;
   if (rules.powerMode === "system") return graph.power;
-  const currents = [...new Set(graph.meta.powers.map(powerCurrent))].sort();
+  const currents = [...new Set(graph.meta.powers.map(powerCurrent))].toSorted();
   const bitOf = graph.meta.powers.map((key) => 1 << currents.indexOf(powerCurrent(key)));
   const masks = new Uint32Array(graph.nblocks);
   for (let b = 0; b < graph.nblocks; b++) {

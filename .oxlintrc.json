@@ -1,6 +1,6 @@
 {
   "$schema": "https://raw.githubusercontent.com/oxc-project/oxc/main/npm/oxlint/configuration_schema.json",
-  "plugins": ["typescript", "react"],
+  "plugins": ["typescript", "react", "unicorn", "oxc"],
   "categories": {
     "correctness": "error",
     "suspicious": "error"
@@ -12,5 +12,14 @@
       "error",
       { "argsIgnorePattern": "^_", "varsIgnorePattern": "^_", "caughtErrorsIgnorePattern": "^_" }
     ]
-  }
+  },
+  "overrides": [
+    {
+      // A dedicated worker's postMessage takes a transfer list or options, not a targetOrigin.
+      "files": ["apps/web/src/networks/worker.ts"],
+      "rules": {
+        "unicorn/require-post-message-target-origin": "allow"
+      }
+    }
+  ]
 }

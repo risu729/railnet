@@ -12,6 +12,13 @@ import { seikan } from "./seikan.ts";
 
 const encoded = () => encodeGraph(seikan);
 
+/** A parse of the Seikan graph after `edit` changed its bytes and `metaEdit` its meta. */
+const corrupt = (edit: (view: DataView) => void, metaEdit: Record<string, unknown> = {}) => {
+  const { meta, bin } = encoded();
+  edit(new DataView(bin));
+  return () => parseGraph({ ...meta, ...metaEdit }, bin);
+};
+
 describe("parseGraph", () => {
   test("reads back what the encoder wrote", () => {
     const { meta, bin } = encoded();
@@ -51,12 +58,6 @@ describe("parseGraph", () => {
     });
     expect(parseGraph(meta, bin).name[0]).toBe(NO_NAME);
   });
-
-  const corrupt = (edit: (view: DataView) => void, metaEdit: Record<string, unknown> = {}) => {
-    const { meta, bin } = encoded();
-    edit(new DataView(bin));
-    return () => parseGraph({ ...meta, ...metaEdit }, bin);
-  };
 
   test.each([
     ["bad magic", (v: DataView) => v.setUint8(0, 0x58), /magic/],

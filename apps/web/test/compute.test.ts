@@ -20,6 +20,23 @@ const graphOf = (input: GraphInput) => {
 const run = (input: GraphInput, rules: Partial<Rules> = {}) =>
   computeNetworks(graphOf(input), { ...DEFAULT_RULES, ...rules });
 
+/** Three linked 1067 mm blocks A-B-C, with `attributes` applied to the middle one. */
+const chain = (attributes: Partial<GraphInput["blocks"][number]>): GraphInput => ({
+  gauges: ["1067", "1372"],
+  kinds: ["rail", "tram"],
+  blocks: [
+    { gauges: ["1067"], name: "A", lengthM: 100, kind: "rail" },
+    { gauges: ["1067"], name: "B", lengthM: 10, kind: "rail", ...attributes },
+    { gauges: ["1067"], name: "C", lengthM: 100, kind: "rail" },
+  ],
+  links: [
+    [0, 1],
+    [1, 2],
+  ],
+});
+
+const colorOf = (result: NetworkResult, block: number) => result.color[result.primary[block]!]!;
+
 describe("Seikan example (docs/connectivity.md)", () => {
   test("per, freight included: Shinkansen and conventional", () => {
     const result = run(seikan, { gaugeMode: "per", includeFreight: true });
@@ -92,20 +109,6 @@ describe("links and switches", () => {
     for (const gaugeMode of ["per", "dual"] as const) {
       expect(run(crossing, { gaugeMode }).count).toBe(2);
     }
-  });
-
-  const chain = (attributes: Partial<GraphInput["blocks"][number]>): GraphInput => ({
-    gauges: ["1067", "1372"],
-    kinds: ["rail", "tram"],
-    blocks: [
-      { gauges: ["1067"], name: "A", lengthM: 100, kind: "rail" },
-      { gauges: ["1067"], name: "B", lengthM: 10, kind: "rail", ...attributes },
-      { gauges: ["1067"], name: "C", lengthM: 100, kind: "rail" },
-    ],
-    links: [
-      [0, 1],
-      [1, 2],
-    ],
   });
 
   const cases: [string, Partial<GraphInput["blocks"][number]>, Partial<Rules>, Partial<Rules>][] = [
@@ -240,7 +243,6 @@ describe("colours", () => {
     const graph = graphOf(seikan);
     const before = computeNetworks(graph, DEFAULT_RULES);
     const after = computeNetworks(graph, { ...DEFAULT_RULES, includeFreight: false });
-    const colorOf = (result: NetworkResult, block: number) => result.color[result.primary[block]!]!;
     // The Shinkansen network does not change; the conventional one splits in two.
     expect(colorOf(after, S.shinkansenHonshu)).toBe(colorOf(before, S.shinkansenHonshu));
     const conventional = colorOf(before, S.conventionalHokkaido);

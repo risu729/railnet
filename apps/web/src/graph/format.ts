@@ -160,6 +160,9 @@ function f32Array(view: DataView, offset: number, count: number): Float32Array {
   return out;
 }
 
+/** The mask with the low `count` bits set, for `count` from 0 to 32. */
+const fullMask = (count: number): number => (count === 32 ? 0xff_ff_ff_ff : (1 << count) - 1);
+
 /**
  * Parses `graph.bin` against its `graph.meta.json`. The typed arrays are views into
  * `buffer` (on little-endian hosts), so the buffer must not be transferred afterwards.
@@ -218,7 +221,6 @@ export function parseGraph(meta: GraphMeta, buffer: ArrayBuffer): Graph {
   offset = align4(offset);
   const links = u32Array(view, offset, nlinks * 2);
 
-  const fullMask = (count: number): number => (count === 32 ? 0xff_ff_ff_ff : (1 << count) - 1);
   const gaugeMask = fullMask(meta.gauges.length);
   const powerMask = fullMask(meta.powers.length);
   for (let b = 0; b < nblocks; b++) {

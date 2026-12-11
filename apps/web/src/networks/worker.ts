@@ -5,14 +5,14 @@ import { computeNetworks } from "./compute.ts";
 import { resultTransfer, type WorkerRequest, type WorkerResponse } from "./protocol.ts";
 
 interface WorkerScope {
-  onmessage: ((event: MessageEvent<WorkerRequest>) => void) | null;
+  addEventListener(type: "message", listener: (event: MessageEvent<WorkerRequest>) => void): void;
   postMessage(message: WorkerResponse, transfer?: Transferable[]): void;
 }
 
 const scope = globalThis as unknown as WorkerScope;
 let graph: Graph | undefined;
 
-scope.onmessage = (event) => {
+scope.addEventListener("message", (event) => {
   const request = event.data;
   try {
     if (request.type === "init") {
@@ -35,4 +35,4 @@ scope.onmessage = (event) => {
       message: error instanceof Error ? error.message : String(error),
     });
   }
-};
+});
