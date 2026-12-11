@@ -41,7 +41,7 @@ mise run check
 | `mise run //apps/web:test` | Web アプリの `bun test` の単体テスト |
 | `mise run //apps/web:build` | Web アプリを `apps/web/dist/` にビルドする |
 
-Web アプリの依存関係は `apps/web/bun.lock` でロックし、そのタスクは最初に `bun install --frozen-lockfile` を動かす。
+Web アプリの依存関係は `apps/web/bun.lock` でロックし、そのタスクは最初に `bun install --frozen-lockfile` を動かす。`apps/web/bunfig.toml` の `minimumReleaseAge = "1d"` により、bun が版を選ぶとき（`bun add`・`bun update`・ロックの作り直し）は公開から 1 日以上たった版だけを使う。共通の Renovate のプリセットが 1 日待つのと揃えている。
 
 ## パイプライン
 
