@@ -239,16 +239,14 @@ export function parseGraph(meta: GraphMeta, buffer: ArrayBuffer): Graph {
     const south = bbox[4 * b + 1]!;
     const east = bbox[4 * b + 2]!;
     const north = bbox[4 * b + 3]!;
-    if (
-      !(
-        west >= -180 &&
-        east <= 180 &&
-        west <= east &&
-        south >= -90 &&
-        north <= 90 &&
-        south <= north
-      )
-    ) {
+    if (!(
+      west >= -180 &&
+      east <= 180 &&
+      west <= east &&
+      south >= -90 &&
+      north <= 90 &&
+      south <= north
+    )) {
       fail(`block ${b} bounding box ${west} ${south} ${east} ${north} is not a box`);
     }
   }
