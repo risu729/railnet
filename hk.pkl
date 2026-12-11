@@ -5,7 +5,7 @@ import "https://raw.githubusercontent.com/risu729/hk-config/v4.0.0/helpers.pkl"
 // Synthetic OpenStreetMap fixtures keep their exact committed bytes.
 exclude = List("**/fixtures/**")
 
-steps = (
+steps =
   helpers.pick(new Listing {
     "oxlint"
     "oxfmt"
@@ -14,6 +14,7 @@ steps = (
     "rumdl"
     "yaml"
     "typos"
+    "ruff"
     "hygiene"
     "shellcheck"
     "mise"
@@ -21,19 +22,6 @@ steps = (
     "pkl-format"
     "betterleaks"
   })
-) {
-  // The shared catalog has no Python group; these are risu729/kogane's ruff steps.
-  ["ruff"] = new Step {
-    glob = "**/*.py"
-    check = "ruff check {{ files }}"
-    fix = "ruff check --fix {{ files }}"
-  }
-  ["ruff-format"] = new Step {
-    glob = "**/*.py"
-    check_diff = "ruff format --check --diff {{ files }}"
-    fix = "ruff format {{ files }}"
-  }
-}
 
 // The projects' tests and builds (`mise run checks`, risu729/kogane's pattern) belong
 // only to check. With no glob they also run when no file changed.
