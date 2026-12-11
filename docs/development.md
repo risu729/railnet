@@ -82,7 +82,7 @@ Web アプリの依存関係は `apps/web/bun.lock` でロックし、そのタ�
 | `mise` | mise の設定の整形とタスクの確認 |
 | `hk-validate`、`pkl-format` | hk の設定 |
 | `betterleaks` | 秘密の値 |
-| `ruff`、`ruff-format` | Python の lint と整形（risu729/kogane の手順。カタログには Python のグループが無い） |
+| `ruff` | Python の lint と整形（`ruff` と `ruff-format`） |
 | `projects` | check のフックだけ：`mise run --continue-on-error checks`。各プロジェクトの型チェック・テスト・ビルド |
 
 `hk.pkl` は、合成の OSM のフィクスチャがバイト列をそのまま保つよう `**/fixtures/**` を除外する。`.oxlintrc.json` は、risu729/kogane と同じく、oxlint の correctness と suspicious のカテゴリをエラーにする。`projects` の手順はルートの `checks` タスクを動かし、それは各プロジェクトの `ci` タスクに依存する。`//pipeline:ci`（pytest）と `//apps/web:ci`（型チェック、`bun test`、`vite build`）。
@@ -100,4 +100,4 @@ Renovate は [`.github/renovate.json`](../.github/renovate.json) を通して [�
 道具の設定は、2026-12-09 に読んだ次の repo に倣っている。
 
 - risu729/nebus：タスクの名前、`hk.pkl`、`CI Check` のワークフロー、`AGENTS.md`、文書の構成。
-- risu729/kogane：mise のモノレポの構成、bun、ruff の手順、CodeQL のワークフロー、Web アプリの `tsconfig.json`・`.oxlintrc.json`・タスクの名前、hk の check のフックから動かす `checks` タスク。
+- risu729/kogane：mise のモノレポの構成、bun、CodeQL のワークフロー、Web アプリの `tsconfig.json`・`.oxlintrc.json`・タスクの名前、hk の check のフックから動かす `checks` タスク。
