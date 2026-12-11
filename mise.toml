@@ -9,7 +9,7 @@ config_roots = ["apps/web", "pipeline"]
 lockfile = true
 
 [tools]
-# Bun installs the web app's dependencies (apps/web) and mise's npm tools.
+# Bun installs the web app's dependencies (apps/web).
 bun = "1.4.5"
 node = "26.15.0"
 # The pipeline's uv project (pipeline/) runs on this Python.
@@ -37,9 +37,6 @@ betterleaks = "v1.10.1"
 experimental = true
 lockfile = true
 lockfile_platforms = ["linux-x64"]
-
-[settings.npm]
-package_manager = "bun"
 
 [task_config]
 includes = ["tasks.toml"]
