@@ -46,13 +46,14 @@ const SUPPLY_LABEL: Record<string, string> = {
 const formatVolts = (volts: number): string =>
   volts >= 1000 && volts % 1000 === 0 ? `${volts / 1000} kV` : `${volts} V`;
 
+const supply = (value: string | undefined): string =>
+  value === undefined ? "" : `・${SUPPLY_LABEL[value] ?? value}`;
+
 /** An electrification key (`meta.powers`) in Japanese, such as 直流 1500 V・架線. */
 export function powerLabel(key: string): string {
   if (key === "none") return "非電化";
   if (key === "unknown") return "電化不明";
   const parts = key.split(":");
-  const supply = (value: string | undefined): string =>
-    value === undefined ? "" : `・${SUPPLY_LABEL[value] ?? value}`;
   if (parts[0] === "dc" && parts.length === 3) {
     return `直流 ${formatVolts(Number(parts[1]))}${supply(parts[2])}`;
   }

@@ -15,9 +15,9 @@ export interface Computed {
 
 /** The parts of a Worker that the client uses, so that tests can stand in for it. */
 export interface WorkerLike {
-  onmessage: ((event: MessageEvent<WorkerResponse>) => void) | null;
-  onerror: ((event: ErrorEvent) => void) | null;
-  onmessageerror: ((event: MessageEvent) => void) | null;
+  addEventListener(type: "message", listener: (event: MessageEvent<WorkerResponse>) => void): void;
+  addEventListener(type: "error", listener: (event: ErrorEvent) => void): void;
+  addEventListener(type: "messageerror", listener: (event: MessageEvent) => void): void;
   postMessage(message: WorkerRequest, transfer: Transferable[]): void;
   terminate(): void;
 }
@@ -41,21 +41,22 @@ export class NetworkClient {
     this.worker = createWorker();
     this.ready = new Promise((resolve, reject) => {
       this.rejectReady = reject;
-      this.worker.onmessage = (event) => {
+      this.worker.addEventListener("message", (event) => {
         const message = event.data;
         if (message.type === "ready") resolve();
         else if (message.type === "error" && message.id === null) this.fail(message.message);
         else this.settle(message);
-      };
+      });
     });
     // A rejection nobody awaits yet is not an unhandled one; compute() reports it.
     this.ready.catch(() => {});
-    this.worker.onerror = (event) => {
+    this.worker.addEventListener("error", (event) => {
       event.preventDefault();
       this.fail(event.message || "the network worker stopped");
-    };
-    this.worker.onmessageerror = () =>
-      this.fail("a message from the network worker was unreadable");
+    });
+    this.worker.addEventListener("messageerror", () =>
+      this.fail("a message from the network worker was unreadable"),
+    );
     const copy = bin.slice(0);
     this.worker.postMessage({ type: "init", meta, bin: copy }, [copy]);
   }

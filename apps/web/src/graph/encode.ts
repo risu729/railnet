@@ -64,6 +64,16 @@ export function encodeGraph(input: GraphInput): EncodedGraph {
   return { meta, bin: encodeArrays(meta, input, nameIndex) };
 }
 
+function maskOf(keys: readonly string[], all: readonly string[], what: string): number {
+  let mask = 0;
+  for (const key of keys) {
+    const bit = all.indexOf(key);
+    if (bit < 0) throw new Error(`${what} ${key} is not in ${what}s`);
+    mask |= 1 << bit;
+  }
+  return mask >>> 0;
+}
+
 function encodeArrays(
   meta: GraphMeta,
   input: GraphInput,
@@ -87,15 +97,6 @@ function encodeArrays(
   const flagsAt = statusAt + nblocks;
   const linksAt = align4(flagsAt + nblocks);
 
-  const maskOf = (keys: readonly string[], all: readonly string[], what: string): number => {
-    let mask = 0;
-    for (const key of keys) {
-      const bit = all.indexOf(key);
-      if (bit < 0) throw new Error(`${what} ${key} is not in ${what}s`);
-      mask |= 1 << bit;
-    }
-    return mask >>> 0;
-  };
   input.blocks.forEach((block, b) => {
     const mask = maskOf(block.gauges, meta.gauges, "gauge");
     const power = maskOf(block.powers ?? [meta.powers[0]!], meta.powers, "power");
