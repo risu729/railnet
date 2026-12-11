@@ -5,6 +5,7 @@
 **/.ruff_cache/
 **/.pytest_cache/
 **/.wrangler/
+*.tsbuildinfo
 
 # Build output: tiles, graph and the web bundle are generated, never committed
 **/dist/
