@@ -200,5 +200,6 @@ jobs:
           issue=$(gh issue list --state open --search "\"${title}\" in:title" --json number \
             --jq '.[0].number // empty')
           if [[ -n "${issue}" ]]; then
-            gh issue close "${issue}" --comment "The [data build run](${RUN_URL}) on main succeeded."
+            gh issue close "${issue}" \
+              --comment "The [data build run](${RUN_URL}) on main succeeded."
           fi
