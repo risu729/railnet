@@ -73,7 +73,7 @@ Web アプリの依存関係は `apps/web/bun.lock` でロックし、そのタ�
 | `oxlint` | JavaScript と TypeScript の lint |
 | `oxfmt` | JavaScript・TypeScript・JSON の整形 |
 | `github-actions` | jactionlint（pedantic）、pinact、ghalint（ワークフローと `action.yml`）、zizmor（pedantic） |
-| `tombi` | TOML の lint と整形 |
+| `tombi` | TOML の lint と整形。`tombi.toml` は hk-config の共通の [`tombi.toml`](https://github.com/risu729/hk-config/blob/v4.4.1/tombi.toml)（タブの字下げ、表と dotted key の順序の乱れと空のキーをエラー）を `hk.pkl` と同じタグの URL で継承する。tombi は継承したファイルを 1 日キャッシュし、キャッシュが無いか古いときはネットワークが要る |
 | `rumdl` | Markdown の lint と整形 |
 | `yaml` | ryl（YAML の lint と整形） |
 | `typos` | 綴り |
