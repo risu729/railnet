@@ -310,9 +310,10 @@ export class TrackMap {
 
   /** Zooms to every loaded track feature; used for the development sample at start-up. */
   private fitLoadedFeatures(padding: PaddingOptions): boolean {
-    const features = this.map.querySourceFeatures(TRACK_SOURCE, {
-      ...(this.sourceLayer === undefined ? {} : { sourceLayer: this.sourceLayer }),
-    });
+    const features = this.map.querySourceFeatures(
+      TRACK_SOURCE,
+      this.sourceLayer === undefined ? {} : { sourceLayer: this.sourceLayer },
+    );
     const bounds = new LngLatBounds();
     let found = false;
     for (const feature of features) {

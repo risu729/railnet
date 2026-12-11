@@ -62,8 +62,8 @@ describe.skipIf(!present)("the pipeline's fixture graph", () => {
     expect(graph.nblocks).toBeGreaterThan(0);
     for (const rules of everyRules()) {
       const result = computeNetworks(graph, rules);
-      const counts = new Array<number>(result.count).fill(0);
-      const lengths = new Array<number>(result.count).fill(0);
+      const counts = Array.from({ length: result.count }, () => 0);
+      const lengths = Array.from({ length: result.count }, () => 0);
       for (let b = 0; b < graph.nblocks; b++) {
         const secondary = result.secondary[b]!;
         if (secondary >= 0) {

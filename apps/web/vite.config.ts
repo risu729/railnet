@@ -42,15 +42,16 @@ const servePipelineData: Connect.NextHandleFunction = (request, response, next) 
   );
 };
 
+const pipelineDataEnabled = () => existsSync(resolve(pipelineDist, "latest.json"));
+
 function pipelineData(): Plugin {
-  const enabled = () => existsSync(resolve(pipelineDist, "latest.json"));
   return {
     name: "railnet-pipeline-data",
     configureServer(server) {
-      if (enabled()) server.middlewares.use(servePipelineData);
+      if (pipelineDataEnabled()) server.middlewares.use(servePipelineData);
     },
     configurePreviewServer(server) {
-      if (enabled()) server.middlewares.use(servePipelineData);
+      if (pipelineDataEnabled()) server.middlewares.use(servePipelineData);
     },
   };
 }
