@@ -61,7 +61,10 @@ export function blockFilter(graph: Graph, rules: Rules): (block: number) => bool
 export function powerMasks(graph: Graph, rules: Rules): Uint32Array | undefined {
   if (rules.powerMode === "any") return undefined;
   if (rules.powerMode === "system") return graph.power;
-  const currents = [...new Set(graph.meta.powers.map(powerCurrent))].toSorted();
+  const currents = [...new Set(graph.meta.powers.map(powerCurrent))];
+  // Sorts the fresh array in place: Array#toSorted is missing from Firefox 114, which
+  // Vite's default build target still includes.
+  currents.sort();
   const bitOf = graph.meta.powers.map((key) => 1 << currents.indexOf(powerCurrent(key)));
   const masks = new Uint32Array(graph.nblocks);
   for (let b = 0; b < graph.nblocks; b++) {
