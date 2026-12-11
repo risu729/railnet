@@ -1,0 +1,4 @@
+[install]
+# When bun resolves versions, pick only those published at least a day ago, like the
+# one-day minimumReleaseAge of the shared Renovate preset.
+minimumReleaseAge = "1d"

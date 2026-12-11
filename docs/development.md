@@ -33,7 +33,7 @@ mise run check
 
 | タスク | すること |
 | --- | --- |
-| `mise run check` | `hk check --all --no-fail-fast`：すべてのファイルですべてのチェックを動かし、書き換えない |
+| `mise run check` | `hk check --all --no-fail-fast`：すべてのファイルですべてのチェックを動かし、書き換えない。GitHub Actions の上では `--github-annotations` も付け、指摘と失敗した手順を annotation とジョブの summary に出す |
 | `mise run fix` | `hk fix --all --no-fail-fast`：整形と、直せる指摘の修正をかける |
 | `mise run hooks:install` | pre-commit のフックを入れる（`hk install --mise`） |
 | `mise run checks` | 各プロジェクトの `ci` タスク（`//...:ci`）。`hk check` が動かす |
@@ -41,7 +41,7 @@ mise run check
 | `mise run //apps/web:test` | Web アプリの `bun test` の単体テスト |
 | `mise run //apps/web:build` | Web アプリを `apps/web/dist/` にビルドする |
 
-Web アプリの依存関係は `apps/web/bun.lock` でロックし、そのタスクは最初に `bun install --frozen-lockfile` を動かす。
+Web アプリの依存関係は `apps/web/bun.lock` でロックし、そのタスクは最初に `bun install --frozen-lockfile` を動かす。`apps/web/bunfig.toml` の `minimumReleaseAge = "1d"` により、bun が版を選ぶとき（`bun add`・`bun update`・ロックの作り直し）は公開から 1 日以上たった版だけを使う。共通の Renovate のプリセットが 1 日待つのと揃えている。
 
 ## パイプライン
 
@@ -82,7 +82,7 @@ Web アプリの依存関係は `apps/web/bun.lock` でロックし、そのタ�
 | `mise` | mise の設定の整形とタスクの確認 |
 | `hk-validate`、`pkl-format` | hk の設定 |
 | `betterleaks` | 秘密の値 |
-| `ruff`、`ruff-format` | Python の lint と整形（risu729/kogane の手順。カタログには Python のグループが無い） |
+| `ruff` | Python の lint と整形（`ruff` と `ruff-format`） |
 | `projects` | check のフックだけ：`mise run --continue-on-error checks`。各プロジェクトの型チェック・テスト・ビルド |
 
 `hk.pkl` は、合成の OSM のフィクスチャがバイト列をそのまま保つよう `**/fixtures/**` を除外する。`.oxlintrc.json` は、risu729/kogane と同じく、oxlint の correctness と suspicious のカテゴリをエラーにする。`projects` の手順はルートの `checks` タスクを動かし、それは各プロジェクトの `ci` タスクに依存する。`//pipeline:ci`（pytest）と `//apps/web:ci`（型チェック、`bun test`、`vite build`）。
@@ -100,4 +100,4 @@ Renovate は [`.github/renovate.json`](../.github/renovate.json) を通して [�
 道具の設定は、2026-12-09 に読んだ次の repo に倣っている。
 
 - risu729/nebus：タスクの名前、`hk.pkl`、`CI Check` のワークフロー、`AGENTS.md`、文書の構成。
-- risu729/kogane：mise のモノレポの構成、bun、ruff の手順、CodeQL のワークフロー、Web アプリの `tsconfig.json`・`.oxlintrc.json`・タスクの名前、hk の check のフックから動かす `checks` タスク。
+- risu729/kogane：mise のモノレポの構成、bun、CodeQL のワークフロー、Web アプリの `tsconfig.json`・`.oxlintrc.json`・タスクの名前、hk の check のフックから動かす `checks` タスク。
