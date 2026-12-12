@@ -1,5 +1,5 @@
-// Reader for the graph files the pipeline publishes (docs/connectivity.md, "Published
-// files"). The reader rejects anything that does not match the format exactly, so a
+// Reader for the graph files the pipeline publishes (docs/connectivity.md#公開するファイル).
+// The reader rejects anything that does not match the format exactly, so a
 // pipeline bug shows up as a load error instead of wrong networks.
 
 export const GRAPH_MAGIC = "SNRG";
@@ -160,6 +160,9 @@ function f32Array(view: DataView, offset: number, count: number): Float32Array {
   return out;
 }
 
+/** The mask with the low `count` bits set, for `count` from 0 to 32. */
+const fullMask = (count: number): number => (count === 32 ? 0xff_ff_ff_ff : (1 << count) - 1);
+
 /**
  * Parses `graph.bin` against its `graph.meta.json`. The typed arrays are views into
  * `buffer` (on little-endian hosts), so the buffer must not be transferred afterwards.
@@ -218,7 +221,6 @@ export function parseGraph(meta: GraphMeta, buffer: ArrayBuffer): Graph {
   offset = align4(offset);
   const links = u32Array(view, offset, nlinks * 2);
 
-  const fullMask = (count: number): number => (count === 32 ? 0xff_ff_ff_ff : (1 << count) - 1);
   const gaugeMask = fullMask(meta.gauges.length);
   const powerMask = fullMask(meta.powers.length);
   for (let b = 0; b < nblocks; b++) {
@@ -239,16 +241,14 @@ export function parseGraph(meta: GraphMeta, buffer: ArrayBuffer): Graph {
     const south = bbox[4 * b + 1]!;
     const east = bbox[4 * b + 2]!;
     const north = bbox[4 * b + 3]!;
-    if (
-      !(
-        west >= -180 &&
-        east <= 180 &&
-        west <= east &&
-        south >= -90 &&
-        north <= 90 &&
-        south <= north
-      )
-    ) {
+    if (!(
+      west >= -180 &&
+      east <= 180 &&
+      west <= east &&
+      south >= -90 &&
+      north <= 90 &&
+      south <= north
+    )) {
       fail(`block ${b} bounding box ${west} ${south} ${east} ${north} is not a box`);
     }
   }

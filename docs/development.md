@@ -1,31 +1,27 @@
-# Development
+# 開発
 
-## Layout
+## 構成
 
-| Path | Contents |
+| パス | 中身 |
 | --- | --- |
-| `pipeline/` | Python uv project (package `railnet_pipeline`): OSM extraction, graph build, tiles; pytest and ruff |
-| `apps/web/` | Vite, React and TypeScript web app (bun), the network Web Worker and the Worker config `cloudflare.config.ts` ([web](web.md)) |
-| `data/overrides.yaml` | Reviewed corrections to OSM, each with a `source:` URL ([data](data.md#overrides)) |
-| `data/expected/` | Expected connectivity checked against real builds ([data](data.md#validation)) |
-| `tests/fixtures/` | Small synthetic `.osm` (XML) files used by CI, their overrides and expectations, and the graph files built from them (`expected-graph/`) |
-| `docs/` | This documentation and the ADRs |
+| `pipeline/` | Python の uv プロジェクト（パッケージ `railnet_pipeline`）：OSM からの抽出、グラフのビルド、タイル。pytest と ruff |
+| `apps/web/` | Vite・React・TypeScript の Web アプリ（bun）、網の計算の Web Worker、Worker の設定 `cloudflare.config.ts`（[Web アプリ](web.md)） |
+| `data/overrides.yaml` | OSM への確かめた補正。どれにも `source:` の URL がある（[データ](data.md#補正)） |
+| `data/expected/` | 本物のビルドで確かめる繋がりの期待値（[データ](data.md#検証)） |
+| `tests/fixtures/` | CI が使う小さな合成の `.osm`（XML）ファイルと、その補正と期待値、そこから作ったグラフのファイル（`expected-graph/`） |
+| `docs/` | この文書群と ADR |
 
-## Toolchain
+## 道具
 
-Use Linux or WSL with mise. The tool lock targets `linux-x64`, matching hosted CI.
+Linux か WSL で mise を使う。道具のロックは、GitHub がホストする CI に合わせて `linux-x64` を対象にしている。
 
-`mise.toml` is the monorepo root: `pipeline` and `apps/web` are config roots with their
-own `mise.toml` for their tasks (run one as `mise run //pipeline:<task>`), and
-`mise.lock` at the root locks every tool. The root pins:
+`mise.toml` はモノレポのルートで、`pipeline` と `apps/web` は、それぞれのタスクを持つ `mise.toml` のある設定のルートである（`mise run //pipeline:<task>` のように動かす）。ルートの `mise.lock` がすべての道具をロックする。ルートで固定するのは次のもの。
 
-- bun and Node for the web app, Python and uv for the pipeline;
-- tippecanoe from conda-forge (`conda:tippecanoe`), which neither the mise registry nor
-  aqua has;
-- hk, pkl and the shared lint tools listed under [checks](#checks), plus ruff.
+- Web アプリの bun と Node、パイプラインの Python と uv。
+- conda-forge の tippecanoe（`conda:tippecanoe`）。mise の registry にも aqua にも無い。
+- hk と pkl、[チェック](#チェック) に挙げた共通の lint の道具、ruff。
 
-Bun installs mise's npm tools (`[settings.npm]`), as in risu729/kogane. Install mise
-from its [official distribution](https://mise.jdx.dev/getting-started.html), then run:
+mise の npm の道具（oxfmt）は、mise の既定のとおり mise に組み込まれた aube が入れる。npm が公開する provenance を mise が確かめるのは aube で入れるときだけで、`mise.lock` はパッケージを作った repo を記録し、依存関係を `.mise/locks/` にロックする。mise を [公式の配布](https://mise.jdx.dev/getting-started.html) から入れ、次を動かす。
 
 ```sh
 mise trust
@@ -35,110 +31,75 @@ mise run fix
 mise run check
 ```
 
-| Task | What it does |
+| タスク | すること |
 | --- | --- |
-| `mise run check` | `hk check --all --no-fail-fast`: every check on every file, no rewrites |
-| `mise run fix` | `hk fix --all --no-fail-fast`: apply formatting and supported fixes |
-| `mise run hooks:install` | Install the pre-commit hook (`hk install --mise`) |
-| `mise run checks` | Every project's `ci` task (`//...:ci`); `hk check` runs it |
-| `mise run //apps/web:dev` | Start the web app's dev server with the development sample ([web](web.md#tasks)) |
-| `mise run //apps/web:test` | The web app's `bun test` unit tests |
-| `mise run //apps/web:build` | Build the web app into `apps/web/dist/` |
+| `mise run check` | `hk check --all --no-fail-fast`：すべてのファイルですべてのチェックを動かし、書き換えない。GitHub Actions の上では `--github-annotations` も付け、指摘と失敗した手順を annotation とジョブの summary に出す |
+| `mise run fix` | `hk fix --all --no-fail-fast`：整形と、直せる指摘の修正をかける |
+| `mise run hooks:install` | pre-commit のフックを入れる（`hk install --mise`） |
+| `mise run checks` | 各プロジェクトの `ci` タスク（`//...:ci`）。`hk check` が動かす |
+| `mise run //apps/web:dev` | 開発用のサンプルで Web アプリの開発サーバーを起動する（[Web アプリ](web.md#タスク)） |
+| `mise run //apps/web:test` | Web アプリの `bun test` の単体テスト |
+| `mise run //apps/web:build` | Web アプリを `apps/web/dist/` にビルドする |
 
-The web app's dependencies are locked in `apps/web/bun.lock`; its tasks run
-`bun install --frozen-lockfile` first.
+Web アプリの依存関係は `apps/web/bun.lock` でロックする。入れるのは `apps/web/mise.toml` の mise の deps のプロバイダー `[deps.bun]` だけで、`auto = true` により、`apps/web` のタスク（`mise run //apps/web:<task>`、`checks` から動くものも）と `mise exec` の前に `bun install --frozen-lockfile` を動かし、`bun.lock` と `package.json` が変わらず `node_modules` があるあいだは飛ばす。インストールのタスクや、タスクの中のインストールのコマンド、CI の `bun install` の手順は足さない。設定するのは既定と違う `auto` と `run`（既定は `auto = false`、`bun install`）だけ。`[deps]` は mise では実験的な機能で、ルートの `experimental = true` が要る。`apps/web/bunfig.toml` の `minimumReleaseAge = "1d"` により、bun が版を選ぶとき（`bun add`・`bun update`・ロックの作り直し）は公開から 1 日以上たった版だけを使う。共通の Renovate のプリセットが 1 日待つのと揃えている。プリセットは `@risu729/**` をリリースの直後に上げるので、`minimumReleaseAgeExcludes` で `@risu729/tsconfigs` だけを外す。
 
-## Pipeline
+Web アプリの `tsconfig.json` は、共通の [risu729/tsconfigs](https://github.com/risu729/tsconfigs) の `@risu729/tsconfigs/bundler`（`package.json` で版を固定し、Renovate が上げる）を継承し、この repo に要るもの（`target`・DOM を含む `lib`・`types`・`jsx`・`include`）だけを書く。プリセットの `incremental` が `tsc` に書かせる `*.tsbuildinfo` は Git で無視する。
 
-`pipeline/` is a uv project (Python 3.14, `uv.lock`) with the package
-`railnet_pipeline` and the command `railnet-pipeline`. Its dependencies are pyosmium
-(`osmium`) and PyYAML, with pytest for tests; ruff's settings are in
-`pipeline/pyproject.toml`. The tasks below run from the repository root, so paths are
-relative to it; arguments after `--` go to the command.
+## パイプライン
 
-| Task | What it does |
+`pipeline/` は uv のプロジェクト（Python 3.14、`uv.lock`）で、パッケージ `railnet_pipeline` とコマンド `railnet-pipeline` を持つ。依存関係は pyosmium（`osmium`）と PyYAML で、テストには pytest を使う。ruff の設定は `pipeline/pyproject.toml` にある。下のタスクは repo のルートで動くので、パスはルートからの相対パス。`--` の後の引数はコマンドに渡る。
+
+| タスク | すること |
 | --- | --- |
-| `mise run //pipeline:test` | pytest on the synthetic fixtures, including a tippecanoe run and the file budget |
-| `mise run //pipeline:build -- <input.osm.pbf> [--previous <networks.json>] [--accept-changes]` | Extract, build the graph, write `dist/graph/<build_id>/`, `work/segments.geojsonseq`, `work/boundaries.geojsonseq`, `work/networks.json` and `work/report.md`; exit 1 when validation fails |
-| `mise run //pipeline:tiles` | Tile the last build into `dist/tiles/<build_id>/`, check the budget, write `dist/latest.json`; fail when tippecanoe has to leave out features at zoom 12 |
-| `mise run //pipeline:update-extract -- <extract.osm.pbf>` | Update the extract with `pyosmium-up-to-date`, downloading it only when needed; print `downloaded`, `updated` or `unchanged` ([data](data.md#openstreetmap-extract)) |
-| `mise run //pipeline:fixture` | Regenerate `tests/fixtures/expected-graph/` from `tests/fixtures/mini.osm` |
-| `mise run //pipeline:ci` | Everything CI runs for the pipeline |
+| `mise run //pipeline:test` | 合成のフィクスチャで pytest。tippecanoe の実行とファイルの上限（budget）の確認を含む |
+| `mise run //pipeline:build -- <input.osm.pbf> [--previous <networks.json>] [--accept-changes]` | 抽出し、グラフを作り、`dist/graph/<build_id>/`・`work/segments.geojsonseq`・`work/boundaries.geojsonseq`・`work/networks.json`・`work/report.md` を書く。検証が失敗すると 1 で終わる |
+| `mise run //pipeline:tiles` | 最後のビルドを `dist/tiles/<build_id>/` にタイル化し、上限を確かめ、`dist/latest.json` を書く。tippecanoe がズーム 12 で地物を落とさなければならないときは失敗する |
+| `mise run //pipeline:update-extract -- <extract.osm.pbf>` | `pyosmium-up-to-date` で抽出ファイルを更新し、要るときだけ落とす。`downloaded`・`updated`・`unchanged` を出す（[データ](data.md#openstreetmap-の抽出ファイル)） |
+| `mise run //pipeline:fixture` | `tests/fixtures/mini.osm` から `tests/fixtures/expected-graph/` を作り直す |
+| `mise run //pipeline:ci` | CI がパイプラインで動かすものすべて |
 
-`build` reads `data/overrides.yaml` and every `data/expected/*.yaml` unless
-`--overrides`, `--no-overrides` or `--expected` say otherwise, and writes to `dist/`
-and `work/` unless `--dist` and `--work` say otherwise (both are ignored by Git).
-`railnet-pipeline budget` checks `dist/` alone: at most 20,000 files (the Workers free
-plan) and 25 MiB per file. To try a real extract locally, download a regional file
-from Geofabrik once (regional files cut joins at their borders, which shows up in the
-report) and run `build` and `tiles` on it.
+`build` は、`--overrides`・`--no-overrides`・`--expected` で指定しない限り `data/overrides.yaml` とすべての `data/expected/*.yaml` を読み、`--dist` と `--work` で指定しない限り `dist/` と `work/` に書く（どちらも Git で無視する）。`railnet-pipeline budget` は `dist/` だけを確かめる。ファイルは 20,000 個まで（Workers の無料プラン）、1 ファイル 25 MiB まで。本物の抽出ファイルを手元で試すには、Geofabrik から地域のファイルを一度落とし（地域のファイルは境で繋ぎ目を切り、それが報告に出る）、それで `build` と `tiles` を動かす。
 
-How a build works:
+ビルドの流れ：
 
-1. Pass 1 streams the input once with a `railway`, `disused:railway`, `route`,
-   `public_transport` and `landuse` key filter and writes the included ways, the route
-   relations and the named station objects (station nodes, and closed ways and
-   multipolygon relations tagged as a station or `landuse=railway`), plus every object
-   they reference (with tags), to a small temporary file through pyosmium's
-   `BackReferenceWriter`. Every other `landuse` object is dropped there.
-2. Pass 2 reads only that file with a node-location cache and builds segments, blocks
-   and links ([connectivity](connectivity.md)). Station areas give their centroid as a
-   station point for the expected-connectivity checks only
-   ([validation](data.md#validation)).
-3. The writers produce the graph files, an RFC 8142 GeoJSON text sequence of the tile
-   features for tippecanoe (one per block, way name and train protection), the network
-   snapshot `networks.json`, the build report and the expected-connectivity results
-   ([validation](data.md#validation)).
+1. 1 回目の走査は、`railway`・`disused:railway`・`route`・`public_transport`・`landuse` のキーで絞り込みながら入力を 1 回流し、含める way、路線の relation、名前のある駅のオブジェクト（駅の node と、駅か `landuse=railway` としてタグ付けされた閉じた way とマルチポリゴンの relation）と、それらが参照するすべてのオブジェクト（タグ付き）を、pyosmium の `BackReferenceWriter` で小さな一時ファイルに書く。ほかの `landuse` のオブジェクトはそこで捨てる。
+2. 2 回目の走査は、node の位置のキャッシュを使ってそのファイルだけを読み、セグメント・ブロック・リンクを作る（[繋がり](connectivity.md)）。駅の範囲は、繋がりの期待値のチェックのためだけに、重心を駅の点として与える（[検証](data.md#検証)）。
+3. 書き出しの部分が、グラフのファイル、tippecanoe に渡すタイルの地物の RFC 8142 の GeoJSON テキストシーケンス（ブロック・way の名前・保安装置の組ごとに 1 つ）、網のスナップショット `networks.json`、ビルドの報告、繋がりの期待値の結果を作る（[検証](data.md#検証)）。
 
-## Checks
+## チェック
 
-`hk.pkl` imports the shared preset
-[risu729/hk-config](https://github.com/risu729/hk-config) at a release tag and picks:
+`hk.pkl` は共通のプリセット [risu729/hk-config](https://github.com/risu729/hk-config) をリリースのタグで読み込み、次を選ぶ。
 
-| Step or group | Checks |
+| 手順かグループ | チェック |
 | --- | --- |
-| `oxlint` | JavaScript and TypeScript lint |
-| `oxfmt` | JavaScript, TypeScript and JSON formatting |
-| `github-actions` | jactionlint (pedantic), pinact, ghalint (workflows and `action.yml`), zizmor (pedantic) |
-| `tombi` | TOML lint and formatting |
-| `rumdl` | Markdown lint and formatting |
-| `yaml` | ryl (YAML lint and formatting) |
-| `typos` | Spelling |
-| `hygiene` | Line endings, final newlines, whitespace, merge markers, symlinks, shebangs |
-| `shellcheck` | Shell scripts |
-| `mise` | mise configuration formatting and task validation |
-| `hk-validate`, `pkl-format` | hk configuration |
-| `betterleaks` | Secrets |
-| `ruff`, `ruff-format` | Python lint and formatting (risu729/kogane's steps; the catalog has no Python group) |
-| `projects` | Check hook only: `mise run --continue-on-error checks`, the projects' type checks, tests and builds |
+| `oxlint` | JavaScript と TypeScript の lint |
+| `oxfmt` | JavaScript・TypeScript・JSON の整形 |
+| `github-actions` | jactionlint（pedantic）、pinact、ghalint（ワークフローと `action.yml`）、zizmor（pedantic） |
+| `tombi` | TOML の lint と整形。`tombi.toml` は hk-config の共通の [`tombi.toml`](https://github.com/risu729/hk-config/blob/v4.4.1/tombi.toml)（タブの字下げ、表と dotted key の順序の乱れと空のキーをエラー）を `hk.pkl` と同じタグの URL で継承する。tombi は継承したファイルを 1 日キャッシュし、キャッシュが無いか古いときはネットワークが要る |
+| `rumdl` | Markdown の lint と整形 |
+| `yaml` | ryl（YAML の lint と整形） |
+| `typos` | 綴り |
+| `hygiene` | 改行コード、最後の改行、空白、マージの印、シンボリックリンク、shebang |
+| `shellcheck` | シェルスクリプト |
+| `mise` | mise の設定の整形とタスクの確認 |
+| `hk-validate`、`pkl-format` | hk の設定 |
+| `betterleaks` | 秘密の値 |
+| `ruff` | Python の lint と整形（`ruff` と `ruff-format`） |
+| `projects` | check のフックだけ：`mise run --continue-on-error checks`。各プロジェクトの型チェック・テスト・ビルド |
 
-`hk.pkl` excludes `**/fixtures/**` so that the synthetic OSM fixtures keep their exact
-bytes. `.oxlintrc.json` turns oxlint's correctness and suspicious categories into
-errors, as in risu729/kogane. The `projects` step runs the root `checks` task, which
-depends on every project's `ci` task: `//pipeline:ci` (pytest) and `//apps/web:ci`
-(type check, `bun test` and `vite build`).
+`hk.pkl` は、合成の OSM のフィクスチャがバイト列をそのまま保つよう `**/fixtures/**` を除外する。`.oxlintrc.json` は、risu729/kogane と同じく、oxlint の correctness と suspicious のカテゴリをエラーにする。`plugins` を書くと oxlint の既定のプラグイン（`unicorn`・`typescript`・`oxc`）が置き換わるので、`react` に加えてその 3 つを並べる（オーナーが 2026-12-11 に認めた。[PR 68](https://github.com/risu729/railnet/pull/68)）。`apps/web/src/networks/worker.ts` でだけ 2 つの規則を切る。`unicorn/require-post-message-target-origin` は、Web Worker の `postMessage` の 2 つ目の引数が転送するものの一覧か options で、`targetOrigin` ではないため。`unicorn/prefer-add-event-listener` は、Worker が `onmessage` のままでよいため。専用の Worker が受け取るのは起動したページからのメッセージだけで、確かめる origin が無いが、CodeQL の `js/missing-origin-check` は `addEventListener("message")` のハンドラーにはアラートを出す（[PR 74](https://github.com/risu729/railnet/pull/74)）。`projects` の手順はルートの `checks` タスクを動かし、それは各プロジェクトの `ci` タスクに依存する。`//pipeline:ci`（pytest）と `//apps/web:ci`（型チェック、`bun test`、`vite build`）。
 
-Checks need no cloud credentials and never download OpenStreetMap data. pinact and
-zizmor's online audits read upstream action tags with the `GITHUB_TOKEN` that CI passes
-(the job's read-only token).
+チェックにはクラウドの資格情報が要らず、OpenStreetMap のデータも決して落とさない。pinact と zizmor のオンラインの監査は、CI が渡す `GITHUB_TOKEN`（ジョブの読み取り専用のトークン）で上流の action のタグを読む。
 
-## Updating dependencies
+## 依存関係の更新
 
-Renovate inherits the [shared preset](https://github.com/risu729/renovate-config)
-through [`.github/renovate.json`](../.github/renovate.json), with no repository
-overrides. The preset pins versions and waits one day after a release where timestamps
-are available, automerges what it allows once the required checks pass, and also
-updates the mise version in workflows and the hk-config imports in `hk.pkl`.
+Renovate は [`.github/renovate.json`](../.github/renovate.json) を通して [共通のプリセット](https://github.com/risu729/renovate-config) を継承し、repo での上書きは無い。プリセットは版を固定し、タイムスタンプがあるときはリリースから 1 日待ち、許すものは必須のチェックが通ったら自動でマージし、ワークフローの中の mise の版と `hk.pkl` の hk-config の読み込みも更新する。
 
-After changing a pinned tool version by hand, run `mise install`, review `mise.lock` and
-`.mise/locks/`, and run the full checks.
+固定した道具の版を手で変えたら、`mise install` を動かし、`mise.lock` と `.mise/locks/` を見直し、チェックをすべて動かす。
 
-## Reference configuration
+## 参考にした設定
 
-The tooling follows these repositories, read on 2026-12-09:
+道具の設定は、2026-12-09 に読んだ次の repo に倣っている。
 
-- risu729/nebus: task names, `hk.pkl`, the `CI Check` workflow, `AGENTS.md` and the
-  documentation layout.
-- risu729/kogane: the mise monorepo layout, bun, the ruff steps, the CodeQL
-  workflow, the web app's `tsconfig.json`, `.oxlintrc.json` and task names, and the
-  `checks` task run from hk's check hook.
+- risu729/nebus：タスクの名前、`hk.pkl`、`CI Check` のワークフロー、`AGENTS.md`、文書の構成。
+- risu729/kogane：mise のモノレポの構成、bun、CodeQL のワークフロー、Web アプリの `tsconfig.json`・`.oxlintrc.json`・タスクの名前、hk の check のフックから動かす `checks` タスク。

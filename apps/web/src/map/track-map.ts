@@ -30,10 +30,14 @@ import {
   BOUNDARY_SOURCE_LAYER,
   DIMMED_LAYERS,
   LAYER,
+  NORMAL_WIDTH_LAYERS,
+  SELECTED_WIDTH_LAYERS,
   TRACK_SOURCE,
   TRACK_SOURCE_LAYER,
   boundaryIcon,
   boundaryLayer,
+  hitWidth,
+  lineWidth,
   selectionOpacity,
   trackLayers,
 } from "./layers.ts";
@@ -81,6 +85,10 @@ export class TrackMap {
   private colorsOf: NetworkResult | undefined;
   private colors: string[] = [];
   private dimmed = false;
+  /** Display choices (src/ui/display.ts), as last applied. */
+  private dimmedOpacity = 0.2;
+  private widthScale = 1;
+  private showDisabled = true;
   private generation = 0;
   private loaded: Promise<void>;
   private readonly boundarySource: { source: string; sourceLayer?: string };
@@ -144,7 +152,13 @@ export class TrackMap {
         return;
       }
       this.popup.remove();
-      const [feature] = this.map.queryRenderedFeatures(event.point, { layers: [LAYER.hit] });
+      // The hit layer is drawn for every block; skip those drawn in no colour.
+      const feature = this.map
+        .queryRenderedFeatures(event.point, { layers: [LAYER.hit] })
+        .find((candidate) => {
+          const block = blockOf(candidate);
+          return block !== null && !this.applied.hidden(block);
+        });
       const protection: unknown = feature?.properties["protection"];
       options.onClickBlock(
         blockOf(feature),
@@ -185,7 +199,9 @@ export class TrackMap {
     }
     // Below the basemap's labels, so that place names stay readable.
     const firstSymbol = this.map.getStyle().layers.find((layer) => layer.type === "symbol")?.id;
-    for (const layer of trackLayers(this.sourceLayer)) this.map.addLayer(layer, firstSymbol);
+    for (const layer of trackLayers(this.sourceLayer, this.widthScale)) {
+      this.map.addLayer(layer, firstSymbol);
+    }
     // Markers go above the labels: they are few, and a hidden one would not be found.
     this.map.addImage(BOUNDARY_ICON, boundaryIcon(), { pixelRatio: 2 });
     this.map.addLayer(boundaryLayer(this.boundarySource.source, this.boundarySource.sourceLayer));
@@ -202,23 +218,26 @@ export class TrackMap {
    * call cancels the rest of an older one. Resolves with true when every state is set,
    * false when a newer call superseded this one.
    */
-  async show(result: NetworkResult, selected: number | null): Promise<boolean> {
+  async show(
+    result: NetworkResult,
+    selected: number | null,
+    showDisabled = this.showDisabled,
+  ): Promise<boolean> {
     await this.loaded;
     const generation = ++this.generation;
     const anySelected = selected !== null;
     if (anySelected !== this.dimmed) {
-      // Constant opacities: changing them does not lay the tiles out again.
-      for (const layer of DIMMED_LAYERS) {
-        this.map.setPaintProperty(layer, "line-opacity", selectionOpacity(anySelected));
-      }
       this.dimmed = anySelected;
+      this.applyOpacity();
     }
+    this.showDisabled = showDisabled;
     if (this.colorsOf !== result) {
       this.colorsOf = result;
       this.colors = networkColors(result);
     }
     let calls = 0;
-    for (const [block, state] of this.applied.changes(result, this.colors, selected)) {
+    const changes = this.applied.changes(result, this.colors, selected, showDisabled);
+    for (const [block, state] of changes) {
       this.map.setFeatureState(this.target(block), state);
       if (++calls % STATES_PER_FRAME === 0) {
         await nextFrame();
@@ -226,6 +245,38 @@ export class TrackMap {
       }
     }
     return true;
+  }
+
+  /** Sets the opacity of the other tracks while a network is selected. */
+  async setDimmedOpacity(opacity: number): Promise<void> {
+    await this.loaded;
+    if (opacity === this.dimmedOpacity) return;
+    this.dimmedOpacity = opacity;
+    if (this.dimmed) this.applyOpacity();
+  }
+
+  /**
+   * Sets the line width as a multiple of the default widths. The width reads the
+   * `flags` property, so MapLibre lays the loaded tiles out again; it does not read
+   * feature state, so the colours stay.
+   */
+  async setLineWidth(scale: number): Promise<void> {
+    await this.loaded;
+    if (scale === this.widthScale) return;
+    this.widthScale = scale;
+    for (const layer of NORMAL_WIDTH_LAYERS) {
+      this.map.setPaintProperty(layer, "line-width", lineWidth(scale));
+    }
+    for (const layer of SELECTED_WIDTH_LAYERS) {
+      this.map.setPaintProperty(layer, "line-width", lineWidth(scale, true));
+    }
+    this.map.setPaintProperty(LAYER.hit, "line-width", hitWidth(scale));
+  }
+
+  /** Constant opacities: changing them does not lay the tiles out again. */
+  private applyOpacity(): void {
+    const opacity = selectionOpacity(this.dimmed, this.dimmedOpacity);
+    for (const layer of DIMMED_LAYERS) this.map.setPaintProperty(layer, "line-opacity", opacity);
   }
 
   /**
@@ -259,9 +310,10 @@ export class TrackMap {
 
   /** Zooms to every loaded track feature; used for the development sample at start-up. */
   private fitLoadedFeatures(padding: PaddingOptions): boolean {
-    const features = this.map.querySourceFeatures(TRACK_SOURCE, {
-      ...(this.sourceLayer === undefined ? {} : { sourceLayer: this.sourceLayer }),
-    });
+    const features = this.map.querySourceFeatures(
+      TRACK_SOURCE,
+      this.sourceLayer === undefined ? {} : { sourceLayer: this.sourceLayer },
+    );
     const bounds = new LngLatBounds();
     let found = false;
     for (const feature of features) {

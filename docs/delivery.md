@@ -1,174 +1,79 @@
-# Delivery
+# CI・デプロイ・マージ
 
-This page covers the GitHub side (CI, CodeQL, the data build, merging) and the
-deployment to Cloudflare. The deployment is wired but has not run: it waits for the
-credentials ([deployment](#deployment)).
+この文書には GitHub の側（CI・CodeQL・データのビルド・マージ）と、Cloudflare へのデプロイを書く。デプロイは繋いであるが、資格情報を待っていて、まだ動いていない（[デプロイ](#デプロイ)）。
 
-## Workflows
+## ワークフロー
 
-- [`ci.yml`](../.github/workflows/ci.yml) runs `mise run check` with the locked tools
-  on every PR, every main push and on manual dispatch. Its single job, `CI Check`, is
-  meant to be the required status check. A newer push to a PR cancels its older run;
-  every main push finishes its own run. CI uses the synthetic fixtures in
-  `tests/fixtures/` only and never downloads OpenStreetMap data.
-- [`codeql.yml`](../.github/workflows/codeql.yml) analyzes `javascript-typescript`,
-  `python` and `actions` with the `security-extended` queries and `build-mode: none` on
-  every PR, every main push and weekly. It is risu729/kogane's workflow with another
-  schedule. It is an advanced setup, so CodeQL default setup stays off; the two cannot
-  run together.
-- [`build-data.yml`](../.github/workflows/build-data.yml) builds and validates the
-  data from OpenStreetMap weekly and on manual dispatch ([data build](#data-build)).
-- [`refresh-osm.yml`](../.github/workflows/refresh-osm.yml) only refreshes the cached
-  Japan extract, weekly between two data builds and on manual dispatch
-  ([data build](#data-build)).
-- [`deploy.yml`](../.github/workflows/deploy.yml) deploys the tip of `main` with the
-  latest data build to the `railnet` Worker ([deployment](#deployment)).
+- [`ci.yml`](../.github/workflows/ci.yml) は、すべての PR、main へのすべての push、手動の実行で、ロックした道具で `mise run check` を動かす。ジョブは `CI Check` の 1 つだけで、必須のステータスチェックにする想定。PR に新しい push があると古い実行を取り消す。main への push はどれも自分の実行を最後まで終える。CI は `tests/fixtures/` の合成のフィクスチャだけを使い、OpenStreetMap のデータは決して落とさない。
+- [`codeql.yml`](../.github/workflows/codeql.yml) は、すべての PR、main へのすべての push、毎週の実行で、`javascript-typescript`・`python`・`actions` を `security-extended` のクエリと `build-mode: none` で解析する。risu729/kogane のワークフローの日程を変えたもの。advanced setup なので、CodeQL の default setup は切ったままにする。2 つは一緒に動かせない。
+- [`build-data.yml`](../.github/workflows/build-data.yml) は、毎週と手動の実行で、OpenStreetMap からデータを作って検証する（[データのビルド](#データのビルド)）。
+- [`refresh-osm.yml`](../.github/workflows/refresh-osm.yml) は、キャッシュした日本の抽出ファイルを更新するだけで、2 回のデータのビルドの間に毎週と、手動の実行で動く（[データのビルド](#データのビルド)）。
+- [`deploy.yml`](../.github/workflows/deploy.yml) は、`main` の先端を、最新のデータのビルドとともに Worker `railnet` にデプロイする（[デプロイ](#デプロイ)）。
+- [`mise-audit.yml`](../.github/workflows/mise-audit.yml) は、すべての PR、main へのすべての push、毎日の実行（03:41 UTC（12:41 JST））、手動の実行で、`mise.toml` の道具の版の既知の脆弱性を `mise audit --no-global --format sarif` で調べ、コードスキャン（カテゴリ `mise-audit`）にアラートとして上げる。道具は入れず、`mise.lock` の版を読む。見つかった脆弱性ではジョブは失敗せず、失敗するのは調べられなかったときだけ。`mise upgrade --vulnerable` で該当する道具を上げる。脆弱性の情報源が無い道具（`conda:tippecanoe`）は「not checked」と出て調べない。ワークフローは risu729/github-notification-cleanup・risu729/renovate-config・risu729/tsconfigs のものと同じ中身にする。`CI Check` には入れない。
 
-Every workflow starts with `permissions: {}` and grants each job only what it needs;
-actions are pinned to full commit SHAs and checked by pinact, ghalint and zizmor.
+どのワークフローも `permissions: {}` から始め、各ジョブに要るものだけを与える。action はコミットの SHA 全体で固定し、pinact・ghalint・zizmor で確かめる。
 
-### CodeQL availability
+### CodeQL を使える条件
 
-Code scanning needs a public repository or GitHub Advanced Security. The repository
-was made public on 2026-12-09, and code scanning runs on every PR and on `main`.
+コードスキャンには、公開の repo か GitHub Advanced Security が要る。この repo は 2026-12-09 に公開したので、コードスキャンはすべての PR と `main` で動く。
 
-## Repository configuration
+## repo の設定
 
-The repository was created on 2026-12-09 as risu729/senro and made public the same day.
-The owner chose the English name railnet at 15:17 UTC (00:17 JST on 12-10), and the
-repository was renamed in its settings; GitHub redirects the old name. Its settings
-(merge methods, the `main` ruleset, Actions permissions, secret scanning) have not been
-aligned with the owner's other repositories yet; risu729/nebus's
-[delivery document](https://github.com/risu729/nebus/blob/main/docs/delivery.md)
-describes the reference. Changing them needs the owner's approval.
+この repo は 2026-12-09 に risu729/senro として作り、同じ日に公開した。オーナーは 15:17 UTC（12-10 00:17 JST）に英語の名前 railnet を選び、repo の設定で名前を変えた。GitHub は古い名前から転送する。設定（マージの方法、`main` の ruleset、Actions の権限、secret scanning）は、まだオーナーのほかの repo に揃えていない。手本は risu729/nebus の [delivery の文書](https://github.com/risu729/nebus/blob/main/docs/delivery.md) にある。変えるにはオーナーの承認が要る。
 
-## Deployment
+## デプロイ
 
-The web app and the generated data are served as Cloudflare Workers static assets
-([ADR 0003](adr/0003-static-tiles-on-workers-assets.md)) by one Worker, `railnet`, on
-the Custom Domain `railnet.takuk.me`. The owner chose the host on 2026-12-09 at
-15:42 UTC (00:42 JST on 12-10). The Worker was created the same minute through the
-Cloudflare API as a placeholder that answers 404, with `workers.dev` and preview URLs
-off and no route or Custom Domain; the first deployment replaces it.
+Web アプリと生成したデータは、Cloudflare Workers の静的アセットとして（[ADR 0003](adr/0003-static-tiles-on-workers-assets.md)）、1 つの Worker `railnet` が Custom Domain `railnet.takuk.me` で配信する。オーナーは 2026-12-09 15:42 UTC（12-10 00:42 JST）にこのホストを選んだ。Worker は同じ分に Cloudflare の API で、404 を返す仮のものとして作った。`workers.dev` とプレビューの URL は切ってあり、route も Custom Domain も無い。最初のデプロイがこれを置き換える。
 
-### What triggers a deployment
+### デプロイが動くとき
 
-[`deploy.yml`](../.github/workflows/deploy.yml) runs on:
+[`deploy.yml`](../.github/workflows/deploy.yml) は次のときに動く。
 
-- a successful `Data build` run on `main` of this repository that a schedule or a
-  manual dispatch started (new data);
-- a successful `CI` run that a push to `main` of this repository started (a merged
-  change);
-- a manual dispatch on `main`.
+- この repo の `main` で、定期か手動で始まった `Data build` の実行が成功したとき（新しいデータ）。
+- この repo の `main` への push で始まった `CI` の実行が成功したとき（マージした変更）。
+- `main` での手動の実行。
 
-Runs for pull requests, other branches or forks deploy nothing. Its first job,
-`Choose the commit`, reads the current tip of `main` and goes on only when that exact
-commit has a successful CI run on `main`. It always deploys the tip, never the commit
-that triggered it, so a late run cannot roll back a newer deployment; a tip whose CI
-has not passed yet is deployed when its own CI run succeeds. All runs share the
-concurrency group `deploy-production`, so deployments never overlap; a queued run waits
-instead of cancelling a running one.
+PR・ほかのブランチ・fork の実行は何もデプロイしない。最初のジョブ `Choose the commit` は `main` の今の先端を読み、そのコミットに `main` での成功した CI の実行があるときだけ先へ進む。動くきっかけになったコミットではなく、常に先端をデプロイするので、遅れた実行が新しいデプロイを巻き戻すことはない。CI がまだ通っていない先端は、その CI の実行が成功したときにデプロイする。すべての実行は並行の制御のグループ `deploy-production` を共有するので、デプロイは重ならない。待っている実行は、動いている実行を取り消さずに待つ。
 
-### What it deploys
+### デプロイするもの
 
-`Deploy to production` runs in the GitHub Environment `production`:
+`Deploy to production` は GitHub の Environment `production` で動き、次のことをする。
 
-1. checks out the chosen commit;
-2. downloads the `dist` artifact of the latest successful `Data build` run on `main`
-   of this repository that a schedule or a manual dispatch started (`actions: read`)
-   into `dist/`. A run's head branch alone does not identify it: a fork's pull request
-   from a branch named `main` can add its own trigger to `build-data.yml` and upload
-   any artifact. When there is no such run, or its artifact is
-   missing or expired, the job fails with a message and deploys nothing; run the data
-   build on `main` again;
-3. runs `mise run //apps/web:worker`, which assembles the assets
-   (`mise run //apps/web:assets`, [web](web.md#hosting)) and writes cf's Build Output
-   (`apps/web/.cloudflare/output/v1`) from them with a cf dry run;
-4. checks the assembled assets against the free plan's budget (20,000 files, 25 MiB per
-   file) with `railnet-pipeline budget`;
-5. validates the Build Output with `risu729/wrangler-deploy-action` v4.0.1 in `dry-run`
-   mode;
-6. fails, printing no value, when the `CLOUDFLARE_API_TOKEN` secret or the
-   `CLOUDFLARE_ACCOUNT_ID` variable is empty;
-7. deploys with the same action in `production` mode with `production-strategy: deploy`
-   and `deploy-triggers: 'true'`: `cf deploy --prebuilt` publishes the version, the
-   action checks that it serves 100% of traffic, and the Custom Domain
-   `railnet.takuk.me` is attached or checked unchanged.
+1. 選んだコミットをチェックアウトする。
+2. この repo の `main` で、定期か手動で始まった最後に成功した `Data build` の実行の `dist` のアーティファクトを `dist/` に落とす（`actions: read`）。実行の head のブランチだけでは見分けられない。`main` という名前のブランチからの fork の PR は、`build-data.yml` に自分のきっかけを足して、どんなアーティファクトでも上げられる。そういう実行が無いか、アーティファクトが無いか期限切れのときは、ジョブはメッセージを出して失敗し、何もデプロイしない。`main` でデータのビルドをもう一度動かす。
+3. `mise run //apps/web:worker` を動かす。これはアセットを組み立て（`mise run //apps/web:assets`、[Web アプリ](web.md#配信)）、cf の dry run でそこから cf の Build Output（`apps/web/.cloudflare/output/v1`）を書く。
+4. 組み立てたアセットを、無料プランの上限（20,000 ファイル、1 ファイル 25 MiB）と `railnet-pipeline budget` で照らす。
+5. `risu729/wrangler-deploy-action` の `dry-run` のモードで Build Output を検証する。
+6. secret `CLOUDFLARE_API_TOKEN` か変数 `CLOUDFLARE_ACCOUNT_ID` が空なら、値を出さずに失敗する。
+7. 同じ action の `production` のモードで、`production-strategy: deploy` と `deploy-triggers: 'true'` でデプロイする。`cf deploy --prebuilt` が版を公開し、action はそれがトラフィックの 100% を受けていることを確かめ、Custom Domain `railnet.takuk.me` を付けるか、変わっていないことを確かめる。
 
-The app checks out the tip, but the data comes from the last data build, which may
-be older. A change to the graph format ([connectivity](connectivity.md)) therefore
-needs a data build on `main` right after it is merged; until then the deployed app
-shows the format error instead of a map.
+アプリは先端をチェックアウトするが、データは最後のデータのビルドのもので、それより古いことがある。そのため、グラフの形式（[繋がり](connectivity.md)）を変えたら、マージの直後に `main` でデータのビルドが要る。それまで、デプロイしたアプリは地図の代わりに形式のエラーを出す。
 
-### Credentials
+### 資格情報
 
-The deploy token is created in risu729/infra
-([PR 235](https://github.com/risu729/infra/pull/235), not merged yet): Individual
-Workers Editor on the `railnet` Worker and Workers Routes Write on the `takuk.me` zone,
-which the Custom Domain needs. The owner stores it as the secret
-`CLOUDFLARE_API_TOKEN` of the Environment `production`, next to the variable
-`CLOUDFLARE_ACCOUNT_ID`, and limits the Environment to the `main` branch. Neither
-exists yet, so the deploy job fails at the credential check until then.
+デプロイのトークンは risu729/infra で作る（[PR 235](https://github.com/risu729/infra/pull/235)、2026-12-09 16:41 UTC（12-10 01:41 JST）にマージ済み）。Worker `railnet` の Individual Workers Editor と、Custom Domain に要る `takuk.me` のゾーンの Workers Routes Write を持つ。オーナーはこれを Environment `production` の secret `CLOUDFLARE_API_TOKEN` として、変数 `CLOUDFLARE_ACCOUNT_ID` の隣に入れ、Environment を `main` のブランチに限る。それまで、デプロイのジョブは資格情報の確かめで失敗する。
 
-The first upload may stop at cf's script API guard, because the placeholder Worker was
-created through the API; a one-time `cf deploy --force` run then replaces the
-placeholder and keeps the script tag that scopes the token. The workflow never passes
-`--force`.
+最初の上げは、仮の Worker を API で作ったので、cf のスクリプトの API の守りで止まることがある。そのときは一度だけ `cf deploy --force` を動かして仮のものを置き換え、トークンの範囲を決めるスクリプトのタグを残す。ワークフローは `--force` を決して渡さない。
 
-## Data build
+## データのビルド
 
-[`build-data.yml`](../.github/workflows/build-data.yml) runs weekly (Mondays
-19:23 UTC (Tuesdays 04:23 JST)) and on manual dispatch. It has not run yet. Its
-`Build and validate` job:
+[`build-data.yml`](../.github/workflows/build-data.yml) は毎週（月曜 19:23 UTC（火曜 04:23 JST））と手動の実行で動く。その `Build and validate` のジョブは次のことをする。
 
-1. restores the Japan extract from the Actions cache and runs
-   `railnet-pipeline update-extract` on it, which updates it with `pyosmium-up-to-date`
-   and downloads `https://download.geofabrik.de/asia/japan-latest.osm.pbf` only when
-   the file is missing, unreadable, or too old to update
-   ([data](data.md#openstreetmap-extract)); the file is saved to the cache (key
-   `osm-japan-<run id>-<run attempt>`) only when it changed.;
-2. downloads the `networks` artifact (`work/networks.json`) of the last successful
-   scheduled or dispatched run of this workflow on `main` of this repository
-   (`actions: read`) as the baseline of the network
-   comparison. When there is none, or the artifact is missing or expired, the build
-   runs without a baseline and the report says so;
-3. runs `mise run //pipeline:build` and `mise run //pipeline:tiles` under
-   `/usr/bin/time -v`, which logs their peak memory (`Maximum resident set size`)
-   ([data](data.md#validation));
-4. shows the report on the run page and in the log (always, so it can be read without
-   downloading), uploads the `report` artifact (always), and the `networks` and `dist`
-   artifacts when the build passes.
+1. 日本の抽出ファイルを Actions のキャッシュから戻し、`railnet-pipeline update-extract` を動かす。これは `pyosmium-up-to-date` でファイルを更新し、ファイルが無いか、読めないか、更新するには古すぎるときだけ `https://download.geofabrik.de/asia/japan-latest.osm.pbf` を落とす（[データ](data.md#openstreetmap-の抽出ファイル)）。ファイルは、変わったときだけキャッシュ（キーは `osm-japan-<run id>-<run attempt>`）に保存する。
+2. この repo の `main` で、定期か手動で始まったこのワークフローの最後に成功した実行の `networks` のアーティファクト（`work/networks.json`）を、網の比較の基準として落とす（`actions: read`）。それが無いか、アーティファクトが無いか期限切れのときは、基準なしでビルドし、報告にそう書く。
+3. `mise run //pipeline:build` と `mise run //pipeline:tiles` を `/usr/bin/time -v` の下で動かし、最大のメモリ（`Maximum resident set size`）をログに出す（[データ](data.md#検証)）。
+4. 報告を実行のページとログに出し（落とさずに読めるよう、常に）、`report` のアーティファクトを上げ（常に）、ビルドが通ったときは `networks` と `dist` のアーティファクトも上げる。
 
-A manual dispatch with `accept_changes` checked passes `--accept-changes` to the
-build: large network changes against the baseline are reported but do not fail the
-run, and the run's snapshot becomes the next baseline. Use it after reviewing a failed
-run's report when the changes are real (for example a new line or a fixed join).
+`accept_changes` に印を付けた手動の実行は、ビルドに `--accept-changes` を渡す。基準に対する網の大きな変化は報告するが実行を失敗させず、その実行のスナップショットが次の基準になる。失敗した実行の報告を読み、変化が本物だったとき（新しい線や直した繋ぎ目など）に使う。
 
-GitHub evicts caches that are not used for 7 days, so a weekly build alone could find
-the cache gone and download the whole file again.
-[`refresh-osm.yml`](../.github/workflows/refresh-osm.yml) runs the same extract steps
-on Thursdays at 19:23 UTC (Fridays 04:23 JST), so the cache is used every 3 to 4 days.
-Both workflows share the concurrency group `build-data`.
+GitHub は 7 日使われないキャッシュを消すので、毎週のビルドだけではキャッシュが消えていて、ファイル全体を落とし直すことがある。[`refresh-osm.yml`](../.github/workflows/refresh-osm.yml) は、木曜 19:23 UTC（金曜 04:23 JST）に抽出ファイルの同じ手順を動かすので、キャッシュは 3〜4 日ごとに使われる。2 つのワークフローは並行の制御のグループ `build-data` を共有する。
 
-When the job does not succeed (a failure, a timeout or a cancelled run),
-`Report a failed build` (`issues: write`) opens an issue titled "Data build failed" with
-the report, or comments on the open one; `@` in the report is written as `&#64;` so that
-OSM names mention nobody. A successful run on `main` starts a [deployment](#deployment)
-of its `dist` artifact. GitHub disables scheduled workflows in a public repository after
-60 days without activity.
+「Data build failed」という題の issue は `main` のビルドの状態だけを表す。`main` の実行でジョブが成功しなかったとき（失敗・時間切れ・取り消し）は、`Report a failed build`（`issues: write`）がこの issue を報告とともに開くか、開いているものにコメントする。OSM の名前が誰にもメンションしないよう、報告の `@` は `&#64;` と書く。`main` の実行が成功したときは、`Close the failure issue`（`issues: write`）が開いているこの issue を、その実行へのリンクを付けて閉じる。ほかのブランチの手動の実行は変更を試すためのもので、結果はその実行のページにだけ残し、issue を開いたり閉じたりしない（2026-12-11、[issue 54](https://github.com/risu729/railnet/issues/54) にはエージェントのブランチの失敗だけが 3 回報告され、その間 `main` のビルドは成功していた）。`main` の成功した実行は、その `dist` のアーティファクトの[デプロイ](#デプロイ)を始める。GitHub は、公開の repo で 60 日動きの無い定期のワークフローを止める。
 
-## Merging
+## マージ
 
-An agent merges its own PR with a squash merge once an independent review is done, its
-findings and review threads are resolved, and `CI Check` passes on the final head
-commit (and CodeQL, once code scanning is available). Before merging, read the PR's
-description and comments: an open question to the owner blocks the merge. Never change
-repository settings or rulesets to get a merge through, and do not use an administrator
-bypass.
+エージェントは、独立したレビューが済み、その指摘とレビューのスレッドが片付き、最後の head のコミットで `CI Check` が通ったら（コードスキャンを使えるようになったら CodeQL も）、自分の PR を squash merge でマージする。マージの前に PR の説明とコメントを読む。オーナーへの未解決の問いがあればマージしない。マージを通すために repo の設定や ruleset を変えず、管理者による迂回を使わない。
 
-Renovate PRs merge through the shared preset's automerge. An agent merges another bot's
-PR only when the owner asks, and never pushes to, closes or reopens a PR it did not
-open, except to close a PR that its own merged PR superseded, with a comment linking it.
+Renovate の PR は、共通のプリセットの自動マージでマージされる。エージェントが手でマージしてよいのは、[AGENTS.md の「Renovate の PR」](../AGENTS.md#renovate-の-pr) の条件を満たすメジャーの更新だけ。エージェントがほかのボットの PR をマージするのはオーナーに頼まれたときだけで、自分が開いていない PR に push したり、閉じたり、開き直したりしない。ただし、自分のマージした PR で要らなくなった PR は、それへのリンクを付けたコメントとともに閉じてよい。
 
-Delete branches whose contents are no longer needed, such as an agent branch whose PR
-was merged or closed. Never delete a bot's branch or the branch of an open PR.
+中身がもう要らないブランチ（PR がマージされたか閉じられたエージェントのブランチなど）は消す。ボットのブランチと、開いている PR のブランチは決して消さない。

@@ -1,4 +1,4 @@
-# Expected connectivity in Hokuriku, Koshinetsu and Tokai (docs/data.md#validation).
+# Expected connectivity in Hokuriku, Koshinetsu and Tokai (docs/data.md#検証).
 # Same format as hokkaido-tohoku.yaml; the format is described in
 # pipeline/src/railnet_pipeline/expected.py.
 #
@@ -191,3 +191,15 @@ checks:
     different:
       - 静岡鉄道静岡清水線
       - 東海道本線
+  - name: 近鉄名古屋線 is separate from 東海道新幹線 at 名古屋
+    source: https://www.haisenryakuzu.net/documents/pr/kinki/nagoya/#hatta
+    note: >-
+      Both are 1435 mm and run side by side into 名古屋; the 近鉄 米野車庫 tracks end at buffer stops
+      12 m from the 新幹線 (OSM way 226555142).
+    different:
+      - line:
+          - 近畿日本鉄道名古屋線
+          - 近鉄名古屋線
+        gauge: "1435"
+      - line: 東海道新幹線
+        gauge: "1435"

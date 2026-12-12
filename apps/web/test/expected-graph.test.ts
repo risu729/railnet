@@ -1,5 +1,5 @@
-// The pipeline's graph of its synthetic OSM fixture (docs/connectivity.md,
-// "graph.bin"): tests/fixtures/expected-graph/ holds graph.meta.json and graph.bin, and
+// The pipeline's graph of its synthetic OSM fixture (docs/connectivity.md#graphbuild_idgraphbin):
+// tests/fixtures/expected-graph/ holds graph.meta.json and graph.bin, and
 // may hold partitions.json, the networks for each rule combination:
 // { "<rules hash, e.g. per-01110-any-0>": [[block, ...], ...] } with each network's blocks in
 // ascending order. Until the pipeline has written the fixture, the tests are skipped.
@@ -35,7 +35,7 @@ function loadGraph(): Graph {
   return parseGraph(meta, bin as ArrayBuffer);
 }
 
-/** Every rule combination: 3 gauge modes × 32 switch settings × 3 power modes × 2. */
+/** Every rule combination: 2 gauge modes × 32 switch settings × 3 power modes × 2. */
 const everyRules = (): Rules[] =>
   GAUGE_MODES.flatMap((mode) =>
     Array.from({ length: 32 }, (_, bits) => bits.toString(2).padStart(5, "0")).flatMap((switches) =>
@@ -62,8 +62,8 @@ describe.skipIf(!present)("the pipeline's fixture graph", () => {
     expect(graph.nblocks).toBeGreaterThan(0);
     for (const rules of everyRules()) {
       const result = computeNetworks(graph, rules);
-      const counts = new Array<number>(result.count).fill(0);
-      const lengths = new Array<number>(result.count).fill(0);
+      const counts = Array.from({ length: result.count }, () => 0);
+      const lengths = Array.from({ length: result.count }, () => 0);
       for (let b = 0; b < graph.nblocks; b++) {
         const secondary = result.secondary[b]!;
         if (secondary >= 0) {

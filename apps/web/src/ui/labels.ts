@@ -13,7 +13,6 @@ import type { GaugeMode, IncludeRule, PowerMode } from "../networks/rules.ts";
 export const GAUGE_MODE_LABEL: Record<GaugeMode, string> = {
   per: "軌間ごとに分ける",
   dual: "三線軌条で重なる網は繋ぐ",
-  any: "軌間を問わず繋がっていれば1つ",
 };
 
 export const INCLUDE_LABEL: Record<IncludeRule, string> = {
@@ -47,13 +46,14 @@ const SUPPLY_LABEL: Record<string, string> = {
 const formatVolts = (volts: number): string =>
   volts >= 1000 && volts % 1000 === 0 ? `${volts / 1000} kV` : `${volts} V`;
 
+const supply = (value: string | undefined): string =>
+  value === undefined ? "" : `・${SUPPLY_LABEL[value] ?? value}`;
+
 /** An electrification key (`meta.powers`) in Japanese, such as 直流 1500 V・架線. */
 export function powerLabel(key: string): string {
   if (key === "none") return "非電化";
   if (key === "unknown") return "電化不明";
   const parts = key.split(":");
-  const supply = (value: string | undefined): string =>
-    value === undefined ? "" : `・${SUPPLY_LABEL[value] ?? value}`;
   if (parts[0] === "dc" && parts.length === 3) {
     return `直流 ${formatVolts(Number(parts[1]))}${supply(parts[2])}`;
   }
@@ -75,11 +75,13 @@ const KIND_LABEL: Record<string, string> = {
   light_rail: "ライトレール",
   tram: "路面電車",
   monorail: "モノレール",
+  funicular: "ケーブルカー",
 };
 
 const GAUGE_LABEL: Record<string, string> = {
   monorail: "モノレール",
   agt: "新交通（ゴムタイヤ）",
+  funicular: "ケーブルカー",
   unknown: "軌間不明",
 };
 
@@ -128,6 +130,12 @@ export const BOUNDARIES_LABEL = "車両が先へ行けない境目（▲）";
 export const BOUNDARIES_HINT =
   "線路は繋がっていても、今のルールで網が切れる所に出す。拡大すると出て、押すと理由が分かる";
 export const BOUNDARY_TITLE = "同じ車両はこの先へ行けない";
+
+export const SHOW_DISABLED_LABEL = "どの網にも入らない線路（灰色）";
+export const SHOW_DISABLED_HINT = "分け方で外した線路。消しても網は変わらない";
+export const LINE_WIDTH_LABEL = "線の太さ";
+export const DIMMED_OPACITY_LABEL = "網を選んだときのほかの線の濃さ";
+export const DIMMED_OPACITY_HINT = "0% にすると、選んだ網だけが見える";
 
 /** Why a boundary stops a car, in Japanese, such as 軌間が違う（1067 mm と 1435 mm）. */
 export function cutReasonLabel(meta: GraphMeta, reason: CutReason): string {

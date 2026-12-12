@@ -51,7 +51,7 @@ def test_failures_are_reported(mini):
         {"checks": [{"name": "x", "different": ["a"]}]},
         {"checks": [{"name": "x", "same": ["a", "b"], "different": ["a", "b"]}]},
         {"checks": [{"name": "x", "same": ["a", {"gauge": "1067"}]}]},
-        {"checks": [{"name": "x", "same": ["a", "b"], "rules": {"gaugeMode": "x"}}]},
+        {"checks": [{"name": "x", "same": ["a", "b"], "rules": {"gaugeMode": "any"}}]},
         {"checks": [{"name": "x", "same": ["a", "b"], "color": 1}]},
         {"checks": [{"name": "x", "same": ["a", "b"], "unverified": "false"}]},
         {"checks": [{"name": "x", "absent": ["a"], "allow_missing": "yes"}]},
@@ -100,7 +100,7 @@ def test_repository_expectations_parse():
     assert files
     for path in files:
         expected = load_expected(path)
-        assert expected.checks
+        assert expected.checks or expected.gauge_breaks
 
 
 def test_same_detects_a_break_inside_a_line(mini):

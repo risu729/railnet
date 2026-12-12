@@ -1,7 +1,8 @@
 """Split ways into segments, infer gauges, and build blocks and links.
 
 The model is specified in docs/connectivity.md: segments meet only at real joins
-(shared nodes that are not `railway=railway_crossing` or a `force_split` override),
+(shared nodes that are not `railway=railway_crossing`, a `force_split` override or a
+node that ways on different levels pass through),
 blocks are maximal connected sets of segments with one attribute tuple, and links are
 pairs of blocks that meet at a join.
 """
@@ -29,6 +30,7 @@ from .model import (
     FLAG_ISOLATED,
     FLAG_LINEAR_MOTOR,
     GAUGE_AGT,
+    GAUGE_FUNICULAR,
     GAUGE_MONORAIL,
     GAUGE_UNKNOWN,
     KINDS,
@@ -52,6 +54,7 @@ from .tags import (
     classify_way,
     flags_from_tags,
     gauges_from_tags,
+    is_abolished,
     is_linear_motor,
     kind_for_override,
     powers_from_tags,
@@ -70,7 +73,7 @@ NEAR_MISS_M = 5.0
 # A dangling way end this close to another track on the same level is joined to it:
 # the centre lines of two tracks only come this close where one merges into the other,
 # since parallel track centres are about 3 m apart or more even on tramways
-# (docs/connectivity.md#automatic-joins).
+# (docs/connectivity.md#自動で繋ぐ所).
 SNAP_M = 2.0
 # A snapped end that lands this close to a node of the other track joins that node
 # instead of a new point on the edge.
@@ -80,8 +83,12 @@ TURNTABLE_M = 2.0
 _END_CELL_DEG = 0.001  # about 110 m north-south
 # Gauge keys of systems that are not steel wheel on steel rail. Gauges are never
 # inferred across them.
-NON_STEEL = frozenset({GAUGE_MONORAIL, GAUGE_AGT})
+NON_STEEL = frozenset({GAUGE_MONORAIL, GAUGE_AGT, GAUGE_FUNICULAR})
 _STATUS_NAMES = ("active", "suspended")
+# A network of one gauge shorter than this, where that gauge's rail ends but track of
+# another gauge goes on, is checked like a join with no common gauge: it is the kind of
+# piece that one way tagged with too few gauges cuts off (docs/data.md#軌間の切れ目).
+SHORT_GAUGE_NETWORK_KM = 20.0
 
 
 @dataclass
@@ -132,12 +139,54 @@ class AutoJoin:
 
 @dataclass
 class IsolatedPiece:
-    """A connected piece of track flagged isolated (docs/connectivity.md#isolated-track)."""
+    """A connected piece of track flagged isolated (docs/connectivity.md#孤立した線路)."""
 
     name: str | None
     km: float
     way: int  # the longest way, to find the piece on a map
     point: tuple[float, float]
+
+
+@dataclass(frozen=True)
+class GaugeBreak:
+    """A join of two ways that share no gauge, where no third way that shares a gauge
+    with both joins too, or an end of a short network of one gauge where track of
+    another gauge goes on (docs/data.md#軌間の切れ目)."""
+
+    node: int
+    point: tuple[float, float]
+    ways: tuple[tuple[int, tuple[str, ...]], ...]  # (way, gauge keys) of every way joined there
+    # The short networks that end here, as (gauge, length in km); empty for a join with
+    # no common gauge only.
+    short_networks: tuple[tuple[str, float], ...] = ()
+
+
+@dataclass
+class AbolishedLine:
+    """Disused track with an `end_date` that the build leaves out, by name and date
+    (docs/connectivity.md#含める-osm-の-way)."""
+
+    name: str | None
+    end_date: str
+    km: float
+    ways: int
+    way: int  # the longest way, to find it on a map
+    point: tuple[float, float]
+
+
+def _abolished(raw: RawData, overrides: Overrides) -> list[AbolishedLine]:
+    groups: dict[tuple[str, str], list[tuple[float, int, tuple[float, float]]]] = defaultdict(list)
+    for way_id, way in raw.ways.items():
+        if way_id in overrides.ways or not is_abolished(way.tags, raw.osm_timestamp[:10]):
+            continue
+        key = (way.tags.get("name", ""), way.tags["end_date"].strip())
+        groups[key].append((line_length_m(way.coords), way_id, way.coords[len(way.coords) // 2]))
+    lines = []
+    for (name, end_date), items in groups.items():
+        _, longest, point = max(items)
+        km = sum(item[0] for item in items) / 1000
+        lines.append(AbolishedLine(name or None, end_date, km, len(items), longest, point))
+    return sorted(lines, key=lambda line: (-line.km, line.way))
 
 
 @dataclass
@@ -166,13 +215,17 @@ class BuildResult:
     auto_joins: list[AutoJoin] = field(default_factory=list)
     isolated: list[IsolatedPiece] = field(default_factory=list)
     untagged_shared_nodes: list[int] = field(default_factory=list)
+    # Shared nodes where ways on different levels pass through, treated as crossings
+    grade_separated_nodes: list[int] = field(default_factory=list)
     # (crossing node, way) for each way ending at a crossing without a straight partner
     unpaired_crossing_ends: list[tuple[int, int]] = field(default_factory=list)
     odd_gauges: list[OddGauge] = field(default_factory=list)
     odd_powers: list[OddPower] = field(default_factory=list)
+    abolished: list[AbolishedLine] = field(default_factory=list)
     # Where linked blocks differ in what decides whether a car can run on: gauge,
     # electrification or drive. The web app shows those that the rules cut.
     boundaries: list[Boundary] = field(default_factory=list)
+    gauge_breaks: list[GaugeBreak] = field(default_factory=list)
     override_problems: list[str] = field(default_factory=list)
     missing_locations: int = 0
 
@@ -225,7 +278,7 @@ def _prepare_ways(
     for way_id in sorted(raw.ways):
         way = raw.ways[way_id]
         override = overrides.ways.get(way_id)
-        classified = classify_way(way.tags)
+        classified = classify_way(way.tags, raw.osm_timestamp[:10])
         if classified is None:
             if override is None:
                 continue
@@ -529,6 +582,46 @@ def _level(tags: Mapping[str, str]) -> tuple[str, bool, bool]:
     )
 
 
+def _layer_number(tags: Mapping[str, str]) -> float | None:
+    try:
+        return float(tags.get("layer", "0"))
+    except ValueError:
+        return None
+
+
+# Tunnels that are at ground level by definition.
+_GROUND_TUNNELS = frozenset({"no", "building_passage", "avalanche_protector"})
+
+
+def _other_level(a: Mapping[str, str], b: Mapping[str, str]) -> bool:
+    """Two ways on different `layer` values of which one is on a bridge or in a tunnel
+    and the other not. Two ways that are both in tunnels, or both on bridges, often
+    differ in `layer` only in how they were tagged, such as the tracks of a subway
+    junction."""
+    layer_a, layer_b = _layer_number(a), _layer_number(b)
+    if layer_a is None or layer_b is None or layer_a == layer_b:
+        return False
+    bridge_a, bridge_b = (tags.get("bridge", "no") != "no" for tags in (a, b))
+    tunnel_a, tunnel_b = (tags.get("tunnel", "no") not in _GROUND_TUNNELS for tags in (a, b))
+    return bridge_a != bridge_b or tunnel_a != tunnel_b
+
+
+def _grade_separated(ways: list[_Way], occurrences: dict[int, list[tuple[int, int]]], nodes: set[int]) -> list[int]:
+    """Shared nodes where every way passes through and two of them are on different
+    levels: OSM draws one line over or under the other with a common node by mistake.
+    Where a way ends at the node, the node is a switch or the end of a bridge or tunnel,
+    and the levels of the ways only say how they were tagged, so it stays a join."""
+    found = []
+    for node in sorted(nodes):
+        here = occurrences[node]
+        if not all(0 < p < len(ways[w].nodes) - 1 for w, p in here):
+            continue
+        tags = [(ways[w].raw.tags, w) for w, _ in here]
+        if any(w != other and _other_level(a, b) for a, w in tags for b, other in tags):
+            found.append(node)
+    return found
+
+
 def _gauges_fit(a: frozenset[str] | None, b: frozenset[str] | None) -> bool:
     """Tagged gauges must share a gauge; a monorail or rubber-tyred way only snaps to its own
     kind of track."""
@@ -704,20 +797,44 @@ def _flag_isolated(
     route_relations: Mapping[int, set[int]],
     switch_groups: list[list[int]] | None = None,
 ) -> list[IsolatedPiece]:
-    """Flag the track that is not part of a working line (docs/connectivity.md#isolated-track).
+    """Flag the track that is not part of a working line (docs/connectivity.md#孤立した線路).
 
     Pieces join segments that the default rules join: the same gauges and the same
     status. An active piece is part of a working line when, for a route relation it
     carries, it shares a gauge with the longest active piece of that relation and
-    reaches it over active track of any gauge; or when it has a way with `usage=main` or
-    `branch` that is not `service` track and is not, by the first test, a stray piece of
-    a route relation it carries; or when it joins no other track at all, has a way
+    reaches it over active track of any gauge; or when it has a way that is not `service`
+    track and has `usage=main` or `branch`, is a funicular, or is a named heritage or
+    tourist railway, and is not, by the first test, a stray piece of a route relation it
+    carries; or when it joins no other track at all, has a way
     with `usage=industrial`, `freight` or `military`, and has such a way that is not
-    `service` track or is named, or has a switch (a private railway of its own). A suspended piece is part of a working line when it
-    joins one, sharing a gauge. Every other piece is isolated.
+    `service` track or is named, or has a switch (a private railway of its own); or when it
+    has no route relation and the working active pieces it joins carry every gauge of it
+    between them.
+    A suspended piece is part of a working line when it joins one, sharing a gauge. Every
+    other piece is isolated.
     """
     main_ways = {
         way.raw.id for way in ways if way.raw.tags.get("usage") in MAIN_USAGES and "service" not in way.raw.tags
+    }
+    # Running lines of their own that no route relation names: a funicular, and a named
+    # heritage or tourist railway (`usage=tourism`, `railway:preserved=yes` or
+    # `railway=preserved`) such as the SLスチーム号 at the 京都鉄道博物館. A museum's
+    # unnamed display and yard track is not one.
+    main_ways |= {
+        way.raw.id
+        for way in ways
+        if "service" not in way.raw.tags
+        and (
+            way.kind == "funicular"
+            or (
+                way.raw.tags.get("name")
+                and (
+                    way.raw.tags.get("usage") == "tourism"
+                    or way.raw.tags.get("railway:preserved") == "yes"
+                    or way.raw.tags.get("railway") == "preserved"
+                )
+            )
+        )
     }
     # Private and freight railways that join no other track are networks of their own
     # when they have running track (a way that is not `service` track, or a named one)
@@ -798,13 +915,26 @@ def _flag_isolated(
             )
         ):
             working.add(piece)
+    # Active track with no route relation of its own, whose gauge set differs from the
+    # working track it joins (a 1435 mm yard off a three-rail spur, the dual-gauge sidings
+    # of a yard where two gauges meet), is part of that track when working active track it
+    # joins carries every one of its gauges. A dual-gauge siding off a line of one gauge
+    # stays isolated, as its other gauge would make a network of its own.
+    covered: dict[int, set[str]] = defaultdict(set)
     queue = deque(sorted(working))
     while queue:
         piece = queue.popleft()
         for other in sorted(neighbours[piece]):
-            if other in suspended and other not in working:
+            if other in working:
+                continue
+            if other in suspended:
                 working.add(other)
                 queue.append(other)
+            elif piece not in suspended and not relations[other]:
+                covered[other] |= first[piece].attrs.gauges & first[other].attrs.gauges
+                if covered[other] >= first[other].attrs.gauges:
+                    working.add(other)
+                    queue.append(other)
     isolated: list[IsolatedPiece] = []
     for piece, piece_members in members.items():
         if piece in working:
@@ -847,19 +977,120 @@ def _split_problems(
     return problems
 
 
+def _gauge_breaks(segments: list[Segment], groups: list[list[int]], group_nodes: list[int]) -> list[GaugeBreak]:
+    """The joins where two ways share no gauge and no third way at the join shares a
+    gauge with both, such as a dual-gauge way where its two gauges part."""
+    breaks: dict[int, set[tuple[int, tuple[str, ...]]]] = {}
+    points: dict[int, tuple[float, float]] = {}
+    for group, node in zip(groups, group_nodes, strict=True):
+        gauges = [segments[s].attrs.gauges for s in group]
+        broken = any(
+            segments[group[i]].way != segments[group[j]].way
+            and not gauges[i] & gauges[j]
+            and not any(gauges[k] & gauges[i] and gauges[k] & gauges[j] for k in range(len(group)))
+            for i, j in combinations(range(len(group)), 2)
+        )
+        if not broken:
+            continue
+        first = segments[group[0]]
+        points.setdefault(node, first.coords[0] if first.start == node else first.coords[-1])
+        # A crossing node can hold several groups.
+        breaks.setdefault(node, set()).update(
+            (segments[s].way, tuple(sorted(segments[s].attrs.gauges, key=gauge_sort_key))) for s in group
+        )
+    return [GaugeBreak(node, points[node], tuple(sorted(breaks[node]))) for node in sorted(breaks)]
+
+
+def _short_network_ends(
+    graph: Graph, segments: list[Segment], groups: list[list[int]], group_nodes: list[int]
+) -> list[GaugeBreak]:
+    """The nodes where the rail of a network of one gauge shorter than
+    SHORT_GAUGE_NETWORK_KM ends while a way that shares another gauge with it goes on,
+    such as three-rail track that meets a way tagged with only one of its gauges. Each
+    way is split into segments at every node that another way shares, so a way that
+    passes through a node brings two segments to it. A branch of the same gauge at the
+    node counts as that gauge going on, so a cut there is found only at the other end of
+    the short network."""
+    gauges = [frozenset(k for i, k in enumerate(graph.gauges) if bits >> i & 1) for bits in graph.block_gauges]
+    neighbours: list[list[int]] = [[] for _ in gauges]
+    for a, b in graph.links:
+        neighbours[a].append(b)
+        neighbours[b].append(a)
+    network: dict[tuple[int, str], int] = {}  # (block, gauge) -> index into km
+    km: list[float] = []
+    for start, keys in enumerate(gauges):
+        for gauge in sorted(keys - {GAUGE_UNKNOWN} - NON_STEEL):
+            if (start, gauge) in network:
+                continue
+            network[(start, gauge)] = len(km)
+            stack, total = [start], 0.0
+            while stack:
+                block = stack.pop()
+                total += graph.block_length[block] / 1000
+                for other in neighbours[block]:
+                    if gauge in gauges[other] and (other, gauge) not in network:
+                        network[(other, gauge)] = len(km)
+                        stack.append(other)
+            km.append(total)
+    steel = frozenset(graph.gauges) - {GAUGE_UNKNOWN} - NON_STEEL
+    ends: dict[int, tuple[tuple[float, float], set[tuple[int, tuple[str, ...]]], set[tuple[str, float]]]] = {}
+    for group, node in zip(groups, group_nodes, strict=True):
+        for s in group:
+            keys = segments[s].attrs.gauges
+            for gauge in sorted(keys):
+                index = network.get((segments[s].block, gauge))
+                if index is None or km[index] >= SHORT_GAUGE_NETWORK_KM:
+                    continue
+                # The rail of this gauge ends here (no other segment of the connection
+                # has it), while a segment that shares another real gauge goes on.
+                others = [segments[o].attrs.gauges for o in group if o != s]
+                if any(gauge in other for other in others) or not any(keys & other & steel for other in others):
+                    continue
+                first = segments[group[0]]
+                point = first.coords[0] if first.start == node else first.coords[-1]
+                _, ways, short = ends.setdefault(node, (point, set(), set()))
+                short.add((gauge, round(km[index], 3)))
+                ways.update(
+                    (segments[o].way, tuple(sorted(segments[o].attrs.gauges, key=gauge_sort_key))) for o in group
+                )
+    return [
+        GaugeBreak(node, point, tuple(sorted(ways)), tuple(sorted(short, key=lambda item: gauge_sort_key(item[0]))))
+        for node, (point, ways, short) in sorted(ends.items())
+    ]
+
+
+def _merge_breaks(disjoint: list[GaugeBreak], short_ends: list[GaugeBreak]) -> list[GaugeBreak]:
+    """Both kinds by node; a node of both kinds lists the ways of both and its short networks."""
+    by_node = {b.node: b for b in disjoint}
+    for end in short_ends:
+        other = by_node.get(end.node)
+        by_node[end.node] = (
+            replace(other, ways=tuple(sorted(set(other.ways) | set(end.ways))), short_networks=end.short_networks)
+            if other
+            else end
+        )
+    return [by_node[node] for node in sorted(by_node)]
+
+
 def build_graph(raw: RawData, overrides: Overrides) -> BuildResult:
     alias = _NodeAliases(overrides.joins)
     problems: list[str] = []
     ways, unreadable, unreadable_powers = _prepare_ways(raw, overrides, alias, problems)
-    # Automatic joins (docs/connectivity.md#automatic-joins): turntables first, so that
+    # Automatic joins (docs/connectivity.md#自動で繋ぐ所): turntables first, so that
     # their ends no longer dangle, then dangling ends close to other track.
     auto_joins: list[AutoJoin] = []
     joins = list(overrides.joins)
-    blocked = {alias(n) for n in raw.crossings} | {alias(n) for n in overrides.splits}
-    turntable_joins = _turntable_joins(ways, raw.turntables, _occurrences(ways), blocked, auto_joins)
+    # Nodes where ways on different levels pass through each other are crossings
+    # (docs/connectivity.md#セグメント); like crossings, they keep automatic joins away.
+    first = _occurrences(ways)
+    shared = {node for node, occ in first.items() if len(occ) >= 2}
+    level_crossings = set(_grade_separated(ways, first, shared - {alias(n) for n in overrides.splits}))
+    blocked = {alias(n) for n in raw.crossings} | {alias(n) for n in overrides.splits} | level_crossings
+    turntable_joins = _turntable_joins(ways, raw.turntables, first, blocked, auto_joins)
     joins += turntable_joins
     alias = _realias(ways, joins)
     blocked = {alias(n) for n in raw.crossings} | {alias(n) for n in overrides.splits}
+    blocked |= {alias(n) for n in level_crossings}
     joins += _snap_joins(ways, _occurrences(ways), blocked, auto_joins)
     alias = _realias(ways, joins)
     crossings = {alias(n) for n in raw.crossings}
@@ -870,6 +1101,20 @@ def build_graph(raw: RawData, overrides: Overrides) -> BuildResult:
     # A force_split node that lists the ways to cut is a cut point of those ways even
     # when no other way reaches it.
     special |= {node for node, listed in splits.items() if listed and node in occurrences}
+    grade_separated = _grade_separated(ways, occurrences, special - crossings - set(splits))
+    crossings |= set(grade_separated)
+    # A force_split entry without split_ways at such a node does what the rule does
+    # already: every way passes through, so each only continues straight either way.
+    redundant = {
+        alias(node): node
+        for node, listed in overrides.splits.items()
+        if not listed and alias(node) in occurrences and alias(node) not in crossings
+    }
+    problems += [
+        f"force_split {redundant[node]}: every way passes through and they are on different levels,"
+        " so the node is already a crossing"
+        for node in _grade_separated(ways, occurrences, set(redundant))
+    ]
     # Nodes where two ways pass through each other without railway=railway_crossing:
     # either a slip or a crossing that lacks its tag. Reported, still joined.
     untagged_shared = [
@@ -1045,11 +1290,16 @@ def build_graph(raw: RawData, overrides: Overrides) -> BuildResult:
         near_misses=_near_misses(ways, occurrences),
         auto_joins=sorted(auto_joins, key=lambda j: (j.reason, j.distance, j.node, j.way)),
         isolated=isolated,
+        abolished=_abolished(raw, overrides),
         untagged_shared_nodes=untagged_shared,
+        grade_separated_nodes=grade_separated,
         unpaired_crossing_ends=sorted(set(unpaired)),
         odd_gauges=odd,
         odd_powers=odd_powers,
         boundaries=boundaries,
+        gauge_breaks=_merge_breaks(
+            _gauge_breaks(segments, groups, group_nodes), _short_network_ends(graph, segments, groups, group_nodes)
+        ),
         override_problems=problems,
         missing_locations=raw.missing_locations,
     )

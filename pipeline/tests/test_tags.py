@@ -29,11 +29,17 @@ from railnet_pipeline.tags import (
         ({"disused:railway": "rail"}, WayClass("rail", STATUS_SUSPENDED)),
         ({"disused:railway": "platform"}, None),
         ({"railway": "abandoned", "disused:railway": "rail"}, None),
+        # Abolished (廃止) track whose rails remain: disused with an end_date.
+        ({"railway": "disused", "end_date": "2020-04-17"}, None),
+        ({"disused:railway": "rail", "end_date": "2019"}, None),
+        ({"railway": "disused", "end_date": " "}, WayClass("rail", STATUS_SUSPENDED)),
+        # A planned closure does not end active track.
+        ({"railway": "rail", "end_date": "2030"}, WayClass("rail", STATUS_ACTIVE)),
         ({"railway": "abandoned"}, None),
         ({"railway": "razed"}, None),
         ({"railway": "construction"}, None),
         ({"railway": "proposed"}, None),
-        ({"railway": "funicular"}, None),
+        ({"railway": "funicular"}, WayClass("funicular", STATUS_ACTIVE)),
         ({"railway": "miniature"}, None),
         ({"railway": "platform"}, None),
         ({"highway": "primary"}, None),
@@ -142,3 +148,10 @@ def test_train_protection():
     assert train_protection({"railway:atc": "NO", "railway:ats": "Yes;yes"}) == ("ats",)
     assert train_protection({"railway:atc": "DS;DS"}) == ("atc:DS",)
     assert train_protection({}) == ()
+
+
+def test_a_disused_line_whose_end_date_is_still_to_come_stays_suspended():
+    tags = {"railway": "disused", "end_date": "2027-03-31"}
+    assert classify_way(tags, "2026-12-08") == WayClass("rail", STATUS_SUSPENDED)
+    assert classify_way(tags, "2027-03-31") is None
+    assert classify_way({"railway": "disused", "end_date": "2019"}, "2026-12-08") is None

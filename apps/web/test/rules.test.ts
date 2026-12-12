@@ -34,27 +34,17 @@ test("the URL hash form round-trips", () => {
   expect(decodeRulesHash("per-0111")).toBeUndefined();
   expect(decodeRulesHash("per-0111-all-0")).toBeUndefined();
   expect(decodeRulesHash("per-011101-any-0")).toBeUndefined();
-  // Four include switches: from before the isolated switch.
-  expect(decodeRulesHash("per-1111-any-0")).toEqual({ ...DEFAULT_RULES, includeSuspended: true });
-  expect(decodeRulesHash("all-01111")).toBeUndefined();
+  expect(decodeRulesHash("any-01110-any-0")).toBeUndefined();
 });
 
-test("links shared before the tow-only switch was removed still open", () => {
-  expect(decodeRulesHash("per-01111")).toEqual(DEFAULT_RULES);
-  expect(decodeRulesHash("any-10100")).toEqual({
-    ...DEFAULT_RULES,
-    gaugeMode: "any",
-    includeSuspended: true,
-    includeFreight: false,
-    includeSidings: true,
-    includeTram: false,
-    splitLinear: true,
-  });
+test("hashes of older forms are not read", () => {
+  expect(decodeRulesHash("per-1111-any-0")).toBeUndefined();
+  expect(decodeRulesHash("per-01111")).toBeUndefined();
 });
 
 test("stored rules fall back to defaults field by field", () => {
   expect(normalizeRules(null)).toEqual(DEFAULT_RULES);
-  expect(normalizeRules({ gaugeMode: "x", includeFreight: false, includeTram: "no" })).toEqual({
+  expect(normalizeRules({ gaugeMode: "any", includeFreight: false, includeTram: "no" })).toEqual({
     ...DEFAULT_RULES,
     includeFreight: false,
   });

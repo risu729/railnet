@@ -40,12 +40,12 @@ const input = {
 };
 const { meta, bin } = encodeGraph({ ...input, buildId: "bench" });
 const toFixed5 = (degrees: number) => Math.round(degrees * 1e5) / 1e5;
+const point = (lng: number, lat: number) => [toFixed5(lng), toFixed5(lat)];
 const geojson = JSON.stringify({
   type: "FeatureCollection",
   features: input.blocks.map((block, b) => {
     const x = west + (b % columns) * dx;
     const y = south + Math.floor(b / columns) * dy;
-    const point = (lng: number, lat: number) => [toFixed5(lng), toFixed5(lat)];
     return {
       type: "Feature",
       properties: {
@@ -126,6 +126,13 @@ const browser = await chromium.launch({
     : { channel: "chrome" }),
   args: ["--use-angle=swiftshader", "--enable-unsafe-swiftshader"],
 });
+
+const median = (values: number[]) =>
+  values.toSorted((a, b) => a - b)[Math.floor(values.length / 2)]!;
+
+const row = (cells: string[]) =>
+  console.log(cells.map((cell, i) => (i === 0 ? cell.padEnd(26) : cell.padStart(11))).join(""));
+
 const problems: string[] = [];
 try {
   const page = await browser.newPage({ viewport: { width: 1280, height: 800 } });
@@ -170,7 +177,7 @@ try {
     ["rule: freight on", (p) => clickCheckbox(p, freight)],
     ["rule: sidings off", (p) => clickCheckbox(p, sidings)],
     ["rule: sidings on", (p) => clickCheckbox(p, sidings)],
-    ["rule: gauge mode any", (p) => selectGaugeMode(p, "any")],
+    ["rule: gauge mode dual", (p) => selectGaugeMode(p, "dual")],
     ["rule: gauge mode per", (p) => selectGaugeMode(p, "per")],
     ["select: longest network", (p) => clickListItem(p, 0)],
     ["select: 2nd network", (p) => clickListItem(p, 1)],
@@ -194,8 +201,6 @@ try {
       }
     }
   }
-  const median = (values: number[]) =>
-    values.toSorted((a, b) => a - b)[Math.floor(values.length / 2)]!;
   const repaint: number[] = [];
   for (let round = 0; round < rounds; round++) {
     const start = await page.evaluate(() => performance.now());
@@ -205,8 +210,6 @@ try {
   // "idle": until the map is idle again; "long tasks": the time in that span that the
   // main thread spent in tasks of 50 ms or more (the rest is mostly waiting for the
   // software GPU, and short tasks).
-  const row = (cells: string[]) =>
-    console.log(cells.map((cell, i) => (i === 0 ? cell.padEnd(26) : cell.padStart(11))).join(""));
   console.log(`median of ${rounds} rounds, ms`);
   row(["step", "states set", "idle", "long tasks"]);
   row(["repaint without changes", "", median(repaint).toFixed(0), ""]);

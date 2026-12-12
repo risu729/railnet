@@ -1,4 +1,4 @@
-"""Isolated track: everything that is not part of a working line (docs/connectivity.md#isolated-track)."""
+"""Isolated track: everything that is not part of a working line (docs/connectivity.md#孤立した線路)."""
 
 import pytest
 from conftest import block_of_way, build_osm, rail
@@ -213,3 +213,101 @@ def test_private_service_track_that_meets_only_on_a_traverser_is_isolated(tmp_pa
     build = build_osm(tmp_path / "a.osm.pbf", nodes, ways)
     assert {j.reason for j in build.auto_joins} == {"turntable"}
     assert all(flagged(build, w) for w in (101, 102, 103))
+
+
+def _alone(tmp_path, **tags):
+    """Way 11 alone, joining nothing, and a working line (way 21) elsewhere."""
+    nodes = {1: (140.0, LAT), 2: (140.001, LAT), 3: (140.1, LAT), 4: (140.101, LAT)}
+    ways = {11: ([1, 2], tags), 21: ([3, 4], rail())}
+    return build_osm(tmp_path / "a.osm.pbf", nodes, ways)
+
+
+@pytest.mark.parametrize(
+    "tags",
+    [
+        {"railway": "rail", "usage": "tourism", "name": "SLスチーム号線路"},
+        {"railway": "rail", "railway:preserved": "yes", "name": "三笠トロッコ鉄道"},
+        {"railway": "preserved", "name": "保存鉄道"},
+        {"railway": "funicular", "name": "高尾登山電鉄"},
+        {"railway": "funicular"},
+    ],
+)
+def test_a_named_heritage_line_or_a_funicular_is_a_line_of_its_own(tmp_path, tags):
+    assert not flagged(_alone(tmp_path, **tags), 11)
+
+
+@pytest.mark.parametrize(
+    "tags",
+    [
+        # A museum's unnamed display track, and named heritage track or a funicular that is service track.
+        {"railway": "rail", "railway:preserved": "yes"},
+        {"railway": "rail", "usage": "tourism"},
+        {"railway": "rail", "usage": "tourism", "name": "展示線", "service": "yard"},
+        {"railway": "funicular", "service": "siding"},
+    ],
+)
+def test_unnamed_or_service_heritage_track_stays_isolated(tmp_path, tags):
+    assert flagged(_alone(tmp_path, **tags), 11)
+
+
+def test_a_funicular_never_joins_the_rail_line_it_meets(tmp_path):
+    # A valley station where OSM lets the funicular share a node with a 1067 mm terminus.
+    nodes = {1: (140.0, LAT), 2: (140.001, LAT), 3: (140.002, LAT)}
+    ways = {11: ([1, 2], rail()), 12: ([2, 3], {"railway": "funicular", "gauge": "1067", "name": "ケーブル"})}
+    build = build_osm(tmp_path / "a.osm.pbf", nodes, ways)
+    rail_block, cable = block_of_way(build, 11), block_of_way(build, 12)
+    assert build.graph.gauge_keys(cable) == ["funicular"]
+    networks = compute_networks(build.graph, Rules())
+    assert networks.primary[rail_block] != networks.primary[cable]
+
+
+def test_a_yard_of_one_gauge_off_a_dual_gauge_spur_of_the_line_is_not_isolated(tmp_path):
+    """Line A has a three-rail spur (way 3) in its route relation; a 1435 mm yard (way 5) leaves
+    the spur. The spur carries 1435 mm, so the yard is part of the line (and of the small
+    1435 mm network of the spur: docs/connectivity.md, 分かっている限界)."""
+    nodes = {1: (140.0, LAT), 2: (140.01, LAT), 3: (140.02, LAT), 4: (140.0201, LAT), 5: (140.0202, LAT)}
+    ways = {
+        1: ([1, 2], rail()),
+        2: ([2, 3], rail()),
+        3: ([3, 4], rail(gauge="1067;1435", usage="", service="spur")),
+        5: ([4, 5], rail(gauge="1435", usage="", service="yard")),
+    }
+    build = build_osm(tmp_path / "d.osm.pbf", nodes, ways, relations=route(90, "A線", 1, 2, 3))
+    assert not flagged(build, 3) and not flagged(build, 5)
+
+
+def test_dual_gauge_yard_between_lines_of_two_gauges_is_not_isolated(tmp_path):
+    """A 1067 mm line A and a 1435 mm line B meet at a dual-gauge yard track (way 5, no route
+    relation), and a 1435 mm siding (way 6) hangs off the yard. Each gauge of the yard is
+    carried by a line it joins, so the yard and the siding are part of the lines."""
+    nodes = {
+        1: (140.0, LAT),
+        2: (140.01, LAT),
+        3: (140.0, LAT + 0.01),
+        4: (140.01, LAT + 0.0001),
+        5: (140.0101, LAT + 0.0002),
+        7: (140.01, LAT + 0.00005),
+    }
+    ways = {
+        1: ([1, 2], rail()),
+        2: ([3, 4], rail(gauge="1435")),
+        5: ([2, 7, 4], rail(gauge="1067;1435", usage="", service="yard")),
+        6: ([7, 5], rail(gauge="1435", usage="", service="siding")),
+    }
+    relations = {**route(90, "A線", 1), **route(91, "B線", 2)}
+    build = build_osm(tmp_path / "e.osm.pbf", nodes, ways, relations=relations)
+    assert not any(flagged(build, w) for w in (1, 2, 5, 6))
+
+
+def test_track_in_a_route_relation_is_not_made_part_of_a_line_through_another_gauge(tmp_path):
+    """Way 5 (1435 mm) is in the route relation of the 1067 mm line A but shares no gauge with
+    it; it leaves A's three-rail spur (way 3). Rule 4 is only for track without a route relation."""
+    nodes = {1: (140.0, LAT), 2: (140.01, LAT), 3: (140.02, LAT), 4: (140.0201, LAT), 5: (140.0202, LAT)}
+    ways = {
+        1: ([1, 2], rail()),
+        2: ([2, 3], rail()),
+        3: ([3, 4], rail(gauge="1067;1435", usage="", service="spur")),
+        5: ([4, 5], rail(gauge="1435", usage="", service="yard")),
+    }
+    build = build_osm(tmp_path / "f.osm.pbf", nodes, ways, relations=route(90, "A線", 1, 2, 3, 5))
+    assert not flagged(build, 3) and flagged(build, 5)

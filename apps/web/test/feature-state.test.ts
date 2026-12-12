@@ -79,9 +79,9 @@ test("a rule change sets only the keys that changed", () => {
   expect(set.get(S.freight)).toEqual({ color: DISABLED_COLOR });
   expect(set.has(S.shinkansenHonshu)).toBe(false);
   for (const state of set.values()) expect("sel" in state).toBe(false);
-  // In "any" mode the dual-gauge block has no second network.
-  const any = changes(applied, compute({ gaugeMode: "any" }), null);
-  expect(any.get(S.dualGauge)?.color2).toBe(TRANSPARENT);
+  // In "dual" mode the dual-gauge block has no second network.
+  const dual = changes(applied, compute({ gaugeMode: "dual" }), null);
+  expect(dual.get(S.dualGauge)?.color2).toBe(TRANSPARENT);
 });
 
 test("stopping early leaves the rest for the next call", () => {
@@ -93,4 +93,21 @@ test("stopping early leaves the rest for the next call", () => {
   iterator.next();
   iterator.return(undefined);
   expect([...applied.changes(result, colors, null)].map(([block]) => block)).toEqual([2, 3, 4, 5]);
+});
+
+test("hiding disabled track makes only the disabled blocks transparent", () => {
+  const applied = new AppliedStates(graph.gauges);
+  const result = compute({ includeFreight: false });
+  const colors = networkColors(result);
+  changes(applied, result, null);
+  expect(applied.hidden(S.freight)).toBe(false);
+
+  const hide = new Map(applied.changes(result, colors, null, false));
+  expect(Object.fromEntries(hide)).toEqual({ [S.freight]: { color: TRANSPARENT } });
+  expect(applied.hidden(S.freight)).toBe(true);
+  expect(applied.hidden(S.shinkansenHonshu)).toBe(false);
+
+  const show = new Map(applied.changes(result, colors, null, true));
+  expect(Object.fromEntries(show)).toEqual({ [S.freight]: { color: DISABLED_COLOR } });
+  expect(applied.hidden(S.freight)).toBe(false);
 });

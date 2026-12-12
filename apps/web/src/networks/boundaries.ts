@@ -1,6 +1,6 @@
 // Boundaries: links where the rules stop a car from running on although the track is
 // joined, because the gauge, the electrification or the drive changes there
-// (docs/connectivity.md, "Boundaries"). The pipeline places a point at each such
+// (docs/connectivity.md#境目). The pipeline places a point at each such
 // joint in the tiles' boundary layer; the app shows the ones the current rules cut.
 
 import { FLAG_LINEAR_MOTOR, type Graph } from "../graph/format.ts";

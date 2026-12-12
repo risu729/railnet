@@ -76,6 +76,13 @@ def main(argv: list[str] | None = None) -> int:
             print("  failed: network length change against the previous build", file=sys.stderr)
         for problem in report["override_problems"]:
             print(f"  failed: override {problem}", file=sys.stderr)
+        breaks = report["gauge_breaks"]
+        if breaks["failed"]:
+            print(
+                f"  failed: {breaks['unchecked']} unchecked gauge breaks (joins with no common gauge or ends of short networks),"
+                f" {len(breaks['stale'])} gauge_breaks entries that match no join",
+                file=sys.stderr,
+            )
         return 0 if report["ok"] else 1
     try:
         if args.command == "tiles":

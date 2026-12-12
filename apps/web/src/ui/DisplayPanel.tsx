@@ -1,20 +1,34 @@
-import { Triangle } from "lucide-react";
-import { DISABLED_COLOR, SMALL_NETWORK_COLOR, networkColor } from "../map/palette.ts";
-import { BOUNDARIES_HINT, BOUNDARIES_LABEL } from "./labels.ts";
-import { Switch } from "./controls.tsx";
+import { Blend, CircleDashed, MoveHorizontal, RotateCcw, Triangle } from "lucide-react";
+import { useId } from "react";
+import { DISABLED_COLOR, SMALL_NETWORK_COLOR, paletteColor } from "../map/palette.ts";
+import {
+  DEFAULT_DISPLAY,
+  DIMMED_OPACITY_RANGE,
+  LINE_WIDTH_RANGE,
+  isDefaultDisplay,
+  type Display,
+} from "./display.ts";
+import {
+  BOUNDARIES_HINT,
+  BOUNDARIES_LABEL,
+  DIMMED_OPACITY_HINT,
+  DIMMED_OPACITY_LABEL,
+  LINE_WIDTH_LABEL,
+  SHOW_DISABLED_HINT,
+  SHOW_DISABLED_LABEL,
+} from "./labels.ts";
+import { Range, Switch } from "./controls.tsx";
 
 interface Props {
-  showBoundaries: boolean;
-  onShowBoundaries: (show: boolean) => void;
+  display: Display;
+  onChange: (display: Display) => void;
 }
 
-const [FIRST, SECOND, THIRD] = [0, 1, 2].map((rank) => networkColor(rank, Infinity)) as [
-  string,
-  string,
-  string,
-];
+const percent = (value: number): string => `${Math.round(value * 100)}%`;
 
-/** A short sample of a track line, drawn like the map's layers (docs/web.md, "Map"). */
+const [FIRST, SECOND, THIRD] = [0, 1, 2].map(paletteColor) as [string, string, string];
+
+/** A short sample of a track line, drawn like the map's layers (docs/web.md#地図). */
 function LineSample({
   color,
   color2,
@@ -56,23 +70,64 @@ function LineSample({
 }
 
 /** Display choices that change no network, and the legend of the map. */
-export function DisplayPanel({ showBoundaries, onShowBoundaries }: Props) {
+export function DisplayPanel({ display, onChange }: Props) {
+  const id = useId();
   return (
     <div className="display">
-      <section className="group" aria-labelledby="display-layers">
-        <h2 id="display-layers" className="group-title">
+      <section className="group" aria-labelledby={`${id}-layers`}>
+        <h2 id={`${id}-layers`} className="group-title">
           地図に出すもの
         </h2>
         <Switch
           icon={Triangle}
           label={BOUNDARIES_LABEL}
           hint={BOUNDARIES_HINT}
-          checked={showBoundaries}
-          onChange={onShowBoundaries}
+          checked={display.showBoundaries}
+          onChange={(showBoundaries) => onChange({ ...display, showBoundaries })}
+        />
+        <Switch
+          icon={CircleDashed}
+          label={SHOW_DISABLED_LABEL}
+          hint={SHOW_DISABLED_HINT}
+          checked={display.showDisabled}
+          onChange={(showDisabled) => onChange({ ...display, showDisabled })}
         />
       </section>
-      <section className="group" aria-labelledby="display-legend">
-        <h2 id="display-legend" className="group-title">
+      <section className="group" aria-labelledby={`${id}-lines`}>
+        <h2 id={`${id}-lines`} className="group-title">
+          線
+        </h2>
+        <Range
+          icon={MoveHorizontal}
+          label={LINE_WIDTH_LABEL}
+          {...LINE_WIDTH_RANGE}
+          value={display.lineWidth}
+          format={percent}
+          onChange={(lineWidth) => onChange({ ...display, lineWidth })}
+        />
+        <Range
+          icon={Blend}
+          label={DIMMED_OPACITY_LABEL}
+          hint={DIMMED_OPACITY_HINT}
+          {...DIMMED_OPACITY_RANGE}
+          value={display.dimmedOpacity}
+          format={percent}
+          onChange={(dimmedOpacity) => onChange({ ...display, dimmedOpacity })}
+        />
+      </section>
+      <div className="actions">
+        <button
+          type="button"
+          className="button"
+          disabled={isDefaultDisplay(display)}
+          onClick={() => onChange({ ...DEFAULT_DISPLAY })}
+        >
+          <RotateCcw aria-hidden="true" />
+          表示を初期設定に戻す
+        </button>
+      </div>
+      <section className="group" aria-labelledby={`${id}-legend`}>
+        <h2 id={`${id}-legend`} className="group-title">
           凡例
         </h2>
         <ul className="legend">

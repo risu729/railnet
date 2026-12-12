@@ -20,7 +20,6 @@ test("the development sample shows the Seikan rules", () => {
   expect(count()).toBe(3);
   expect(count({ includeFreight: false })).toBe(4);
   expect(count({ gaugeMode: "dual" })).toBe(2);
-  expect(count({ gaugeMode: "any" })).toBe(2);
   expect(count({ includeTram: false })).toBe(2);
 });
 

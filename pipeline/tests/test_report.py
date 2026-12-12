@@ -4,7 +4,14 @@ import dataclasses
 from conftest import build_osm, rail
 
 from railnet_pipeline.model import FLAG_FREIGHT_ONLY, FLAG_SIDING
-from railnet_pipeline.report import DiffLimits, build_report, diff_networks, network_snapshot, report_markdown
+from railnet_pipeline.report import (
+    DiffLimits,
+    build_report,
+    diff_networks,
+    network_gaps,
+    network_snapshot,
+    report_markdown,
+)
 
 
 def snapshot(*networks):
@@ -136,3 +143,97 @@ def test_report_lists_every_network_under_1_km(tmp_path):
     assert item["name"] == "短い線" and item["km"] < 1 and item["ways"] == [2]
     assert item["gauges"] == ["1435"] and item["kinds"] == ["rail"] and item["gauge_sources"] == ["tag"]
     assert "## Networks under 1.0 km under the default rules" in report_markdown(report)
+
+
+def _gap_build(tmp_path, gap_deg: float, yard_gauge: str | None = "1067"):
+    """Main line 11 runs east; yard way 21 (no usage, so isolated) ends `gap_deg` north of it,
+    and a 1435 mm line 31 ends 0.0002 degrees (about 22 m) south of it."""
+    lat = 40.0
+    nodes = {
+        1: (139.99, lat),
+        2: (140.01, lat),
+        3: (140.0, lat + 0.01),
+        4: (140.0, lat + gap_deg),
+        5: (140.0, lat - 0.01),
+        6: (140.0, lat - 0.0002),
+    }
+    ways = {
+        11: ([1, 2], rail(name="本線")),
+        21: ([3, 4], rail(yard_gauge, usage="", service="yard")),
+        31: ([5, 6], rail("1435", name="標準軌線")),
+    }
+    return build_osm(tmp_path / "a.osm.pbf", nodes, ways)
+
+
+def test_network_gaps_list_isolated_track_that_stops_short(tmp_path):
+    build = _gap_build(tmp_path, 0.0001)  # about 11 m
+    [gap] = network_gaps(build)
+    assert (gap["node"], gap["way"], gap["other_way"]) == (4, 21, 11)
+    assert 10 < gap["distance_m"] < 12
+    assert gap["network"]["isolated"] and not gap["other_network"]["isolated"]
+    assert gap["other_network"]["name"] == "本線"
+    # The 1435 mm line 31 is 22 m away but cannot meet 1067 mm track, so it is not listed.
+    report = build_report(build, "b", [], None)
+    assert report["network_gaps"]["items"] == [gap]
+    assert "## Rail ends within 50 m of another network" in report_markdown(report)
+
+
+def test_network_gaps_take_unknown_gauge_as_able_to_meet(tmp_path):
+    """A yard without a gauge tag may meet the 1435 mm line too, 33 m away."""
+    gaps = network_gaps(_gap_build(tmp_path, 0.0001, yard_gauge=None))
+    assert [(g["way"], g["other_way"]) for g in gaps] == [(21, 11), (21, 31)]
+
+
+def test_network_gaps_skip_track_farther_than_the_limit(tmp_path):
+    assert network_gaps(_gap_build(tmp_path, 0.0006)) == []  # about 67 m
+
+
+def test_network_gaps_skip_ends_near_their_own_network(tmp_path):
+    """A siding of the main line that stops 11 m from it is in the same network."""
+    lat = 40.0
+    nodes = {1: (139.99, lat), 2: (140.01, lat), 3: (140.0, lat + 0.0001)}
+    ways = {11: ([1, 2], rail(name="本線")), 12: ([2, 3], rail(service="siding"))}
+    assert network_gaps(build_osm(tmp_path / "a.osm.pbf", nodes, ways)) == []
+
+
+def test_network_gaps_skip_suspended_track(tmp_path):
+    lat = 40.0
+    nodes = {1: (139.99, lat), 2: (140.01, lat), 3: (140.0, lat + 0.01), 4: (140.0, lat + 0.0001)}
+    ways = {11: ([1, 2], rail(name="本線")), 21: ([3, 4], {"railway": "disused", "gauge": "1067", "usage": "main"})}
+    assert network_gaps(build_osm(tmp_path / "a.osm.pbf", nodes, ways)) == []
+
+
+def test_network_gaps_pair_dual_gauge_track_by_the_gauge_that_meets(tmp_path):
+    """A 1067 mm yard stops 11 m from dual-gauge track 11, which a long 1435 mm line 12
+    continues. Only the 1067 mm network of way 11 is listed, not the 1435 mm one."""
+    lat = 40.0
+    nodes = {1: (139.99, lat), 2: (140.0, lat), 7: (140.1, lat), 3: (139.995, lat + 0.01), 4: (139.995, lat + 0.0001)}
+    ways = {
+        11: ([1, 2], rail("1067;1435", name="三線軌条")),
+        12: ([2, 7], rail("1435", name="標準軌線")),
+        21: ([3, 4], rail("1067", usage="", service="yard")),
+    }
+    [gap] = network_gaps(build_osm(tmp_path / "a.osm.pbf", nodes, ways))
+    assert (gap["way"], gap["other_way"]) == (21, 11)
+    assert gap["other_network"]["name"] == "三線軌条" and gap["other_network"]["km"] < 1
+
+
+def test_network_gaps_count_each_gauge_of_dual_gauge_track(tmp_path):
+    """Dual-gauge ways 41 and 43 share a 1435 mm network through way 42, but their 1067 mm
+    networks are separate. The end of way 41 stops 11 m from way 43, so that pair is listed."""
+    lat = 40.0
+    nodes = {
+        11: (140.0, lat + 0.0001),
+        12: (140.0, lat + 0.01),
+        13: (140.02, lat + 0.01),
+        14: (140.02, lat),
+        15: (139.99, lat),
+    }
+    ways = {
+        41: ([11, 12], rail("1067;1435", name="甲線")),
+        42: ([12, 13], rail("1435", name="標準軌線")),
+        43: ([13, 14, 15], rail("1067;1435", name="乙線")),
+    }
+    [gap] = network_gaps(build_osm(tmp_path / "a.osm.pbf", nodes, ways))
+    assert (gap["node"], gap["way"], gap["other_way"]) == (11, 41, 43)
+    assert 10 < gap["distance_m"] < 12

@@ -1,4 +1,4 @@
-# Expected connectivity in Hokkaido and Tohoku (docs/data.md#validation).
+# Expected connectivity in Hokkaido and Tohoku (docs/data.md#検証).
 #
 # Built from the owner's 2022 table of connected networks, updated to the state of
 # 2026-12-09: the rows that changed since 2022 cite their source. The scheduled data
@@ -80,6 +80,25 @@ checks:
   - name: Abolished branches stay absent (札沼線 beyond 北海道医療大学, 石勝線 夕張支線)
     allow_missing: true
     absent:
+      - station: 新十津川
+      - station: 夕張
+  - name: Abolished branches stay absent with every switch on (札沼線, 石勝線 夕張支線)
+    source: https://ja.wikipedia.org/wiki/札沼線
+    note: >-
+      Owner, 2026-12-10 02:40 UTC: abolished sections are left off the map. 札沼線
+      北海道医療大学-新十津川 was abolished on 2020-05-07; OSM keeps it as railway=disused with
+      end_date 2020-04-17, its last day of service.
+    allow_missing: true
+    rules:
+      includeSuspended: true
+      includeIsolated: true
+    absent:
+      - line: JR札沼線
+        bbox:
+          - 141.55
+          - 43.24
+          - 141.95
+          - 43.65
       - station: 新十津川
       - station: 夕張
   - name: 道南いさりび鉄道 joins 函館本線 at 五稜郭 and the Seikan line at 木古内
@@ -228,19 +247,45 @@ checks:
       - station: 青森
         gauge: "1067"
   - name: 米坂線 今泉-坂町 is suspended, so 米沢-今泉 and 山形鉄道 are cut off from JR
-    unverified: true
+    source: https://www.jreast.co.jp/press/2025/niigata/20260225_ni01.pdf
     note: >-
-      Suspended since 2022-08 with its future undecided. At 米沢 the 奥羽本線 is 1435 mm, so the 1067 mm
-      米坂線 reaches the JR network only through 坂町. Holds once OSM or an override marks 今泉-坂町
-      suspended; the 今泉 connection to 山形鉄道 is not verified.
-    source: https://tabiris.com/archives/yonesakasen202610/
+      JR East runs replacement buses between 今泉 and 坂町 since 2022-08-12
+      (data/overrides.yaml marks the section suspended). At 米沢 the 奥羽本線 is 1435 mm
+      and the 1067 mm 米坂線 tracks do not meet it
+      (https://www.haisenryakuzu.net/documents/jr/east/yonesaka/#yonezawa), so 米坂線
+      reaches the 1067 mm JR network only through 坂町. JR East took the cars out of 今泉
+      in 2023 because they could not run to the depot by way of 坂町
+      (https://www.jreast.co.jp/press/2023/sendai/20230413_s01.pdf).
     different:
       - station: 米沢
         line: 米坂線
       - station: 坂町
         line: 羽越本線
+  - name: 米坂線 has no active track between 羽前椿 and 坂町
+    source: https://www.jreast.co.jp/press/2025/niigata/20260225_ni01.pdf
+    absent:
+      - station: 手ノ子
+        line: 米坂線
+      - station: 小国
+        line: 米坂線
+      - station: 越後下関
+        line: 米坂線
+  - name: 米坂線 joins 米沢-今泉 to 坂町 when suspended track is included
+    source: https://www.haisenryakuzu.net/documents/jr/east/yonesaka/
+    rules:
+      includeSuspended: true
+    same:
+      - station: 米沢
+        line: 米坂線
+      - station: 小国
+        line: 米坂線
+      - station: 坂町
+        line: 羽越本線
   - name: 山形鉄道 joins 米坂線 at 今泉
-    unverified: true
+    source: https://www.haisenryakuzu.net/documents/jr/east/yonesaka/#imaizumi
+    note: >-
+      The 今泉 diagram draws switches between the 山形鉄道 tracks and 米坂線 on both sides
+      of the station.
     same:
       - station: 荒砥
       - station: 今泉
@@ -426,8 +471,11 @@ checks:
           - 42.95
           - 141.5
           - 43.15
-  - name: Sapporo subway 東西線 and 東豊線 are connected
-    unverified: true
+  - name: Sapporo subway 東西線 and 東豊線 are connected (2～3号連絡線)
+    source: https://www.city.sapporo.jp/somu/koho-shi/201204/documents/201204chuo03.pdf
+    note: >-
+      東豊線 cars reach the 西車両基地 through the connector from past さっぽろ to 西11丁目. OSM does not
+      draw it; data/overrides.yaml joins the two lines.
     same:
       - line:
           - 札幌市営地下鉄東西線
@@ -445,3 +493,12 @@ checks:
           - 42.95
           - 141.5
           - 43.15
+  - name: 日本最北端の線路 at 稚内 is a monument, not part of 宗谷本線
+    source: https://trafficnews.jp/post/604328
+    note: >-
+      The rails outside the 稚内 station building with the 日本最北端の線路 monument are a kept piece of
+      the old terminal track, apart from today's end of the line. OSM maps them as way 686316483
+      (railway=preserved, usage=tourism), 31.7 m from 宗谷本線 way 24373242.
+    different:
+      - 宗谷本線
+      - 日本最北端の線路

@@ -1,4 +1,4 @@
-"""Derive segment attributes from OSM tags (docs/connectivity.md#segments)."""
+"""Derive segment attributes from OSM tags (docs/connectivity.md#セグメント)."""
 
 import re
 from collections.abc import Mapping
@@ -8,6 +8,7 @@ from .model import (
     FLAG_FREIGHT_ONLY,
     FLAG_SIDING,
     GAUGE_AGT,
+    GAUGE_FUNICULAR,
     GAUGE_MONORAIL,
     KINDS,
     POWER_NONE,
@@ -23,11 +24,11 @@ FREIGHT_OPERATORS = ("日本貨物鉄道", "JR貨物", "ＪＲ貨物", "臨海�
 RUBBER_TYRE_TAGS = (("rubber_tyres", "yes"), ("tyres", "rubber"), ("wheels", "rubber"))
 STATION_RAILWAY = frozenset({"station", "halt"})
 TURNTABLE_RAILWAY = frozenset({"turntable", "traverser"})
-# `usage` values of a working line on their own (docs/connectivity.md#isolated-track).
+# `usage` values of a working line on their own (docs/connectivity.md#孤立した線路).
 MAIN_USAGES = frozenset({"main", "branch"})
 # `usage` values of a private or freight railway, a line of its own when it joins nothing.
 OWN_USAGES = frozenset({"industrial", "freight", "military"})
-STATION_MODES = ("train", "subway", "light_rail", "tram", "monorail")
+STATION_MODES = ("train", "subway", "light_rail", "tram", "monorail", "funicular")
 
 _GAUGE_ITEM = re.compile(r"^\s*(\d+)\s*(mm)?\s*$")
 _NUMBER = re.compile(r"^\s*(\d+)\s*$")
@@ -42,13 +43,15 @@ class WayClass:
     status: int
 
 
-def classify_way(tags: Mapping[str, str]) -> WayClass | None:
+def classify_way(tags: Mapping[str, str], as_of: str = "") -> WayClass | None:
     """Return the kind and status of an included way, or None for an excluded one.
 
     `railway=<kind>` and `railway=preserved` are active track. `railway=disused` and
     `disused:railway=<kind>` without another `railway` value are suspended track: in
-    OSM, disused means the rails are still in place. Everything else (abandoned,
-    razed, construction, proposed, funicular, miniature, platforms) is excluded.
+    OSM, disused means the rails are still in place. Disused track whose `end_date` has
+    passed by `as_of` (`is_abolished`) is taken as abolished (廃止), not suspended, and
+    is excluded. Everything else (abandoned, razed, construction, proposed, miniature,
+    platforms) is excluded.
     """
     railway = tags.get("railway")
     if railway in KINDS:
@@ -56,11 +59,28 @@ def classify_way(tags: Mapping[str, str]) -> WayClass | None:
     if railway == "preserved":
         return WayClass("rail", STATUS_ACTIVE)
     disused = tags.get("disused:railway")
+    if is_abolished(tags, as_of):
+        return None
     if railway == "disused" and disused in (None, *KINDS):
         return WayClass(disused or "rail", STATUS_SUSPENDED)
     if railway is None and disused in KINDS:
         return WayClass(disused, STATUS_SUSPENDED)
     return None
+
+
+def is_abolished(tags: Mapping[str, str], as_of: str = "") -> bool:
+    """Disused track with an `end_date` on or before `as_of` (an ISO date, the OSM data's
+    date; empty for any date): rails that remain on a line whose service has ended for
+    good (廃止). A later `end_date` is an abolition still to come, such as 久留里線
+    久留里-上総亀山 (suspended until 2027-04-01), so that track stays suspended. The build
+    report lists every abolished way, so a suspended line that carries the tag is found
+    and an override with `status` can bring it back."""
+    railway = tags.get("railway")
+    disused = tags.get("disused:railway")
+    is_disused = (railway == "disused" and disused in (None, *KINDS)) or (railway is None and disused in KINDS)
+    end = tags.get("end_date", "").strip()
+    # Partial dates such as `2019` or `2005-08` compare before any day of that period.
+    return is_disused and bool(end) and (not as_of or end[:10] <= as_of)
 
 
 def kind_for_override(tags: Mapping[str, str]) -> str:
@@ -99,6 +119,9 @@ def gauges_from_tags(tags: Mapping[str, str], kind: str) -> frozenset[str] | Non
     """Gauge keys of a way; None when the gauge is missing and has to be inferred."""
     if kind == "monorail":
         return frozenset({GAUGE_MONORAIL})
+    # A cable-hauled car never runs onto other track, whatever its rails' gauge.
+    if kind == "funicular":
+        return frozenset({GAUGE_FUNICULAR})
     if any(tags.get(key) == value for key, value in RUBBER_TYRE_TAGS):
         return frozenset({GAUGE_AGT})
     value = tags.get("gauge")
@@ -108,7 +131,8 @@ def gauges_from_tags(tags: Mapping[str, str], kind: str) -> frozenset[str] | Non
 def unreadable_gauge(tags: Mapping[str, str], kind: str) -> str | None:
     """The raw `gauge` value when the pipeline reads it only in part or not at all."""
     value = tags.get("gauge")
-    if not value or gauges_from_tags(tags, kind) in (frozenset({GAUGE_MONORAIL}), frozenset({GAUGE_AGT})):
+    pseudo = (frozenset({GAUGE_MONORAIL}), frozenset({GAUGE_AGT}), frozenset({GAUGE_FUNICULAR}))
+    if not value or gauges_from_tags(tags, kind) in pseudo:
         return None
     return None if parse_gauge_items(value)[1] else value
 
@@ -118,7 +142,7 @@ def _items(value: str | None) -> list[str]:
 
 
 def powers_from_tags(tags: Mapping[str, str]) -> frozenset[str] | None:
-    """Electrification keys of a way (docs/connectivity.md#electrification), or None
+    """Electrification keys of a way (docs/connectivity.md#電化と駆動), or None
     when `electrified`, `voltage` or `frequency` is missing or unreadable and the
     electrification has to be inferred.
 
@@ -194,7 +218,7 @@ def flags_from_tags(tags: Mapping[str, str], passenger_route: bool) -> int:
     """Flags freight_only and siding; linear_motor is set in graph.py.
 
     `passenger_route` is True when the way is a member of a passenger route relation
-    (route=train|subway|tram|light_rail|monorail): such a way is never freight_only.
+    (route=train|subway|tram|light_rail|monorail|funicular): such a way is never freight_only.
     """
     flags = 0
     usage = tags.get("usage")

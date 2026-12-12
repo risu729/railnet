@@ -1,23 +1,22 @@
 #:schema https://mise.jdx.dev/schema/mise.json
 # ref: https://mise.jdx.dev/tasks/
 
-[tasks."install"]
-description = "Install the web app's locked dependencies."
+# mise installs package.json's dependencies before a task or `mise exec` in apps/web, and
+# skips it while bun.lock and package.json are unchanged and node_modules exists.
+[deps.bun]
+auto = true
 run = "bun install --frozen-lockfile"
 
 [tasks."sample"]
 description = "Write the synthetic development sample to public/sample/."
-depends = ["//apps/web:install"]
 run = "bun scripts/make-sample.ts"
 
 [tasks."typecheck"]
 description = "Type-check the web app, its tests and scripts."
-depends = ["//apps/web:install"]
 run = "./node_modules/.bin/tsc --noEmit"
 
 [tasks."test"]
 description = "Run the web app's unit tests."
-depends = ["//apps/web:install"]
 run = "bun test"
 
 [tasks."build"]
@@ -50,12 +49,10 @@ run = "./node_modules/.bin/cf deploy dist --dry-run --mode production"
 
 [tasks."bench"]
 description = "Time the network computation on a random graph of Japan's size (not run in CI)."
-depends = ["//apps/web:install"]
 run = "bun scripts/bench.ts"
 
 [tasks."bench-browser"]
 description = "Time rule and selection changes on the map in headless Chrome (not run in CI)."
-depends = ["//apps/web:install"]
 run = "bun scripts/bench-browser.ts"
 
 [tasks."ci"]

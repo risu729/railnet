@@ -2,7 +2,7 @@
 name = "railnet-pipeline"
 version = "0.1.0"
 description = "Builds railnet's track graph and vector tiles from OpenStreetMap."
-requires-python = ">=3.14"
+requires-python = "==3.15.3"
 license = "MIT"
 dependencies = ["osmium==4.3.2", "pyyaml==6.0.4"]
 
@@ -13,7 +13,7 @@ railnet-pipeline = "railnet_pipeline.cli:main"
 dev = ["pytest==9.2.0"]
 
 [build-system]
-requires = ["uv_build>=0.13,<0.14"]
+requires = ["uv_build==0.13.14"]
 build-backend = "uv_build"
 
 [tool.ruff]

@@ -1,7 +1,7 @@
 #:schema https://mise.jdx.dev/schema/mise.json
 # ref: https://mise.jdx.dev/tasks/
 
-# The data pipeline (uv project `railnet_pipeline`): docs/development.md#pipeline.
+# The data pipeline (uv project `railnet_pipeline`): docs/development.md#パイプライン.
 # Paths given to build and tiles are relative to the repository root, where these
 # tasks run.
 

@@ -1,82 +1,41 @@
-# Documentation
+# 文書
 
-| Document | Purpose |
+| 文書 | 書いてあること |
 | --- | --- |
-| [Connectivity](connectivity.md) | Segments, blocks, links, rules and the graph files the pipeline publishes |
-| [Data](data.md) | Data sources, licences, overrides and validation |
-| [Development](development.md) | Layout, tools, local checks and dependency updates |
-| [Web app](web.md) | The web app: data loading, network computation, map, interface and hosting |
-| [Delivery](delivery.md) | GitHub Actions, deployment status and merging |
+| [繋がりの決め方とグラフの形式](connectivity.md) | セグメント・ブロック・リンク・ルールと、パイプラインが公開するグラフのファイル |
+| [データ](data.md) | データの出典・ライセンス・補正・検証 |
+| [開発](development.md) | 構成・道具・手元のチェック・依存関係の更新 |
+| [Web アプリ](web.md) | Web アプリ：データの読み込み・網の計算・地図・画面・配信 |
+| [CI・デプロイ・マージ](delivery.md) | GitHub Actions・デプロイの状況・マージ |
 
-Documents describe implemented behavior or explicitly label pending work. Keep changes
-to the code or configuration and its owning document together.
+文書には実装済みの動きを書き、まだの作業はそうと分かるように書く。コードや設定の変更と、それを受け持つ文書の変更は一緒にする。
 
-## Decisions
+## 決めたこと
 
-Architecture decision records live in [`adr/`](adr/):
+設計の決定の記録（ADR）は [`adr/`](adr/) にある。
 
-- [ADR 0001](adr/0001-data-source-openstreetmap.md): OpenStreetMap as the track data
-  source.
-- [ADR 0002](adr/0002-client-side-connectivity-rules.md): connectivity rules chosen by
-  the viewer and computed in the browser.
-- [ADR 0003](adr/0003-static-tiles-on-workers-assets.md): static vector tiles served as
-  Cloudflare Workers static assets.
-- [ADR 0004](adr/0004-vehicle-compatibility.md): electrification and linear-motor track
-  instead of tow-only connections.
+- [ADR 0001](adr/0001-data-source-openstreetmap.md)：線路のデータの出典に OpenStreetMap を使う。
+- [ADR 0002](adr/0002-client-side-connectivity-rules.md)：繋がりのルールを見る人が選び、ブラウザで計算する。
+- [ADR 0003](adr/0003-static-tiles-on-workers-assets.md)：静的なベクトルタイルを Cloudflare Workers の静的アセットで配信する。
+- [ADR 0004](adr/0004-vehicle-compatibility.md)：牽引でしか通れない接続の代わりに、電化とリニアモーターの線を扱う。
 
-Smaller owner decisions:
+ADR にするほどではないオーナーの決定：
 
-- 2026-12-09 13:44 UTC (22:44 JST): the owner approved the design: OpenStreetMap data,
-  a Python pipeline with pyosmium, tippecanoe tiles, a Vite, React and TypeScript web
-  app with `maplibre-gl`, and Cloudflare Workers static assets. Default rules: networks
-  per gauge, suspended sections excluded, everything else (freight lines, sidings,
-  tow-only connectors, tram lines) included.
-- 2026-12-09 15:42 UTC (00:42 JST on 12-10): the owner chose the host
-  `railnet.takuk.me` for the Worker ([delivery](delivery.md#deployment)).
-- 2026-12-09 17:02 UTC (02:02 JST on 12-10): asked whether a failing station reference
-  may stop blocking publication, the owner said station names are not that important.
-  Applied only to the station reference 秋田港, split into its own
-  `unverified` check in
-  [`data/expected/hokkaido-tohoku.yaml`](../data/expected/hokkaido-tohoku.yaml).
-- 2026-12-09 18:28 UTC (03:28 JST on 12-10): the owner chose to ignore fragments under
-  1 km in the comparison with the previous build: a fragment under 1 km that appears
-  or goes away next to a long network that is still there no longer fails the build
-  ([data](data.md#validation)).
-- 2026-12-09 18:55 UTC (03:55 JST on 12-10): the owner approved replacing the tow-only
-  switch with the reasons a car cannot run on: electrification in three levels
-  (`powerMode`, default `any`) and linear-motor track (`splitLinear`, default off), map
-  markers where a car cannot go on, and train protection shown only where OSM has it,
-  never as a rule ([ADR 0004](adr/0004-vehicle-compatibility.md)). The markers show only
-  the boundaries the current rules cut ([connectivity](connectivity.md#boundaries)); the
-  panel shows train protection for a clicked track from the tiles' `protection`
-  property.
-- 2026-12-09 19:17 UTC (04:17 JST on 12-10): to remove the small fragments on the map,
-  the owner approved joining the tracks that end on a turntable or traverser and the
-  dangling way ends within 2 m of other track on the same level
-  ([connectivity](connectivity.md#automatic-joins)), and hiding by default the track
-  that reaches no route relation and no main, branch, industrial, freight or military
-  track.
-- 2026-12-09 19:32 UTC (04:32 JST on 12-10): the owner pointed out that 桜通線 has a
-  link to another line and asked that connections be checked against outside sources
-  even where OSM does not show them. The junctions between JR and other operators are
-  now checked region by region against track diagrams, operator pages and news reports
-  ([data](data.md#validation)), and where OSM disagrees with them an override fixes it
-  ([overrides](data.md#overrides)).
-- 2026-12-09 20:23 UTC (05:23 JST on 12-10): the owner asked that the networks under
-  1 km, which are mostly wrong, be checked and left out "not all by distance". All 119
-  were checked: rails of lines left elsewhere, stubs with another gauge than their line,
-  track reached only through a suspended section, and track that reaches no line. The
-  isolated flag now covers all four by rule, without a length limit
-  ([connectivity](connectivity.md#isolated-track)). At 2026-12-09 20:53 UTC (05:53 JST
-  on 12-10) the owner chose to keep a private railway that joins no other track (such
-  as a steelworks' network) as a network, as before.
-- 2026-12-09 21:27 UTC (06:27 JST on 12-10): the owner asked to split 甘木鉄道 from JR
-  at 基山, where OSM joins them but the 甘木鉄道 track ends at a buffer stop and the
-  rails beyond are buried in gravel ([overrides](data.md#overrides)).
-- 2026-12-09 22:04 UTC (07:04 JST on 12-10): the owner asked that the depot tracks of
-  あおなみ線, which meet only at an unmapped traverser and are tagged as private
-  sidings, be left out, and that the remaining unnamed networks be named where public
-  information says what they are. A private railway that joins no other track now needs
-  a switch, or a way that is not `service` track or has a name, to be a network
-  ([connectivity](connectivity.md#isolated-track)); a way override can give unnamed
-  track a `label` ([overrides](data.md#overrides)).
+- 2026-12-09 13:44 UTC（22:44 JST）：オーナーが設計を承認した。OpenStreetMap のデータ、pyosmium を使う Python のパイプライン、tippecanoe のタイル、`maplibre-gl` を使う Vite・React・TypeScript の Web アプリ、Cloudflare Workers の静的アセット。既定のルールは、軌間ごとの網、休止区間を除き、ほか（貨物線・側線・牽引でしか通れない接続線・路面電車）はすべて含める。
+- 2026-12-09 15:42 UTC（12-10 00:42 JST）：オーナーが Worker のホストに `railnet.takuk.me` を選んだ（[CI・デプロイ・マージ](delivery.md#デプロイ)）。
+- 2026-12-09 17:02 UTC（12-10 02:02 JST）：通らない駅の参照が公開を止めないようにしてよいか聞くと、オーナーは駅名はそれほど大事でないと答えた。これを当てはめたのは駅の参照 秋田港 だけで、[`data/expected/hokkaido-tohoku.yaml`](../data/expected/hokkaido-tohoku.yaml) の中で独立した `unverified` のチェックに分けた。
+- 2026-12-09 18:28 UTC（12-10 03:28 JST）：オーナーは、前回のビルドとの比較で 1 km 未満の断片を無視することにした。まだある長い網のそばで 1 km 未満の断片が現れたり消えたりしても、ビルドは失敗しない（[データ](data.md#検証)）。
+- 2026-12-09 18:55 UTC（12-10 03:55 JST）：オーナーは、牽引でしか通れない所のスイッチを、車両がその先へ走れない理由に置き換えることを承認した。電化は 3 段階（`powerMode`、既定は `any`）、リニアモーターの線（`splitLinear`、既定は切）、車両がその先へ行けない所の地図上の印、保安装置は OSM にある所だけ表示し、ルールにはしない（[ADR 0004](adr/0004-vehicle-compatibility.md)）。印は今のルールが切る境目だけに出す（[繋がり](connectivity.md#境目)）。パネルは、押した線路の保安装置をタイルの `protection` 属性から出す。
+- 2026-12-09 19:17 UTC（12-10 04:17 JST）：地図の小さな断片をなくすため、オーナーは、転車台や遷車台で終わる線路と、同じ高さのほかの線路から 2 m 以内で途切れた way の端を繋ぐこと（[繋がり](connectivity.md#自動で繋ぐ所)）と、どの路線の relation にも、本線・支線・専用線・貨物線・軍用線のどれにも届かない線路を既定で隠すことを承認した。
+- 2026-12-09 19:32 UTC（12-10 04:32 JST）：オーナーは、桜通線にほかの線への連絡線があると指摘し、OSM に無くても接続を外の資料で確かめるよう求めた。JR とほかの事業者の間の接続を、地域ごとに配線図・事業者のページ・報道と照らして確かめるようにし（[データ](data.md#検証)）、OSM が資料と違う所は補正で直す（[補正](data.md#補正)）。
+- 2026-12-09 20:23 UTC（12-10 05:23 JST）：オーナーは、ほとんどが誤りの 1 km 未満の網を確かめ、「距離だけで全部ではなく」外すよう求めた。119 個をすべて確かめると、ほかで残った線の線路、線と違う軌間の短い線路、休止区間を通ってしか届かない線路、どの線にも届かない線路だった。孤立のフラグは、長さの上限なしにこの 4 つをすべてルールで扱う（[繋がり](connectivity.md#孤立した線路)）。2026-12-09 20:53 UTC（12-10 05:53 JST）に、オーナーは、ほかの線路と繋がらない私有の鉄道（製鉄所の線路網など）をこれまでどおり網として残すことにした。
+- 2026-12-09 21:27 UTC（12-10 06:27 JST）：オーナーは、基山で 甘木鉄道 を JR から分けるよう求めた。OSM では繋がっているが、甘木鉄道 の線路は車止めで終わり、その先のレールは砂利に埋まっている（[補正](data.md#補正)）。
+- 2026-12-09 22:04 UTC（12-10 07:04 JST）：オーナーは、地図に無い遷車台でしか繋がらず、私有の側線のタグが付いた あおなみ線 の車両基地の線路を外すことと、残った名前の無い網に、公開の情報で何か分かるものは名前を付けることを求めた。ほかの線路と繋がらない私有の鉄道が網になるには、分岐器か、`service` の線路でないか名前のある way が要るようにした（[繋がり](connectivity.md#孤立した線路)）。way の補正で、名前の無い線路に `label` を付けられる（[補正](data.md#補正)）。
+- 2026-12-10 02:27 UTC（11:27 JST）：オーナーは、京都鉄道博物館 の SLスチーム号 を隠すべきでないと言い、02:28 UTC（11:28 JST）に、ケーブルカーがなぜ地図に無いのか聞いた。ケーブルカー（`railway=funicular`）を種別 `funicular` として含め、`operator` のあるケーブルカーと、名前のある保存鉄道（`railway:preserved=yes` か `railway=preserved`）は孤立した線路のルールで営業中の線路とみなすので、それだけで網になる。博物館の名前の無い展示線は孤立のまま（[繋がり](connectivity.md#孤立した線路)）。ケーブルカーと `usage=tourism` の線路もすべてそう数えた最初のビルドでは、遊園地の乗り物（こども汽車・子供汽車）や運営者の無いインクラインが網として出たので、03:20 UTC（12:20 JST）にそれらは孤立のままにした。
+- 2026-12-10 02:30 UTC（11:30 JST）：オーナーは、網が分かれる所や軌間が違う所を OSM 任せにせず、1 つずつ資料で確かめるよう求め、5 か所を挙げた。名古屋工場（構内の線路が JR の線路と node を共有していない。推定の点で繋いだ）、郡上八幡（1435 mm のタグの側線）、札幌市営地下鉄（東西線と東豊線の連絡線が OSM に無い。繋いだ）、湘南台の ブルーライン（相鉄いずみ野線 と別の高さで node を共有している。分けた）、札沼線。02:40 UTC（11:40 JST）に、オーナーは、レールが残っている廃止区間を地図から外すことにした。`end_date` のある使われていない線路はもう含めない（[繋がり](connectivity.md#含める-osm-の-way)）。
+- 2026-12-10 02:40 UTC（11:40 JST）：オーナーは、軌間のモード `any` をなくすことにした。三線軌条の線路が無ければ、軌間の違う線路の繋ぎ目を列車は越えられず、`any` が繋いでいたのはそういう所で、多くは OSM の誤りだった（湘南台の ブルーライン と 相鉄いずみ野線）。02:46 UTC（11:46 JST）に、オーナーは古いリンクとの互換は要らないと言ったので、古い形のハッシュの読み取りもなくした（[Web アプリ](web.md#画面)）。
+- 2026-12-10 04:10 UTC（13:10 JST）：高さの違う way が node を共有しているときに繋ぐべきか聞くと、オーナーは繋がないことに同意した。`layer` の値が違い、一方が橋か隧道にあり他方がそうでない 2 本の way がどちらも共有の node を通り抜けるとき、その node を平面交差として扱う（[繋がり](connectivity.md#セグメント)）。こうした node はそれまで `force_split` の補正で 1 つずつ切っていた（宇都宮の南で 東北本線 の上を通る 東北新幹線 など）。node で終わる way も数えた最初の版は、2026-12-09 21:20 UTC（12-10 06:20 JST）の OSM データのビルドで 1280 個の node に当てはまり、地下鉄の線を、高さのタグがよく違う側線や連絡線から切ってしまったので、通り抜ける way だけを数えるようにした。次の版でもまだ、丸の内（名古屋）・札幌・鶴見緑地（大阪）の地下鉄の分岐と、隧道の中の way が `layer` だけ違う 関西電力黒部専用鉄道 を切っていたので、どちらも隧道にある way とどちらも橋にある way は同じ高さとみなすようにした。
+- 2026-12-10 04:15 UTC（13:15 JST）：オーナーは、含めるかのスイッチ（網に含める線路）は 表示 タブに置くべきではないかと聞き、線の太さをそこで変えられるよう求めた。含めるかのスイッチは網の計算でブロックを無効にする（`apps/web/src/networks/compute.ts` の `blockFilter`）ので、切ると網が分かれることがある。04:19 UTC（13:19 JST）に、オーナーはスイッチを 分け方 に残し、代わりに 表示 に表示の選択肢を足すことにした。どの網にも入らない灰色の線路を隠すこと、線の太さ、網を選んでいる間のほかの線路の濃さ（[Web アプリ](web.md#画面)）。
+- 2026-12-10 05:44 UTC（14:44 JST）：02:27 の最初のビルドで出た遊園地の乗り物と運営者の無いインクラインを地図に出すべきか聞くと、オーナーはすべて出すことにした。すべてのケーブルカーと、`usage=tourism`・`railway:preserved=yes`・`railway=preserved` のいずれかの、名前のある線路は、孤立した線路のルールで再び営業中の線路とみなす。`service` の線路と、名前の無い保存鉄道や観光用の線路は、そうみなさない（[繋がり](connectivity.md#孤立した線路)）。
+- 2026-12-10 05:45 UTC（14:45 JST）：オーナーは、豊橋 の車両基地が別の網になっているのはおかしいと言い、分かれた網を 1 つずつ確かめるよう求めた。豊橋運輸区 の入出区線は、OSM では 飯田線 の 2.7 m 手前で止まっていて、2 m の自動の接続から外れるが、配線略図.net では繋がって描かれている。網から 30 m 以内にある 0.3 km 以上の孤立した線路を測り、配線図（熊本 は ja.wikipedia）で繋がっている 26 か所を、いちばん近い node（推定の点）で繋いだ（[補正](data.md#補正)）。どのチェックにも入っていない、同じ軌間でほかの網から 100 m 以内に来る網も配線図と照らした。配線図で離れている所（世田谷線 と 京王線、叡山電鉄 と 京阪、阪堺 上町線、熊本市電、門司港レトロ観光線）は `unverified` 付きの `different` のチェックにした（[検証](data.md#検証)）。
+- 2026-12-10 13:31 UTC（22:31 JST）：オーナーが、残っていた 人吉 と 金沢八景 の分かれた線路を確かめるよう求めた。金沢八景 の北の 1435 mm の操車場の線路は、三線軌条の引込線（営業している線の一部）から分かれているのに、軌間の組が違うので別の範囲になり、孤立していた。新下関・備後赤坂・矢賀 の、1067 mm と 1435 mm の線が出会う所の二重軌間の構内の線路も同じだった。そこで、路線の relation を持たない営業中の範囲は、繋がる営業している線の一部がその軌間をすべて持つなら線の一部とした（[繋がり](connectivity.md#孤立した線路) の規則 4）。片方の軌間の線にしか繋がらない二重軌間の側線は、もう片方の軌間で小さな網を作るので孤立のまま。

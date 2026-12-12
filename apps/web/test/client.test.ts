@@ -9,13 +9,21 @@ import { seikan } from "./seikan.ts";
 
 /** A stand-in worker that answers in-process, and can be made to crash. */
 class FakeWorker implements WorkerLike {
-  onmessage: WorkerLike["onmessage"] = null;
-  onerror: WorkerLike["onerror"] = null;
-  onmessageerror: WorkerLike["onmessageerror"] = null;
+  private readonly listeners = new Map<string, (event: never) => void>();
   terminated = false;
   /** Compute requests are held until `answer` or `crash`. */
   held: WorkerRequest[] = [];
   private graph: ReturnType<typeof parseGraph> | undefined;
+
+  /** Keeps one listener per event type, which is all the client registers. */
+  addEventListener(type: string, listener: (event: never) => void): void {
+    this.listeners.set(type, listener);
+  }
+
+  /** Dispatches `event` to the listener for `type`, as the worker would. */
+  emit(type: string, event: object): void {
+    this.listeners.get(type)?.(event as never);
+  }
 
   postMessage(message: WorkerRequest): void {
     if (message.type === "init") {
@@ -35,7 +43,7 @@ class FakeWorker implements WorkerLike {
   }
 
   crash(message: string): void {
-    this.onerror?.({ message, preventDefault() {} } as ErrorEvent);
+    this.emit("error", { message, preventDefault() {} });
   }
 
   terminate(): void {
@@ -43,7 +51,7 @@ class FakeWorker implements WorkerLike {
   }
 
   private reply(data: unknown): void {
-    this.onmessage?.({ data } as MessageEvent);
+    this.emit("message", { data });
   }
 }
 
@@ -56,7 +64,7 @@ const start = () => {
 test("delivers only the answer to the latest request", async () => {
   const { worker, client } = start();
   const first = client.compute(DEFAULT_RULES);
-  const second = client.compute({ ...DEFAULT_RULES, gaugeMode: "any" });
+  const second = client.compute({ ...DEFAULT_RULES, gaugeMode: "dual" });
   await Bun.sleep(0);
   worker.answer();
   expect(await first).toBeUndefined();
@@ -78,7 +86,7 @@ test("rejects when a message from the worker cannot be read", async () => {
   const { worker, client } = start();
   const waiting = client.compute(DEFAULT_RULES);
   await Bun.sleep(0);
-  worker.onmessageerror?.({} as MessageEvent);
+  worker.emit("messageerror", {});
   await expect(waiting).rejects.toThrow(/unreadable/);
 });
 
