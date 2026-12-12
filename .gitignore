@@ -8,7 +8,7 @@
 
 # Build output: tiles, graph and the web bundle are generated, never committed
 **/dist/
-# cf の Build Output と手元の状態（apps/web/.cloudflare/）
+# cf's Build Output and local state (apps/web/.cloudflare/)
 **/.cloudflare/
 
 # OpenStreetMap extracts and replication state (docs/data.md)

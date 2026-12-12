@@ -43,7 +43,7 @@ PR・ほかのブランチ・fork の実行は何もデプロイしない。最�
 2. この repo の `main` で、定期か手動で始まった最後に成功した `Data build` の実行の `dist` のアーティファクトを `dist/` に落とす（`actions: read`）。実行の head のブランチだけでは見分けられない。`main` という名前のブランチからの fork の PR は、`build-data.yml` に自分のきっかけを足して、どんなアーティファクトでも上げられる。そういう実行が無いか、アーティファクトが無いか期限切れのときは、ジョブはメッセージを出して失敗し、何もデプロイしない。`main` でデータのビルドをもう一度動かす。
 3. `mise run //apps/web:worker` を動かす。これはアセットを組み立て（`mise run //apps/web:assets`、[Web アプリ](web.md#配信)）、cf の dry run でそこから cf の Build Output（`apps/web/.cloudflare/output/v1`）を書く。
 4. 組み立てたアセットを、無料プランの上限（20,000 ファイル、1 ファイル 25 MiB）と `railnet-pipeline budget` で照らす。
-5. `risu729/wrangler-deploy-action` の `dry-run` のモードで Build Output を検証する。
+5. `risu729/wrangler-deploy-action` v4.0.1 の `dry-run` のモードで Build Output を検証する。
 6. secret `CLOUDFLARE_API_TOKEN` か変数 `CLOUDFLARE_ACCOUNT_ID` が空なら、値を出さずに失敗する。
 7. 同じ action の `production` のモードで、`production-strategy: deploy` と `deploy-triggers: 'true'` でデプロイする。`cf deploy --prebuilt` が版を公開し、action はそれがトラフィックの 100% を受けていることを確かめ、Custom Domain `railnet.takuk.me` を付けるか、変わっていないことを確かめる。
 
@@ -51,7 +51,7 @@ PR・ほかのブランチ・fork の実行は何もデプロイしない。最�
 
 ### 資格情報
 
-デプロイのトークンは risu729/infra で作る（[PR 235](https://github.com/risu729/infra/pull/235)、2026-12-09 16:41 UTC（12-10 01:41 JST）にマージ済み）。Worker `railnet` の Individual Workers Editor と、Custom Domain に要る `takuk.me` のゾーンの Workers Routes Write を持つ。オーナーはこれを Environment `production` の secret `CLOUDFLARE_API_TOKEN` として、変数 `CLOUDFLARE_ACCOUNT_ID` の隣に入れ、Environment を `main` のブランチに限る。それまで、デプロイのジョブは資格情報の確かめで失敗する。
+デプロイのトークンは risu729/infra で作る（[PR 235](https://github.com/risu729/infra/pull/235)、2026-12-09 16:41 UTC（12-10 01:41 JST）にマージ済み）。Worker `railnet` の Individual Workers Editor と、Custom Domain に要る `takuk.me` のゾーンの Workers Routes Write を持つ。オーナーはこれを Environment `production` の secret `CLOUDFLARE_API_TOKEN` として、変数 `CLOUDFLARE_ACCOUNT_ID` の隣に入れ、Environment を `main` のブランチに限る。どちらもまだ無いので、それまでデプロイのジョブは資格情報の確かめで失敗する。
 
 最初の上げは、仮の Worker を API で作ったので、cf のスクリプトの API の守りで止まることがある。そのときは一度だけ `cf deploy --force` を動かして仮のものを置き換え、トークンの範囲を決めるスクリプトのタグを残す。ワークフローは `--force` を決して渡さない。
 
