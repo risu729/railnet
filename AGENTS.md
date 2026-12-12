@@ -52,7 +52,7 @@
 
 ## 外部の道具
 
-この repo は mise・hk・Renovate・bun・uv に大きく頼り、Cloudflare Workers の設定（`apps/web/wrangler.jsonc`）も持つ。動きが大事で分からないときは、推測や文書だけに頼らず、使っている版（`mise.toml`・`mise.lock`・`apps/web/package.json`・`apps/web/bun.lock`・`pipeline/uv.lock`）のソースを読む。頼ったファイルと行を、その版のタグかコミットのパーマリンク（タグが無ければ npm のパッケージの版）で、それに頼る PR か文書に書く。
+この repo は mise・hk・Renovate・bun・uv に大きく頼り、Cloudflare Workers の設定（`apps/web/cloudflare.config.ts`）も持つ。動きが大事で分からないときは、推測や文書だけに頼らず、使っている版（`mise.toml`・`mise.lock`・`apps/web/package.json`・`apps/web/bun.lock`・`pipeline/uv.lock`）のソースを読む。頼ったファイルと行を、その版のタグかコミットのパーマリンク（タグが無ければ npm のパッケージの版）で、それに頼る PR か文書に書く。
 
 npm のバックエンドで道具を入れる mise の設定（`npm:<package>` か、`mise.lock` が `backend = "npm:..."` に解決する registry の短い名前。今は `oxfmt`）には、必ず `node` も書く。mise はこうしたパッケージを node なしでも（既定では組み込みの aube で）入れ、node を使うのは設定に node があるときだけ（[`get_dependencies`][mise-npm-deps]）。それでも入ったコマンドは、PATH の最初の `node` でパッケージのスクリプトを動かす。組み込みの aube は `exec node <script>` を動かす shim を書き（[`generate_posix_shim`][aube-posix-shim]）、bun は `#!/usr/bin/env node` の shebang のままスクリプトをリンクする。設定に node が無いと、道具はランナーや手元の node で動き、それはパッケージの `engines.node` より古いことがある。
 
@@ -65,7 +65,7 @@ npm のバックエンドで道具を入れる mise の設定（`npm:<package>` 
 - [tsconfigs](https://github.com/risu729/tsconfigs) は npm のパッケージ `@risu729/tsconfigs` を提供する。使う repo は `package.json` で版を固定し、`tsconfig.json` で継承する。
 - [wrangler-deploy-action](https://github.com/risu729/wrangler-deploy-action) は、ビルド済みの Cloudflare Workers を `cf` でデプロイする GitHub Action を提供する。共通の設定と同じく別にリリースし、呼ぶ repo はリリースのコミットの SHA 全体を、タグをコメントにして固定し、Renovate がその固定を上げる。
 
-[dotfiles](https://github.com/risu729/dotfiles)・[github-notification-cleanup](https://github.com/risu729/github-notification-cleanup)・[fuyugomori](https://github.com/risu729/fuyugomori) は 3 つの共通の設定をすべて使い、wrangler-deploy-action を呼ぶ。この repo は共通の設定を使い、デプロイを繋いでいないので wrangler-deploy-action はまだ呼ばない（[デプロイ](docs/delivery.md#デプロイ未接続)）。wrangler-deploy-action は renovate-config と hk-config を使う。共通の設定の repo も互いを使う。renovate-config は hk-config と tsconfigs を、tsconfigs は renovate-config と hk-config を、hk-config は renovate-config を使う。
+[dotfiles](https://github.com/risu729/dotfiles)・[github-notification-cleanup](https://github.com/risu729/github-notification-cleanup)・[fuyugomori](https://github.com/risu729/fuyugomori) は 3 つの共通の設定をすべて使い、wrangler-deploy-action を呼ぶ。この repo も 3 つの共通の設定を使い、デプロイで wrangler-deploy-action を呼ぶ（[デプロイ](docs/delivery.md#デプロイ)）。wrangler-deploy-action は renovate-config と hk-config を使う。共通の設定の repo も互いを使う。renovate-config は hk-config と tsconfigs を、tsconfigs は renovate-config と hk-config を、hk-config は renovate-config を使う。
 
 共通の設定の repo と wrangler-deploy-action には、この 8 つ以外にも使う repo がある。それらを変える前に、その repo の AGENTS.md に従う。
 

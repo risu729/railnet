@@ -5,7 +5,7 @@
 | パス | 中身 |
 | --- | --- |
 | `pipeline/` | Python の uv プロジェクト（パッケージ `railnet_pipeline`）：OSM からの抽出、グラフのビルド、タイル。pytest と ruff |
-| `apps/web/` | Vite・React・TypeScript の Web アプリ（bun）、網の計算の Web Worker、Worker の設定 `wrangler.jsonc`（[Web アプリ](web.md)） |
+| `apps/web/` | Vite・React・TypeScript の Web アプリ（bun）、網の計算の Web Worker、Worker の設定 `cloudflare.config.ts`（[Web アプリ](web.md)） |
 | `data/overrides.yaml` | OSM への確かめた補正。どれにも `source:` の URL がある（[データ](data.md#補正)） |
 | `data/expected/` | 本物のビルドで確かめる繋がりの期待値（[データ](data.md#検証)） |
 | `tests/fixtures/` | CI が使う小さな合成の `.osm`（XML）ファイルと、その補正と期待値、そこから作ったグラフのファイル（`expected-graph/`） |

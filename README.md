@@ -4,7 +4,7 @@
 
 **公開先（予定）：[railnet.takuk.me](https://railnet.takuk.me)**
 
-まだデプロイしていない。デプロイの仕組みは [PR #9](https://github.com/risu729/railnet/pull/9) で用意していて、Cloudflare の資格情報と main での最初のデータのビルドが揃うと公開できる。
+まだデプロイしていない。デプロイのワークフローは繋いであり（[CI・デプロイ・マージ](docs/delivery.md#デプロイ)）、Cloudflare の資格情報が揃うと、`main` の最新のデータのビルドを公開する。
 
 ## できること
 

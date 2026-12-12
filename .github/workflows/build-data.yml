@@ -73,8 +73,14 @@ jobs:
         # A missing baseline only skips the comparison: the first run, or an expired or
         # missing artifact.
         run: |-
-          run_id=$(gh run list --workflow build-data.yml --branch main --status success --limit 1 \
-            --json databaseId --jq '.[0].databaseId // empty') || run_id=""
+          # Only a scheduled or dispatched run of this repository: a fork's pull request
+          # from a branch named main can add its own trigger to this file, gets head
+          # branch main and can upload any networks artifact.
+          runs="repos/${GH_REPO}/actions/workflows/build-data.yml/runs"
+          own="select(.head_repository.full_name == \"${GH_REPO}\""
+          own+=" and (.event == \"schedule\" or .event == \"workflow_dispatch\"))"
+          run_id=$(gh api "${runs}?branch=main&status=success&per_page=100" \
+            --jq "[.workflow_runs[] | ${own}][0].id // empty") || run_id=""
           if [[ -z "${run_id}" ]]; then
             echo "::warning::No baseline: no successful run on main was found; the report skips" \
               "the network comparison."

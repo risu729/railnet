@@ -15,7 +15,7 @@
 | `test/` | `bun test` の単体テスト |
 | `scripts/` | 開発用のサンプル、ベンチマーク、Worker のアセットの組み立て |
 | `public/_headers` | Worker の静的アセットのレスポンスヘッダー |
-| `wrangler.jsonc` | Cloudflare Worker の設定（デプロイしていない） |
+| `cloudflare.config.ts` | cf に渡す Cloudflare Worker の設定（[配信](#配信)） |
 
 ## データの読み込み
 
@@ -73,13 +73,13 @@
 
 ## 配信
 
-`wrangler.jsonc` は、`./dist` をアセットのディレクトリとする、アセットだけの Worker `railnet` を書いている。`not_found_handling` は既定のままなので、無いタイルには `index.html` ではなく 404 を返す。`public/_headers`（ビルドに写す）は、すべてのパスに `X-Content-Type-Options: nosniff` と、スクリプト・Worker・スタイルはサイトからだけ、取得はサイトと `https://tiles.openfreemap.org`（背景地図のスタイル・タイル・グリフ・スプライト）からだけを許す Content-Security-Policy を設定する。`/tiles/*` には `Content-Type: application/x-protobuf` と 1 年の immutable なキャッシュ、`/graph/*` と `/assets/*` には同じキャッシュ（パスはビルドごとに変わる）、`/latest.json` には `max-age=60, must-revalidate` を設定する。
+`cloudflare.config.ts` は、Cloudflare の CLI である cf（npm の `cf`、`package.json` で固定）に渡す Worker の設定で、Custom Domain `railnet.takuk.me` で配信する、アセットだけ（エントリーポイントなし）の Worker `railnet` を書いている。Custom Domain があると cf は既定で `workers.dev` を切る。`previewUrls: false` は版ごとの URL も切る。指定しないと cf はこの値を送らず、Worker は API の決めるままになる（cf 1.0.0）。`assets.notFoundHandling` は既定（`none`）のままなので、無いタイルには `index.html` ではなく 404 を返す。`public/_headers`（ビルドに写す）は、すべてのパスに `X-Content-Type-Options: nosniff` と、スクリプト・Worker・スタイルはサイトからだけ、取得はサイトと `https://tiles.openfreemap.org`（背景地図のスタイル・タイル・グリフ・スプライト）からだけを許す Content-Security-Policy を設定する。`/tiles/*` には `Content-Type: application/x-protobuf` と 1 年の immutable なキャッシュ、`/graph/*` と `/assets/*` には同じキャッシュ（パスはビルドごとに変わる）、`/latest.json` には `max-age=60, must-revalidate` を設定する。
 
 本物のデータは次のように繋ぐ。
 
 1. パイプラインが `latest.json`・`graph/`・`tiles/` を repo の `dist/` に書く。
 2. `mise run //apps/web:assets` がアプリを `apps/web/dist/` にビルドし、開発用のサンプルを消し、tippecanoe の `tiles/<build_id>/metadata.json`（使わず、`/tiles/*` は protobuf として配信する）を除いてパイプラインの出力を写し、20,000 ファイルの上限を超えると失敗する（[ADR 0003](adr/0003-static-tiles-on-workers-assets.md)）。
-3. デプロイの手順（繋いでいない。[CI・デプロイ・マージ](delivery.md#デプロイ未接続)）が `apps/web/dist/` を Wrangler で上げる。
+3. `mise run //apps/web:worker` が `cf deploy dist --dry-run --mode production` を動かす。これは自分ではビルドせずに cf の Build Output（`.cloudflare/output/v1`、アセットとして `dist/` の写しを持つ）を書き、上げずに検証する。`--mode production` はデプロイの action が渡すモードで、cf はほかのモードで記録した Build Output を受け付けない。デプロイのワークフローがその Build Output を公開する（[CI・デプロイ・マージ](delivery.md#デプロイ)）。
 
 手元で本物のデータを使うときは、`dist/latest.json` があれば、開発サーバーとプレビューのサーバーが repo の `dist/` から `latest.json`・`graph/`・`tiles/` を出し（`vite.config.ts`）、無いファイルには 404 を返す。
 
@@ -93,6 +93,7 @@
 | `mise run //apps/web:build` | サンプルを書き、`apps/web/dist/` に `vite build` |
 | `mise run //apps/web:preview` | ビルドし、ビルドを手元で出す |
 | `mise run //apps/web:assets` | ビルドし、Worker 向けにパイプラインの出力を足す |
+| `mise run //apps/web:worker` | アセットを組み立て、Worker の Build Output を書いて検証する |
 | `mise run //apps/web:bench` | 計算のベンチマーク（CI では動かさない） |
 | `mise run //apps/web:bench-browser` | ヘッドレスの Chrome で地図のベンチマーク（CI では動かさない） |
 | `mise run //apps/web:ci` | 型チェック、テスト、ビルド。`mise run check` の一部 |

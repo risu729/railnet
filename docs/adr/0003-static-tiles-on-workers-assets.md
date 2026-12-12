@@ -17,13 +17,13 @@
 
 ## 決めたこと
 
-案 3 にする。tippecanoe（mise の `conda:tippecanoe`、conda-forge の 2.79.0）が `--no-tile-compression` で、ズーム 12 までのタイルのディレクトリを書く。それより先は MapLibre がオーバーズームする。パスにはビルド ID を入れる：`tiles/<build_id>/{z}/{x}/{y}.pbf`。Worker の設定（`apps/web/wrangler.jsonc`）は Web のビルドを `dist/` と一緒に配信し、`_headers` は `/tiles/*` に `Content-Type: application/x-protobuf` を設定し、SPA の `not_found_handling` は使わないので、無いタイルには `index.html` ではなく 404 を返す。デプロイには `risu729/wrangler-deploy-action` v4 を使う。
+案 3 にする。tippecanoe（mise の `conda:tippecanoe`、conda-forge の 2.79.0）が `--no-tile-compression` で、ズーム 12 までのタイルのディレクトリを書く。それより先は MapLibre がオーバーズームする。パスにはビルド ID を入れる：`tiles/<build_id>/{z}/{x}/{y}.pbf`。Worker の設定（`apps/web/cloudflare.config.ts`）は Web のビルドを `dist/` と一緒に配信し、`_headers` は `/tiles/*` に `Content-Type: application/x-protobuf` を設定し、SPA の `notFoundHandling` は使わないので、無いタイルには `index.html` ではなく 404 を返す。デプロイには `risu729/wrangler-deploy-action` v4 を使う。
 
 ## 結果
 
 - 無料プランで Worker 1 つに置けるアセットのファイルは 20,000 個まで。CI はビルドのファイル数をこの上限と照らし、増えたときにいちばん効くのは最大のズームである。
 - ビルドごとに新しいビルド ID を使うので、デプロイの間も古いタイルと新しいタイルが並んで置け、古いキャッシュを避けられる。
-- デプロイはまだ繋いでいない。オーナーが risu729/infra で足す Cloudflare の API トークンと、repo の secret が要る（[CI・デプロイ・マージ](../delivery.md)）。
+- デプロイには、オーナーが risu729/infra で足す Cloudflare の API トークンを、repo の Environment `production` に入れる必要がある（[CI・デプロイ・マージ](../delivery.md#デプロイ)）。
 
 ## 確かめ方
 
