@@ -124,7 +124,7 @@ jobs:
       - name: Check the asset budget
         run: uv run --locked --project pipeline railnet-pipeline budget --dist apps/web/dist
       - name: Validate the Build Output
-        uses: risu729/wrangler-deploy-action@52b0bb0f6c0969897cb84b47f4d5ebc3650f2d0c # v4.0.1
+        uses: risu729/wrangler-deploy-action@c7fc8adbdc5246493dbdecf1983dc88de9aefeae # v4.2.0
         with:
           mode: dry-run
           working-directory: apps/web
@@ -149,7 +149,7 @@ jobs:
           fi
           echo "The production Cloudflare credentials are set."
       - name: Deploy
-        uses: risu729/wrangler-deploy-action@52b0bb0f6c0969897cb84b47f4d5ebc3650f2d0c # v4.0.1
+        uses: risu729/wrangler-deploy-action@c7fc8adbdc5246493dbdecf1983dc88de9aefeae # v4.2.0
         with:
           mode: production
           working-directory: apps/web
