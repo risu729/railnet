@@ -1,6 +1,6 @@
 # CI・デプロイ・マージ
 
-この文書には GitHub の側（CI・CodeQL・データのビルド・マージ）と、Cloudflare へのデプロイを書く。デプロイは繋いであるが、資格情報を待っていて、まだ動いていない（[デプロイ](#デプロイ)）。
+この文書には GitHub の側（CI・CodeQL・データのビルド・マージ）と、Cloudflare へのデプロイを書く。[railnet.takuk.me](https://railnet.takuk.me/) で公開中（[初回公開](#初回公開)）。
 
 ## ワークフロー
 
@@ -23,7 +23,7 @@
 
 ## デプロイ
 
-Web アプリと生成したデータは、Cloudflare Workers の静的アセットとして（[ADR 0003](adr/0003-static-tiles-on-workers-assets.md)）、1 つの Worker `railnet` が Custom Domain `railnet.takuk.me` で配信する。オーナーは 2026-12-09 15:42 UTC（12-10 00:42 JST）にこのホストを選んだ。Worker は同じ分に Cloudflare の API で、404 を返す仮のものとして作った。`workers.dev` とプレビューの URL は切ってあり、route も Custom Domain も無い。最初のデプロイがこれを置き換える。
+Web アプリと生成したデータは、Cloudflare Workers の静的アセットとして（[ADR 0003](adr/0003-static-tiles-on-workers-assets.md)）、1 つの Worker `railnet` が Custom Domain `railnet.takuk.me` で配信する。オーナーは 2026-12-09 15:42 UTC（12-10 00:42 JST）にこのホストを選んだ。`workers.dev` とプレビューの URL は無効にしている。
 
 ### デプロイが動くとき
 
@@ -51,9 +51,13 @@ PR・ほかのブランチ・fork の実行は何もデプロイしない。最�
 
 ### 資格情報
 
-デプロイのトークンは risu729/infra で作る（[PR 235](https://github.com/risu729/infra/pull/235)、2026-12-09 16:41 UTC（12-10 01:41 JST）にマージ済み）。Worker `railnet` の Individual Workers Editor と、Custom Domain に要る `takuk.me` のゾーンの Workers Routes Write を持つ。オーナーはこれを Environment `production` の secret `CLOUDFLARE_API_TOKEN` として、変数 `CLOUDFLARE_ACCOUNT_ID` の隣に入れ、Environment を `main` のブランチに限る。どちらもまだ無いので、それまでデプロイのジョブは資格情報の確かめで失敗する。
+GitHub の Environment `production` からデプロイできるブランチは `main` だけ。Cloudflare のアカウント ID を変数 `CLOUDFLARE_ACCOUNT_ID`、デプロイ用トークンを secret `CLOUDFLARE_API_TOKEN` に登録している。トークンは [infra の PR 235](https://github.com/risu729/infra/pull/235) で定義し、[移行時の実行](https://github.com/risu729/infra/actions/runs/49508624165)で作成した。権限は Worker `railnet` の Individual Workers Editor と、Custom Domain の設定に必要な `takuk.me` ゾーンの Workers Routes Write。
 
-最初の上げは、仮の Worker を API で作ったので、cf のスクリプトの API の守りで止まることがある。そのときは一度だけ `cf deploy --force` を動かして仮のものを置き換え、トークンの範囲を決めるスクリプトのタグを残す。ワークフローは `--force` を決して渡さない。
+### 初回公開
+
+2026-12-15 に、404 を返す仮の Worker をビルド済みのアプリとデータで手動で置き換えた。続いて [PR 9](https://github.com/risu729/railnet/pull/9) で追加した通常の [Deploy ワークフロー](https://github.com/risu729/railnet/actions/runs/49511418778)を手動で起動し、09:47 UTC（18:47 JST）に `main` の [4aff42a](https://github.com/risu729/railnet/commit/4aff42a86fda5908dfd6a51251d3437daa1553ae) のデプロイが成功した。ワークフローは `--force` を渡さない。
+
+同日 09:50 UTC（18:50 JST）にトップページと [latest.json](https://railnet.takuk.me/latest.json) を確認した。データのビルド ID は `20261209T212055Z-47ce9255` で、`graph.meta.json` は HTTP 200、最大のタイル `5/28/12.pbf` は HTTP 200 で `application/x-protobuf`、存在しないタイル `12/0/0.pbf` は HTTP 404 を返した。
 
 ## データのビルド
 

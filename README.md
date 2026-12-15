@@ -2,9 +2,7 @@
 
 日本の線路を、物理的に繋がっている「網」ごとに色分けして見る地図。
 
-**公開先（予定）：[railnet.takuk.me](https://railnet.takuk.me)**
-
-まだデプロイしていない。デプロイのワークフローは繋いであり（[CI・デプロイ・マージ](docs/delivery.md#デプロイ)）、Cloudflare の資格情報が揃うと、`main` の最新のデータのビルドを公開する。
+**[railnet.takuk.me で地図を開く](https://railnet.takuk.me/)**
 
 ## できること
 
@@ -22,7 +20,7 @@ flowchart LR
   overrides[data/overrides.yaml<br>出典つきの補正] --> pipeline
   pipeline --> tiles[ベクトルタイル]
   pipeline --> grf[接続のグラフ<br>graph.bin]
-  tiles --> worker[Cloudflare Workers<br>静的アセット（予定）]
+  tiles --> worker[Cloudflare Workers<br>静的アセット]
   grf --> worker
   worker --> web[ブラウザ<br>ルールに従って網を計算]
 ```
