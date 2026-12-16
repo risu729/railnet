@@ -21,7 +21,7 @@ Linux か WSL で mise を使う。道具のロックは、GitHub がホスト�
 - conda-forge の tippecanoe（`conda:tippecanoe`）。mise の registry にも aqua にも無い。
 - hk と pkl、[チェック](#チェック) に挙げた共通の lint の道具、ruff。
 
-mise の npm の道具（oxfmt）は、mise の既定のとおり mise に組み込まれた aube が入れる。npm が公開する provenance を mise が確かめるのは aube で入れるときだけで、`mise.lock` はパッケージを作った repo を記録し、依存関係を `.mise/locks/` にロックする。mise を [公式の配布](https://mise.jdx.dev/getting-started.html) から入れ、次を動かす。
+Oxfmt は Aqua backend で公式の単体バイナリを入れ、ダウンロード URL とチェックサムを `mise.lock` に固定する。mise を [公式の配布](https://mise.jdx.dev/getting-started.html) から入れ、次を動かす。
 
 ```sh
 mise trust

@@ -1,27 +1,29 @@
-amends "https://raw.githubusercontent.com/risu729/hk-config/v4.6.0/presets.pkl"
+amends "https://raw.githubusercontent.com/risu729/hk-config/v4.7.0/presets.pkl"
 
-import "https://raw.githubusercontent.com/risu729/hk-config/v4.6.0/helpers.pkl"
+import "https://raw.githubusercontent.com/risu729/hk-config/v4.7.0/helpers.pkl"
 
 // Synthetic OpenStreetMap fixtures keep their exact committed bytes.
 exclude = List("**/fixtures/**")
 
 steps =
-  helpers.pick(new Listing {
-    "oxlint"
-    "oxfmt"
-    "github-actions"
-    "tombi"
-    "rumdl"
-    "yaml"
-    "typos"
-    "ruff"
-    "hygiene"
-    "shellcheck"
-    "mise"
-    "hk-validate"
-    "pkl-format"
-    "betterleaks"
-  })
+  helpers.withNativeOxfmt(
+    helpers.pick(new Listing {
+      "oxlint"
+      "oxfmt"
+      "github-actions"
+      "tombi"
+      "rumdl"
+      "yaml"
+      "typos"
+      "ruff"
+      "hygiene"
+      "shellcheck"
+      "mise"
+      "hk-validate"
+      "pkl-format"
+      "betterleaks"
+    }),
+  )
 
 // The projects' tests and builds (`mise run checks`, risu729/kogane's pattern) belong
 // only to check. With no glob they also run when no file changed.

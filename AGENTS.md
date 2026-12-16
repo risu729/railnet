@@ -54,7 +54,7 @@
 
 この repo は mise・hk・Renovate・bun・uv に大きく頼り、Cloudflare Workers の設定（`apps/web/cloudflare.config.ts`）も持つ。動きが大事で分からないときは、推測や文書だけに頼らず、使っている版（`mise.toml`・`mise.lock`・`apps/web/package.json`・`apps/web/bun.lock`・`pipeline/uv.lock`）のソースを読む。頼ったファイルと行を、その版のタグかコミットのパーマリンク（タグが無ければ npm のパッケージの版）で、それに頼る PR か文書に書く。
 
-npm のバックエンドで道具を入れる mise の設定（`npm:<package>` か、`mise.lock` が `backend = "npm:..."` に解決する registry の短い名前。今は `oxfmt`）には、必ず `node` も書く。mise はこうしたパッケージを node なしでも（既定では組み込みの aube で）入れ、node を使うのは設定に node があるときだけ（[`get_dependencies`][mise-npm-deps]）。それでも入ったコマンドは、PATH の最初の `node` でパッケージのスクリプトを動かす。組み込みの aube は `exec node <script>` を動かす shim を書き（[`generate_posix_shim`][aube-posix-shim]）、bun は `#!/usr/bin/env node` の shebang のままスクリプトをリンクする。設定に node が無いと、道具はランナーや手元の node で動き、それはパッケージの `engines.node` より古いことがある。
+npm のバックエンドで道具を入れる mise の設定（`npm:<package>` か、`mise.lock` が `backend = "npm:..."` に解決する registry の短い名前）には、必ず `node` も書く。mise はこうしたパッケージを node なしでも（既定では組み込みの aube で）入れ、node を使うのは設定に node があるときだけ（[`get_dependencies`][mise-npm-deps]）。それでも入ったコマンドは、PATH の最初の `node` でパッケージのスクリプトを動かす。組み込みの aube は `exec node <script>` を動かす shim を書き（[`generate_posix_shim`][aube-posix-shim]）、bun は `#!/usr/bin/env node` の shebang のままスクリプトをリンクする。設定に node が無いと、道具はランナーや手元の node で動き、それはパッケージの `engines.node` より古いことがある。
 
 ## 関連する repo
 
