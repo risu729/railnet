@@ -22,30 +22,16 @@ const nlinks = Number(process.argv[3] ?? 300_000);
 const rounds = Number(process.env["BENCH_ROUNDS"] ?? 3);
 const root = resolvePath(import.meta.dirname, "..");
 
-// The graph, and a GeoJSON line per block on a grid over Japan.
-const columns = Math.ceil(Math.sqrt(nblocks * 1.2));
-const rows = Math.ceil(nblocks / columns);
-const [west, south, east, north] = [129, 31, 145.5, 45];
-const dx = (east - west) / columns;
-const dy = (north - south) / rows;
-const random = randomGraph(nblocks, nlinks);
-// Each block's box is the cell its line is drawn in.
-const input = {
-  ...random,
-  blocks: random.blocks.map((block, b) => {
-    const x = west + (b % columns) * dx;
-    const y = south + Math.floor(b / columns) * dy;
-    return { ...block, bbox: [x, y, x + dx * 0.9, y + dy * 0.9] as const };
-  }),
-};
+// The graph, and a GeoJSON line per block across its box (scripts/random-graph.ts lays
+// the boxes on a grid).
+const input = randomGraph(nblocks, nlinks);
 const { meta, bin } = encodeGraph({ ...input, buildId: "bench" });
 const toFixed5 = (degrees: number) => Math.round(degrees * 1e5) / 1e5;
 const point = (lng: number, lat: number) => [toFixed5(lng), toFixed5(lat)];
 const geojson = JSON.stringify({
   type: "FeatureCollection",
   features: input.blocks.map((block, b) => {
-    const x = west + (b % columns) * dx;
-    const y = south + Math.floor(b / columns) * dy;
+    const [west, south, east, north] = block.bbox!;
     return {
       type: "Feature",
       properties: {
@@ -58,11 +44,7 @@ const geojson = JSON.stringify({
       },
       geometry: {
         type: "LineString",
-        coordinates: [
-          point(x, y),
-          point(x + dx * 0.9, y + dy * 0.45),
-          point(x + dx * 0.9, y + dy * 0.9),
-        ],
+        coordinates: [point(west, south), point(east, (south + north) / 2), point(east, north)],
       },
     };
   }),
