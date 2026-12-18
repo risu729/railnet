@@ -12,6 +12,7 @@ import {
   powerCurrent,
   type Graph,
 } from "../graph/format.ts";
+import { colorReference, networkColorIndices, type ColorReference } from "./colors.ts";
 import { DEFAULT_RULES, type Rules } from "./rules.ts";
 
 /**
@@ -34,8 +35,8 @@ export interface NetworkResult {
   blocks: Uint32Array;
   /**
    * Per network: its colour, an index into the palette (src/map/palette.ts). It depends
-   * only on the network's own tracks, so a rule change keeps the colour of every network
-   * it leaves alone (see `networkColorIndices`).
+   * only on the network's own tracks and the colours under the default rules, so a rule
+   * change keeps the colour of every network it leaves alone (src/networks/colors.ts).
    */
   color: Int32Array;
 }
@@ -118,15 +119,18 @@ function union(parent: Int32Array, size: Uint32Array, a: number, b: number): voi
   size[ra] = size[ra]! + size[rb]!;
 }
 
+/** The colours under the default rules, once per graph. */
+const references = new WeakMap<Graph, ColorReference>();
+
 export function computeNetworks(graph: Graph, rules: Rules): NetworkResult {
   const { result, anchor } = partition(graph, rules);
   let reference = references.get(graph);
   if (reference === undefined) {
     const defaults = partition(graph, DEFAULT_RULES);
-    reference = colorReference(defaults.result, defaults.anchor);
+    reference = colorReference(graph, defaults.result, defaults.anchor);
     references.set(graph, reference);
   }
-  result.color = networkColorIndices(graph, result, anchor, reference);
+  result.color = networkColorIndices(result, anchor, reference);
   return result;
 }
 
@@ -289,114 +293,6 @@ function stableBlock(graph: Graph): (block: number) => boolean {
   const { status, flags, kind } = graph;
   return (b) =>
     status[b] !== STATUS_SUSPENDED && (flags[b]! & unstableFlags) === 0 && kind[b] !== tram;
-}
-
-/**
- * How many of the palette's first colours (the hand-picked ones and the first
- * golden-angle hues) a network can take when no reference network has its anchor.
- */
-const PICKABLE_COLORS = 32;
-
-/** The networks under the default rules, which the colours start from. */
-interface ColorReference {
-  /** Anchor key of each reference network to its colour: its rank. */
-  byAnchor: Map<number, number>;
-  /** Per block: bitmask of the pickable colours of the reference networks it is in. */
-  blockColors: Uint32Array;
-}
-
-const references = new WeakMap<Graph, ColorReference>();
-
-function colorReference(result: NetworkResult, anchor: Int32Array): ColorReference {
-  const byAnchor = new Map<number, number>();
-  for (let net = 0; net < result.count; net++) byAnchor.set(anchor[net]!, net);
-  const blockColors = new Uint32Array(result.primary.length);
-  for (let b = 0; b < blockColors.length; b++) {
-    let mask = 0;
-    for (const net of [result.primary[b]!, result.secondary[b]!]) {
-      if (net >= 0 && net < PICKABLE_COLORS) mask |= 1 << net;
-    }
-    blockColors[b] = mask;
-  }
-  return { byAnchor, blockColors };
-}
-
-/**
- * Colour per network, from its own tracks only, so that a rule change keeps the colour
- * of every network it leaves alone (owner, 2026-12-10 02:27 UTC). A network whose anchor
- * is a reference network's anchor takes that network's colour; under the default rules
- * every network does, which gives the rank colours. Any other network, such as the part
- * of a split network without the anchor, takes one of the first 32 palette colours,
- * chosen by a hash of its anchor, skipping those of the reference networks its blocks
- * are in or linked to. All of this depends on the network's own blocks only; two new
- * networks side by side can still share a colour.
- */
-function networkColorIndices(
-  graph: Graph,
-  result: NetworkResult,
-  anchor: Int32Array,
-  reference: ColorReference,
-): Int32Array {
-  const touched = new Uint32Array(result.count);
-  for (let b = 0; b < result.primary.length; b++) {
-    const mask = reference.blockColors[b]!;
-    if (mask === 0) continue;
-    const first = result.primary[b]!;
-    const second = result.secondary[b]!;
-    if (first >= 0) touched[first] = (touched[first]! | mask) >>> 0;
-    if (second >= 0) touched[second] = (touched[second]! | mask) >>> 0;
-  }
-  // Also those of the blocks linked to its blocks, so that it does not take the colour
-  // of a neighbour that kept its reference colour.
-  const { links } = graph;
-  for (let i = 0; i < graph.nlinks; i++) {
-    const a = links[2 * i]!;
-    const b = links[2 * i + 1]!;
-    for (const [from, to] of [
-      [a, b],
-      [b, a],
-    ] as const) {
-      const mask = reference.blockColors[to]!;
-      if (mask === 0) continue;
-      const first = result.primary[from]!;
-      const second = result.secondary[from]!;
-      if (first >= 0) touched[first] = (touched[first]! | mask) >>> 0;
-      if (second >= 0) touched[second] = (touched[second]! | mask) >>> 0;
-    }
-  }
-  const all = 0xff_ff_ff_ff;
-  const color = new Int32Array(result.count);
-  for (let net = 0; net < result.count; net++) {
-    const key = anchor[net]!;
-    color[net] =
-      reference.byAnchor.get(key) ?? pickColor(hashKey(key), (all & ~touched[net]!) >>> 0);
-  }
-  return color;
-}
-
-/** The `hash`-th (modulo their number) colour in `allowed`, or any one when it is empty. */
-function pickColor(hash: number, allowed: number): number {
-  const choices = popcount32(allowed);
-  if (choices === 0) return hash % PICKABLE_COLORS;
-  let skip = hash % choices;
-  let remaining = allowed;
-  for (;;) {
-    const low = remaining & -remaining;
-    if (skip === 0) return 31 - Math.clz32(low);
-    skip--;
-    remaining ^= low;
-  }
-}
-
-/** An integer hash (lowbias32), so that nearby keys spread over the colours. */
-function hashKey(key: number): number {
-  let h = key >>> 0;
-  h ^= h >>> 16;
-  h = Math.imul(h, 0x7f_eb_35_2d);
-  h ^= h >>> 15;
-  h = Math.imul(h, 0x84_6c_a6_8b);
-  h ^= h >>> 16;
-  return h >>> 0;
 }
 
 /**

@@ -139,3 +139,15 @@ checks:
     different:
       - 阪急電鉄京都線
       - 東海道本線
+  - name: 近鉄生駒鋼索線 宝山寺線 and 山上線 are separate cable cars
+    source: https://news.mynavi.jp/article/trivia-187/
+    note: >-
+      "途中の宝山寺駅を境に運転系統が分離されており、鳥居前駅側が宝山寺線、生駒山上駅側が山上線となっている。" OSM names both 近畿日本鉄道生駒鋼索線, so
+      the check names the terminals. The two parallel funiculars of 宝山寺線 both reach 鳥居前, so no check
+      tells them apart; the split of node 7590692472 in data/overrides.yaml fails the build when it
+      no longer changes anything.
+    different:
+      - station: 鳥居前
+        line: 近畿日本鉄道生駒鋼索線
+      - station: 生駒山上
+        line: 近畿日本鉄道生駒鋼索線

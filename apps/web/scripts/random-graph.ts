@@ -15,6 +15,14 @@ export function randomGraph(nblocks: number, nlinks: number): GraphInput {
     seed ^= seed << 5;
     return (seed >>> 0) / 0x1_00_00_00_00;
   };
+  // Blocks on a grid 0.05 degrees apart (about 5 km), row by row, so that the mostly
+  // local links join nearby blocks and each block has about 20 within 10 km.
+  const columns = Math.ceil(Math.sqrt(nblocks));
+  const bbox = (b: number): [number, number, number, number] => {
+    const lon = 125 + (b % columns) * 0.05;
+    const lat = 20 + Math.floor(b / columns) * 0.05;
+    return [lon, lat, lon + 0.02, lat + 0.02];
+  };
   const blocks: BlockInput[] = Array.from({ length: nblocks }, (_, b) => {
     const r = random();
     const gauge =
@@ -26,6 +34,7 @@ export function randomGraph(nblocks: number, nlinks: number): GraphInput {
       kind: random() < 0.03 ? "tram" : KINDS[Math.floor(random() * 4)]!,
       status: random() < 0.02 ? 1 : 0,
       flags: random() < 0.25 ? 1 << Math.floor(random() * 3) : 0,
+      bbox: bbox(b),
     };
   });
   // Mostly local links (like track), plus some long-range ones.
