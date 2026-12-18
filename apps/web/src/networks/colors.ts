@@ -4,7 +4,8 @@
 // The colours start from the networks under the default rules (the reference). Longest
 // first, each takes the hand-picked colour that clashes least with the reference networks
 // near it that already have one (owner, 2026-12-18 18:09 UTC). Under other rules, a
-// network whose anchor is a reference network's anchor keeps that colour; any other takes
+// network whose anchor is that of a reference network of SMALL_NETWORK_M or more keeps
+// that network's colour; any other takes
 // one of the palette colours that clash least with the reference networks near its own
 // blocks, chosen by a hash of its anchor. Two such new networks side by side can still
 // share a colour: looking at each other would make a colour depend on other networks

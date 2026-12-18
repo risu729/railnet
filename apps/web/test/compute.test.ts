@@ -320,7 +320,8 @@ describe("colours", () => {
     const after = computeNetworks(graph, { ...DEFAULT_RULES, includeSuspended: true });
     expect(colorOf(after, 0)).toBe(colorOf(before, 0));
     expect(after.lengthM[after.primary[1]!]).toBeGreaterThanOrEqual(SMALL_NETWORK_M);
-    expect(oklabDistance(colorOf(after, 0), colorOf(after, 1))).toBeGreaterThanOrEqual(0.2);
+    // The hash picks among colours whose clash is within 0.1 of none: 0.1 or more apart.
+    expect(oklabDistance(colorOf(after, 0), colorOf(after, 1))).toBeGreaterThanOrEqual(0.1);
   });
 
   test("a rule change keeps the colours of the networks it leaves alone", () => {

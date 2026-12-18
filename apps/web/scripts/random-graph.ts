@@ -16,7 +16,7 @@ export function randomGraph(nblocks: number, nlinks: number): GraphInput {
     return (seed >>> 0) / 0x1_00_00_00_00;
   };
   // Blocks on a grid 0.05 degrees apart (about 5 km), row by row, so that the mostly
-  // local links join nearby blocks and each block has a few dozen within 10 km.
+  // local links join nearby blocks and each block has about 20 within 10 km.
   const columns = Math.ceil(Math.sqrt(nblocks));
   const bbox = (b: number): [number, number, number, number] => {
     const lon = 125 + (b % columns) * 0.05;
