@@ -10,6 +10,7 @@ import {
 } from "../src/graph/format.ts";
 import { computeNetworks, popcount32, type NetworkResult } from "../src/networks/compute.ts";
 import { DEFAULT_RULES, type Rules } from "../src/networks/rules.ts";
+import { PALETTE_OKLAB, REFERENCE_COLORS, SMALL_NETWORK_M } from "../src/map/palette.ts";
 import { SEIKAN_BLOCK as S, seikan } from "./seikan.ts";
 
 const graphOf = (input: GraphInput) => {
@@ -36,6 +37,15 @@ const chain = (attributes: Partial<GraphInput["blocks"][number]>): GraphInput =>
 });
 
 const colorOf = (result: NetworkResult, block: number) => result.color[result.primary[block]!]!;
+
+/** A box 0.01 degrees wide whose west edge is at `lon`. */
+const at = (lon: number): [number, number, number, number] => [lon, 35.7, lon + 0.01, 35.8];
+
+const oklabDistance = (a: number, b: number): number => {
+  const [l1, a1, b1] = PALETTE_OKLAB[a]!;
+  const [l2, a2, b2] = PALETTE_OKLAB[b]!;
+  return Math.hypot(l1 - l2, a1 - a2, b1 - b2);
+};
 
 describe("Seikan example (docs/connectivity.md)", () => {
   test("per, freight included: Shinkansen and conventional", () => {
@@ -234,9 +244,34 @@ test("popcount32 counts all 32 bits", () => {
 });
 
 describe("colours", () => {
-  test("under the default rules every network takes its rank's colour", () => {
+  test("under the default rules, near networks take hand-picked colours that do not clash", () => {
+    // The Seikan blocks all sit at one point, so every network is near every other.
     const result = run(seikan);
-    expect([...result.color]).toEqual(Array.from({ length: result.count }, (_, net) => net));
+    const colors = [...result.color].filter((_, net) => result.lengthM[net]! >= SMALL_NETWORK_M);
+    expect(colors[0]).toBe(0);
+    expect(new Set(colors).size).toBe(colors.length);
+    for (const color of colors) expect(color).toBeLessThan(REFERENCE_COLORS);
+    for (const [i, a] of colors.entries()) {
+      for (const b of colors.slice(i + 1)) expect(oklabDistance(a, b)).toBeGreaterThanOrEqual(0.2);
+    }
+  });
+
+  test("networks whose block boxes lie within 10 km take colours that do not clash", () => {
+    // Three unlinked 1067 mm lines: two side by side and one 5 km off.
+    const result = run({
+      gauges: ["1067"],
+      kinds: ["rail"],
+      blocks: [
+        { gauges: ["1067"], name: "A", lengthM: 40_000, kind: "rail", bbox: at(139.7) },
+        { gauges: ["1067"], name: "B", lengthM: 30_000, kind: "rail", bbox: at(139.71) },
+        { gauges: ["1067"], name: "C", lengthM: 20_000, kind: "rail", bbox: at(139.775) },
+      ],
+      links: [],
+    });
+    const [a, b, c] = [...result.color] as [number, number, number];
+    expect(oklabDistance(a, b)).toBeGreaterThanOrEqual(0.2);
+    expect(oklabDistance(a, c)).toBeGreaterThanOrEqual(0.2);
+    expect(oklabDistance(b, c)).toBeGreaterThanOrEqual(0.2);
   });
 
   test("a rule change keeps the colours of the networks it leaves alone", () => {
@@ -297,6 +332,13 @@ function colorsBySignature(result: NetworkResult): Map<string, number> {
   );
 }
 
+/** A box a few kilometres across, somewhere in about 200 km, so that some are near. */
+function box(x: number, y: number): [number, number, number, number] {
+  const lon = 138 + 2 * x;
+  const lat = 35 + 2 * y;
+  return [lon, lat, lon + 0.03, lat + 0.03];
+}
+
 /** A deterministic random graph of short chains joined now and then. */
 function randomGraph(nblocks: number, nlinks: number, seed: number): GraphInput {
   let state = seed;
@@ -322,6 +364,7 @@ function randomGraph(nblocks: number, nlinks: number, seed: number): GraphInput 
     kind: random() < 0.1 ? "tram" : "rail",
     status: random() < 0.05 ? STATUS_SUSPENDED : 0,
     flags: pick(flagChoices),
+    bbox: box(random(), random()),
   }));
   const links: [number, number][] = [];
   for (let i = 0; i < nlinks; i++) {
