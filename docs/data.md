@@ -33,7 +33,7 @@ N02 と 配線略図.net の中身は再配布しない。配線略図.net の�
 - `status`：`active` か `suspended`。
 - `linear_motor`：way の項目では、`true` か `false` で linear_motor のフラグを立てたり消したりする。`name` の項目は `linear_motor: true` だけを取り、その `name` タグを持つ way と、その名前の路線の relation に入っている way すべてに印を付ける（[繋がり](connectivity.md#電化と駆動)）。
 - `freight_only`：`true` で freight_only のフラグを立て、`false` で消す。
-- `label`：OSM が名前を付けていない線路の名前で、地図で way の `name` が出る所に使う。`name` を持つ way や、名前のある路線の relation に入っている way に付けると、報告で問題として挙げる。label は線路に名前を付けるだけで、孤立した線路のルールでは名前とみなさない（[繋がり](connectivity.md#孤立した線路)）。線路が何か（線路がある工場など）を公開の資料が示している所にだけ使う。
+- `label`：OSM が名前を付けていない線路の名前で、地図で way の `name` が出る所に使う。`name` を持つ way や、名前のある `route=railway` の relation に入っている way に付けると、報告で問題として挙げる。運行の relation の名前より先に出るので（[繋がり](connectivity.md#名前)）、向きの付いた運行の relation の名前しか持たない線路にも付けられる。label は線路に名前を付けるだけで、孤立した線路のルールでは名前とみなさない（[繋がり](connectivity.md#孤立した線路)）。線路が何か（線路がある工場など）を公開の資料が示している所にだけ使う。
 - `force_join`：物理的に 1 つの繋ぎ目である 2 つの node ID。
 - `force_split`：物理的な繋ぎ目でない共有の node。そこでは何も繋がらない。通り抜ける way は、`split_ways` に挙げない限り続いたまま（[繋がり](connectivity.md#セグメント)）。
 
