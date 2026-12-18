@@ -37,7 +37,10 @@ steps = (picked) {
     check = "mise --cd apps/web deps install"
     hide = true
   }
+  // Run apps/web's own TypeScript (package.json), which web-deps installs, instead of pinning
+  // `npm:typescript` in mise.toml a second time.
   ["tsc"] = (tsc) {
+    check = "apps/web/node_modules/.bin/tsc --noEmit -p {{workspace_indicator}}"
     depends = List("web-deps")
   }
 }
