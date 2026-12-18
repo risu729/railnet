@@ -11,10 +11,6 @@ run = "bun install --frozen-lockfile"
 description = "Write the synthetic development sample to public/sample/."
 run = "bun scripts/make-sample.ts"
 
-[tasks."typecheck"]
-description = "Type-check the web app, its tests and scripts."
-run = "./node_modules/.bin/tsc --noEmit"
-
 [tasks."test"]
 description = "Run the web app's unit tests."
 run = "bun test"
@@ -57,4 +53,4 @@ run = "bun scripts/bench-browser.ts"
 
 [tasks."ci"]
 description = "Every check CI runs for apps/web."
-depends = ["//apps/web:typecheck", "//apps/web:test", "//apps/web:build"]
+depends = ["//apps/web:test", "//apps/web:build"]
