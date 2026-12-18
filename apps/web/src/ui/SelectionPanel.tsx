@@ -1,6 +1,7 @@
 import { LocateFixed, X } from "lucide-react";
 import type { Graph } from "../graph/format.ts";
-import { NO_NAME, STATUS_SUSPENDED } from "../graph/format.ts";
+import { STATUS_SUSPENDED } from "../graph/format.ts";
+import type { ClickedTrack } from "../map/track-map.ts";
 import type { NetworkResult } from "../networks/compute.ts";
 import { networkColor } from "../map/palette.ts";
 import {
@@ -18,8 +19,8 @@ interface Props {
   result: NetworkResult;
   net: number | null;
   block: number | null;
-  /** The clicked track's `protection` tile property, or null. */
-  protection: string | null;
+  /** The clicked feature's tile properties, or null. */
+  track: ClickedTrack | null;
   onSelectNetwork: (net: number) => void;
   onZoom: (net: number) => void;
   onClose: () => void;
@@ -30,7 +31,7 @@ export function SelectionPanel({
   result,
   net,
   block,
-  protection,
+  track,
   onSelectNetwork,
   onZoom,
   onClose,
@@ -94,17 +95,18 @@ export function SelectionPanel({
           <h3>押した線路</h3>
           <dl className="details">
             <dt>路線名</dt>
-            <dd>{graph.name[block] === NO_NAME ? "名称なし" : meta.names[graph.name[block]!]}</dd>
+            {/* The way's own name: a block can span several lines that meet with the same attributes. */}
+            <dd>{track?.name ?? "名称なし"}</dd>
             <dt>種別</dt>
             <dd>{kindLabel(meta.kinds[graph.kind[block]!])}</dd>
             <dt>軌間</dt>
             <dd>{gaugeLabels(meta, graph.gauges[block]!).join("・") || "なし"}</dd>
             <dt>電化</dt>
             <dd>{powerLabels(meta, graph.power[block]!).join("、") || "なし"}</dd>
-            {protection !== null && (
+            {track?.protection != null && (
               <>
                 <dt>保安装置</dt>
-                <dd>{protectionLabels(protection).join("、")}</dd>
+                <dd>{protectionLabels(track.protection).join("、")}</dd>
               </>
             )}
             <dt>状態</dt>
