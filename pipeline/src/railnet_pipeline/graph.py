@@ -103,7 +103,6 @@ class Segment:
     power_source: str  # "tag", "inferred" or "unknown"
     name: str | None
     names: frozenset[str]
-    name_tiers: tuple[tuple[str, ...], ...]
     protection: tuple[str, ...] = ()  # tags.train_protection of the way, for display only
     block: int = -1
 
@@ -243,7 +242,10 @@ class _Way:
     # True for linear-motor track, False for a way in a passenger route relation that
     # is not, None when it is inferred from the neighbours.
     linear: bool | None
-    name_tiers: tuple[tuple[str, ...], ...]
+    name: str | None  # the name to show (docs/connectivity.md#名前)
+    # Every relation name (not its route_master's) and the way's name or label, which
+    # the expected checks match lines against.
+    names: frozenset[str]
 
 
 class _NodeAliases:
@@ -302,7 +304,7 @@ def _prepare_ways(
                 problems.append(f"way {way_id}: gauge already {';'.join(sorted(gauges))} in OSM")
             gauges, gauge_source = override.gauges, "override"
         routes = raw.routes.get(way_id, [])
-        passenger = any(route in SERVICE_ROUTES for route, _ in routes)
+        passenger = any(route in SERVICE_ROUTES for route, _, _ in routes)
         flags = flags_from_tags(way.tags, passenger)
         if override is not None and override.freight_only is not None:
             value = override.freight_only
@@ -317,7 +319,7 @@ def _prepare_ways(
         linear: bool | None = True if tagged_linear else (False if passenger else None)
         # A name entry matches the way's `name` or the name of a route relation it is in:
         # depot and crossover ways often carry the line only through the relation.
-        for name in {way.tags.get("name"), *(name for _, name in routes)} & overrides.linear_names.keys():
+        for name in {way.tags.get("name"), *(name for _, name, _ in routes)} & overrides.linear_names.keys():
             linear_names[name] = linear_names.get(name, False) or not tagged_linear
             linear = True
         if override is not None and override.linear_motor is not None:
@@ -328,20 +330,35 @@ def _prepare_ways(
                     f"way {way_id}: linear_motor is already {str(override.linear_motor).lower()} without the override"
                 )
             linear = override.linear_motor
-        tiers = (
-            tuple(sorted({name for route, name in routes if route == LINE_ROUTE})),
-            tuple(sorted({name for route, name in routes if route in SERVICE_ROUTES})),
-            (way.tags["name"],) if way.tags.get("name") else (),
-        )
+        # Names to show, in order (docs/connectivity.md#名前): line relations, then the
+        # way's own name, then service relations, whose names often carry a direction
+        # or a train type. Relations count by their route_master's name when they have one.
+        own_name = (way.tags["name"],) if way.tags.get("name") else ()
+        lines = tuple(sorted({shown for route, _, shown in routes if route == LINE_ROUTE}))
         if override is not None and override.label is not None:
-            if way.tags.get("name"):
+            if own_name:
                 problems.append(f"way {way_id}: label is set but the way already has a name")
-            elif tiers[0] or tiers[1]:
-                problems.append(f"way {way_id}: label is set but a route relation names the way")
+            elif lines:
+                problems.append(f"way {way_id}: label is set but a route=railway relation names the way")
             else:
-                tiers = (*tiers[:2], (override.label,))
+                own_name = (override.label,)
+        services = tuple(sorted({shown for route, _, shown in routes if route in SERVICE_ROUTES}))
+        shown_name = next((tier[0] for tier in (lines, own_name, services) if tier), None)
+        names = frozenset({*(name for _, name, _ in routes), *own_name})
         ways.append(
-            _Way(way, [alias(n) for n in way.nodes], kind, status, flags, gauges, gauge_source, powers, linear, tiers)
+            _Way(
+                way,
+                [alias(n) for n in way.nodes],
+                kind,
+                status,
+                flags,
+                gauges,
+                gauge_source,
+                powers,
+                linear,
+                shown_name,
+                names,
+            )
         )
     for name in sorted(overrides.linear_names):
         if name not in linear_names:
@@ -512,16 +529,14 @@ def _fold_powers(segments: list[Segment]) -> dict[str, float]:
 
 
 def _block_name(members: list[int], segments: list[Segment]) -> str | None:
-    """The name covering the most length, preferring line relations, then services,
-    then way names."""
-    for tier in range(3):
-        lengths: dict[str, float] = defaultdict(float)
-        for s in members:
-            for name in segments[s].name_tiers[tier]:
-                lengths[name] += segments[s].length
-        if lengths:
-            return min(lengths, key=lambda name: (-lengths[name], name))
-    return None
+    """The segment name covering the most length. Each segment has already chosen its
+    own name, so a short named siding cannot name a block of other track."""
+    lengths: dict[str, float] = defaultdict(float)
+    for s in members:
+        name = segments[s].name
+        if name is not None:
+            lengths[name] += segments[s].length
+    return min(lengths, key=lambda name: (-lengths[name], name)) if lengths else None
 
 
 def _cell(point: tuple[float, float]) -> tuple[int, int]:
@@ -1135,8 +1150,6 @@ def build_graph(raw: RawData, overrides: Overrides) -> BuildResult:
         first_segment = len(segments)
         for a, b in pairwise(cuts):
             coords = way.raw.coords[a : b + 1]
-            names = frozenset(name for tier in way.name_tiers for name in tier)
-            display = next((tier[0] for tier in way.name_tiers if tier), None)
             segment = Segment(
                 way=way.raw.id,
                 coords=coords,
@@ -1146,9 +1159,8 @@ def build_graph(raw: RawData, overrides: Overrides) -> BuildResult:
                 attrs=Attributes(frozenset(), frozenset(), way.kind, way.status, way.flags),
                 gauge_source=way.gauge_source,
                 power_source="tag",
-                name=display,
-                names=names,
-                name_tiers=way.name_tiers,
+                name=way.name,
+                names=way.names,
                 protection=train_protection(way.raw.tags),
             )
             index = len(segments)

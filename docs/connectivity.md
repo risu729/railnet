@@ -94,7 +94,9 @@ way がリニアモーターの線路（linear_motor のフラグ）になるの
 
 ### 名前
 
-各ブロックには、ブロックの way が持つ次の名前のうち最初のものから、長さをいちばん多く占める名前を付ける。`route=railway` の relation（路線）の名前、運行の relation（`route=train`・`subway`・`tram`・`light_rail`・`monorail`・`funicular`）の名前、way の `name` タグ。タイルの地物は、自分の way の名前を同じ優先の順で持つ。同じ属性で繋がる別々の線は 1 つのブロックになるので（米沢–今泉 の 米坂線 と 山形鉄道フラワー長井線 など）、ブロックの名前は網の代表の名前と報告に使い、Web アプリで押した線路には地物の名前を出す（[Web アプリ](web.md)）。
+各 way は、次の名前のうち最初にあるものを名前にする（同じ段に複数あれば辞書順で最初のもの）。`route=railway` の relation（路線）の名前、way の `name` タグ（無ければ補正の `label`）、運行の relation（`route=train`・`subway`・`tram`・`light_rail`・`monorail`・`funicular`）の名前。relation が名前のある `route_master`（`route_master` の値が上の種類のどれか）に入っていれば、relation の名前の代わりにその `route_master` の名前を使う。タイルの地物は way の名前を持ち、各ブロックには、ブロックの way の名前のうち長さをいちばん多く占めるものを付ける。繋がりの期待値のチェックは、これと別に、way の `name`（か `label`）と、way が入っているすべての relation そのものの名前で線を探す（[検証](data.md#検証)）。
+
+この順にしたのは、relation の名前に向きや種別が入っていることが多いため（オーナー 2026-12-18 18:07 UTC（12-19 03:07 JST）に決定）。それまでは運行の relation の名前を way の `name` より先にし、ブロックの名前もブロック全体で空でない最初の段から選んでいた。そのため ビルド `20261214T212121Z-1d94b000` では、ブロックの名前 1,444 個のうち 358 個が `[（(](上り|下り)[）)]|=>|→|->|⇒` に当たり（ブロックの長さで約 2,932 km）、米坂線 は `route=train` の [relation 9090180](https://www.openstreetmap.org/relation/9090180)「JR米坂線（上り）」の名前で出ていた。その way（[way 24370804](https://www.openstreetmap.org/way/24370804) など）の `name` は `JR米坂線` で、relation は [route_master 9090181](https://www.openstreetmap.org/relation/9090181)「JR米坂線」に入っている。`route=railway` の relation にも向きのあるものがある（[relation 9069205](https://www.openstreetmap.org/relation/9069205)「水郡線（上り）」。[route_master 9069209](https://www.openstreetmap.org/relation/9069209)「水郡線」に入っている）。way ごとに名前を決めてからブロックの名前を選ぶのは、名前の付いた短い側線が、運行の relation しか持たない長いブロック全体の名前にならないようにするため。`route_master` の名前にも向きが入っていることがあり（はこだてライナー の [route_master 16121670](https://www.openstreetmap.org/relation/16121670)）、そうした名前はそのまま出る。同じ属性で繋がる別々の線は 1 つのブロックになるので（米沢–今泉 の 米坂線 と 山形鉄道フラワー長井線 など）、ブロックの名前は網の代表の名前と報告に使い、Web アプリで押した線路には地物の名前を出す（[Web アプリ](web.md)）。
 
 ## ルール
 

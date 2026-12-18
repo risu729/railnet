@@ -62,7 +62,7 @@ Web アプリの `tsconfig.json` は、共通の [risu729/tsconfigs](https://git
 
 ビルドの流れ：
 
-1. 1 回目の走査は、`railway`・`disused:railway`・`route`・`public_transport`・`landuse` のキーで絞り込みながら入力を 1 回流し、含める way、路線の relation、名前のある駅のオブジェクト（駅の node と、駅か `landuse=railway` としてタグ付けされた閉じた way とマルチポリゴンの relation）と、それらが参照するすべてのオブジェクト（タグ付き）を、pyosmium の `BackReferenceWriter` で小さな一時ファイルに書く。ほかの `landuse` のオブジェクトはそこで捨てる。
+1. 1 回目の走査は、`railway`・`disused:railway`・`route`・`route_master`・`public_transport`・`landuse` のキーで絞り込みながら入力を 1 回流し、含める way、路線の relation とそれをまとめる名前のある `route_master` の relation、名前のある駅のオブジェクト（駅の node と、駅か `landuse=railway` としてタグ付けされた閉じた way とマルチポリゴンの relation）と、それらが参照するすべてのオブジェクト（タグ付き）を、pyosmium の `BackReferenceWriter` で小さな一時ファイルに書く。ほかの `landuse` のオブジェクトはそこで捨てる。
 2. 2 回目の走査は、node の位置のキャッシュを使ってそのファイルだけを読み、セグメント・ブロック・リンクを作る（[繋がり](connectivity.md)）。駅の範囲は、繋がりの期待値のチェックのためだけに、重心を駅の点として与える（[検証](data.md#検証)）。
 3. 書き出しの部分が、グラフのファイル、tippecanoe に渡すタイルの地物の RFC 8142 の GeoJSON テキストシーケンス（ブロック・way の名前・保安装置の組ごとに 1 つ）、網のスナップショット `networks.json`、ビルドの報告、繋がりの期待値の結果を作る（[検証](data.md#検証)）。
 

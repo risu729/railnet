@@ -1,11 +1,11 @@
 """Read railway data from an OSM file with pyosmium in two passes (ADR 0001).
 
-Pass 1 streams the input once, keeps the railway ways, the route relations and the
-named objects that locate a station (station nodes, and closed ways and multipolygon
-relations tagged as a station or `landuse=railway`), and lets `BackReferenceWriter`
-add the objects they reference to a small file. Pass 2 reads only that small file with
-a node-location cache, so the pipeline never builds a location index for the whole of
-Japan; it joins the member ways of the station multipolygons into rings itself, so it
+Pass 1 streams the input once, keeps the railway ways, the route relations, the
+`route_master` relations that group them, and the named objects that locate a station
+(station nodes, and closed ways and multipolygon relations tagged as a station or
+`landuse=railway`), and lets `BackReferenceWriter` add the objects they reference to a
+small file. Pass 2 reads only that small file with a node-location cache, so the
+pipeline never builds a location index for the whole of Japan; it joins the member ways of the station multipolygons into rings itself, so it
 needs no area index either.
 """
 
@@ -24,7 +24,7 @@ from .tags import classify_way, is_abolished, is_anchor_area, is_crossing, is_st
 
 # `landuse` passes every landuse object of the input to Python, which drops all but the
 # named `landuse=railway` areas; the subset stays small.
-FILTER_KEYS = ("railway", "disused:railway", "route", "public_transport", "landuse")
+FILTER_KEYS = ("railway", "disused:railway", "route", "route_master", "public_transport", "landuse")
 
 
 @dataclass
@@ -57,8 +57,10 @@ class RawData:
     ways: dict[int, RawWay] = field(default_factory=dict)
     crossings: set[int] = field(default_factory=set)
     stations: list[Station] = field(default_factory=list)
-    # way ID -> [(route type, relation name)]
-    routes: dict[int, list[tuple[str, str]]] = field(default_factory=dict)
+    # way ID -> [(route type, relation name, display name)]; the display name is the
+    # name of the relation's `route_master` when it has a named one, which drops the
+    # direction that route relations often carry ("JR米坂線（上り）" -> "JR米坂線").
+    routes: dict[int, list[tuple[str, str, str]]] = field(default_factory=dict)
     # way ID -> IDs of the named route relations it is a member of
     route_relations: dict[int, set[int]] = field(default_factory=dict)
     # Outlines (or lines) of `railway=turntable|traverser` ways, as (lon, lat) points.
@@ -75,6 +77,10 @@ def _keep_way(tags: osmium.osm.TagList, way_id: int, extra_ways: Collection[int]
 
 def _keep_relation(tags: osmium.osm.TagList) -> bool:
     return tags.get("type") == "route" and tags.get("route") in ROUTE_TYPES
+
+
+def _keep_route_master(tags: osmium.osm.TagList) -> bool:
+    return tags.get("type") == "route_master" and tags.get("route_master") in ROUTE_TYPES and bool(tags.get("name"))
 
 
 def _keep_area_relation(tags: osmium.osm.TagList) -> bool:
@@ -106,7 +112,7 @@ def filter_railways(source: Path, target: Path, extra_ways: Collection[int] = ()
                     or is_turntable(obj.tags)
                 )
             else:
-                keep = _keep_relation(obj.tags) or _keep_area_relation(obj.tags)
+                keep = _keep_relation(obj.tags) or _keep_route_master(obj.tags) or _keep_area_relation(obj.tags)
             if keep:
                 writer.add(obj)
     finally:
@@ -123,15 +129,23 @@ class _AreaRelation:
     members: list[tuple[int, str]]
 
 
-def _area_relations(subset: Path) -> dict[int, _AreaRelation]:
-    """Relations come after ways in a file, so pass 2 reads the subset's relations first
-    to know which ways it must keep the geometry of."""
+def _read_relations(subset: Path) -> tuple[dict[int, _AreaRelation], dict[int, str]]:
+    """Relations come after ways in a file, so pass 2 reads the subset's relations first:
+    the station areas, to know which ways it must keep the geometry of, and the
+    `route_master` name of each route relation (the first by name when several group it),
+    since a route_master can come before or after its routes."""
     found: dict[int, _AreaRelation] = {}
+    masters: dict[int, str] = {}
     for obj in osmium.FileProcessor(str(subset), osmium.osm.RELATION):
         if _keep_area_relation(obj.tags):
             members = [(m.ref, m.role) for m in obj.members if m.type == "w"]
             found[obj.id] = _AreaRelation(obj.id, dict(obj.tags), members)
-    return found
+        elif _keep_route_master(obj.tags):
+            name = obj.tags["name"]
+            for member in obj.members:
+                if member.type == "r" and (member.ref not in masters or name < masters[member.ref]):
+                    masters[member.ref] = name
+    return found, masters
 
 
 def _anchor(osm_id: int, osm_type: str, tags: dict[str, str], outers: list, inners: list) -> Station | None:
@@ -169,7 +183,7 @@ def read_railways(subset: Path, extra_ways: Collection[int] = ()) -> RawData:
     """Pass 2: build ways with coordinates, crossings, stations and route names."""
     data = RawData()
     newest: datetime | None = None
-    area_relations = _area_relations(subset)
+    area_relations, masters = _read_relations(subset)
     member_ways = {way for relation in area_relations.values() for way, _ in relation.members}
     member_geometry: dict[int, list[tuple[int, float, float]]] = {}
     for obj in osmium.FileProcessor(str(subset)).with_locations():
@@ -215,7 +229,7 @@ def read_railways(subset: Path, extra_ways: Collection[int] = ()) -> RawData:
                 continue
             for member in obj.members:
                 if member.type == "w":
-                    data.routes.setdefault(member.ref, []).append((obj.tags["route"], name))
+                    data.routes.setdefault(member.ref, []).append((obj.tags["route"], name, masters.get(obj.id, name)))
                     data.route_relations.setdefault(member.ref, set()).add(obj.id)
     for relation in area_relations.values():
         outers = [member_geometry[w] for w, role in relation.members if w in member_geometry and role != "inner"]
