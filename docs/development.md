@@ -13,7 +13,7 @@
 
 ## 道具
 
-Linux か WSL、macOS（arm64）で mise を使う。道具のロックは、GitHub がホストする CI の `linux-x64` と、手元の開発の `macos-arm64` を対象にしている（2026-12-18 のオーナーの決定。ほかの risu729 のリポと揃える）。
+Linux か WSL、macOS（arm64）で mise を使う。道具のロックは、mise のデフォルトの対象から Intel macOS と Windows を除いたもの（`linux-x64`、`linux-x64-musl`、`linux-arm64`、`linux-arm64-musl`、`macos-arm64`）にしている（2026-12-18 のオーナーの決定。ほかの risu729 のリポと揃える）。
 
 `mise.toml` はモノレポのルートで、`pipeline` と `apps/web` は、それぞれのタスクを持つ `mise.toml` のある設定のルートである（`mise run //pipeline:<task>` のように動かす）。ルートの `mise.lock` がすべての道具をロックする。ルートで固定するのは次のもの。
 
