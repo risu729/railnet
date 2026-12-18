@@ -2095,5 +2095,7 @@
   note: >-
     The article calls the two tracks of 宝山寺線 "単線並列": two single-track funiculars, each with its own
     passing loop (宝山寺1号線 and 宝山寺2号線). OSM joins them near 宝山寺 with way 812683867, which leaves
-    way 812604246 and ends at this node, tagged railway=switch, on way 30432378. The split keeps way
-    812683867 on the track of way 812604246.
+    way 812604246 and ends at this node, tagged railway=switch, on way 30432378. Neither the article
+    nor ja.wikipedia (https://ja.wikipedia.org/wiki/近鉄生駒鋼索線: "運用上はそれぞれが分離された単線並列形態";
+    the 2000 car change of 宝山寺1号線 was done from a nearby road) shows a track link between them.
+    The split keeps way 812683867 on the track of way 812604246.
