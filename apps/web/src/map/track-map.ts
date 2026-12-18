@@ -65,9 +65,17 @@ export interface TrackMapOptions {
   graph: Graph;
   /**
    * Called with the clicked block, or null for a click beside the tracks, and the
-   * clicked feature's `protection` tile property (null when it has none).
+   * clicked feature's tile properties.
    */
-  onClickBlock: (block: number | null, protection: string | null) => void;
+  onClickBlock: (block: number | null, track: ClickedTrack) => void;
+}
+
+/** Tile properties of the clicked feature, which belong to its way and not its block. */
+export interface ClickedTrack {
+  /** The way's name (tile property `name`), or null when it has none. */
+  name: string | null;
+  /** The way's train protection (tile property `protection`), or null when it has none. */
+  protection: string | null;
 }
 
 /** What a boundary marker's popup says: a title and the reasons. */
@@ -159,11 +167,10 @@ export class TrackMap {
           const block = blockOf(candidate);
           return block !== null && !this.applied.hidden(block);
         });
-      const protection: unknown = feature?.properties["protection"];
-      options.onClickBlock(
-        blockOf(feature),
-        typeof protection === "string" && protection !== "" ? protection : null,
-      );
+      options.onClickBlock(blockOf(feature), {
+        name: stringProperty(feature, "name"),
+        protection: stringProperty(feature, "protection"),
+      });
     });
     this.map.on("mouseenter", LAYER.hit, () => {
       this.map.getCanvas().style.cursor = "pointer";
@@ -355,6 +362,15 @@ function boundaryContent(text: BoundaryText, link: number): HTMLElement {
 function blockOf(feature: { id?: string | number | undefined } | undefined): number | null {
   const id = feature?.id;
   return typeof id === "number" && Number.isInteger(id) && id >= 0 ? id : null;
+}
+
+/** A non-empty string tile property of the feature, or null. */
+function stringProperty(
+  feature: { properties: Record<string, unknown> } | undefined,
+  key: string,
+): string | null {
+  const value = feature?.properties[key];
+  return typeof value === "string" && value !== "" ? value : null;
 }
 
 function extendBounds(bounds: LngLatBounds, geometry: GeoJSONFeature["geometry"]): boolean {

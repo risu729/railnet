@@ -12,7 +12,7 @@ import {
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { loadBuild, watchLatest, type LoadedBuild } from "../graph/load.ts";
 import { loadBasemap, type Basemap } from "../map/basemap.ts";
-import { TrackMap } from "../map/track-map.ts";
+import { TrackMap, type ClickedTrack } from "../map/track-map.ts";
 import { boundaryCuts, boundaryReasons } from "../networks/boundaries.ts";
 import { NetworkClient, type Computed } from "../networks/client.ts";
 import { encodeRulesHash, type Rules } from "../networks/rules.ts";
@@ -38,8 +38,8 @@ interface Selection {
   block: number;
   secondary: boolean;
   from: "map" | "list";
-  /** The clicked track's train protection (tile property `protection`), if any. */
-  protection?: string | null;
+  /** The clicked feature's tile properties; only for a pick on the map. */
+  track?: ClickedTrack;
 }
 
 /** Timings for scripts/bench-browser.ts; only in a `--mode bench` build. */
@@ -98,8 +98,8 @@ export function App() {
       basemap,
       source: build.source,
       graph: build.graph,
-      onClickBlock: (block, protection) =>
-        setSelection(block === null ? null : { block, secondary: false, from: "map", protection }),
+      onClickBlock: (block, track) =>
+        setSelection(block === null ? null : { block, secondary: false, from: "map", track }),
     });
     if (import.meta.env.MODE === "bench") {
       window.railnetBench = { map: trackMap.current.map, shown: [] };
@@ -295,7 +295,7 @@ export function App() {
               result={result}
               net={selectedNet}
               block={selection?.from === "map" ? selection.block : null}
-              protection={selection?.protection ?? null}
+              track={selection?.track ?? null}
               onSelectNetwork={selectOfBlock}
               onZoom={(net) => trackMap.current?.fitNetwork(net, result, padding())}
               onClose={() => setSelection(null)}

@@ -2080,3 +2080,22 @@
     20261209T212055Z, including the ones without a gauge tag (613951615 to 613951618 and
     670682308): next to agt track they would stay unknown, since gauges are not inferred from
     rubber-tyred track.
+# 近鉄生駒鋼索線 (生駒ケーブル): three cable cars, not one line. A funicular car stays on its
+# own cable, so tracks that touch in OSM still do not let it move to another funicular.
+- node: 335847610
+  force_split: true
+  source: https://news.mynavi.jp/article/trivia-187/
+  note: >-
+    The article: "途中の宝山寺駅を境に運転系統が分離されており、鳥居前駅側が宝山寺線、生駒山上駅側が山上線となっている。" and
+    "全区間を乗り通すには、列車2本を乗り継がなければならない。". OSM ends 宝山寺線 (way 30432378) and starts 山上線
+    (way 30432381) at this node in 宝山寺 station.
+- node: 7590692472
+  force_split: true
+  source: https://news.mynavi.jp/article/trivia-187/
+  note: >-
+    The article calls the two tracks of 宝山寺線 "単線並列": two single-track funiculars, each with its own
+    passing loop (宝山寺1号線 and 宝山寺2号線). OSM joins them near 宝山寺 with way 812683867, which leaves
+    way 812604246 and ends at this node, tagged railway=switch, on way 30432378. Neither the article
+    nor ja.wikipedia (https://ja.wikipedia.org/wiki/近鉄生駒鋼索線: "運用上はそれぞれが分離された単線並列形態";
+    the 2000 car change of 宝山寺1号線 was done from a nearby road) shows a track link between them.
+    The split keeps way 812683867 on the track of way 812604246.
