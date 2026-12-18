@@ -311,14 +311,15 @@ def test_label_beats_a_service_relation_name(tmp_path):
 
 
 def test_names_prefer_route_master_and_way_name_over_service_relations(tmp_path):
-    # One block, west to east: 11 (10 km) is only in two directional service relations
-    # grouped by a route_master; 12 (1 km) has its own name and is in the same
-    # relations; 13 (0.1 km) is a named siding in no relation; 14 is in a directional
-    # route=railway relation grouped by a route_master.
+    # West to east, 11 to 13 form one block: 11 (10 km) is only in two directional
+    # service relations grouped by a route_master; 12 (1 km) has its own name and is in
+    # the same relations; 13 (0.1 km) is a named siding in no relation. 14, a block of
+    # its own by its gauge, is in a directional route=railway relation grouped by a
+    # route_master.
     nodes = {1: (140.0, 40.0), 2: (140.117, 40.0), 3: (140.129, 40.0), 4: (140.13, 40.0), 5: (140.2, 40.0)}
     ways = {
         11: ([1, 2], rail()),
-        12: ([2, 3], rail(name="甲線")),
+        12: ([2, 3], rail(name="甲本線")),
         13: ([3, 4], rail(name="構内線")),
         14: ([4, 5], rail(gauge="1435")),
     }
@@ -334,13 +335,14 @@ def test_names_prefer_route_master_and_way_name_over_service_relations(tmp_path)
     build = build_osm(tmp_path / "a.osm.pbf", nodes, ways, relations=relations)
     by_way = {s.way: s for s in build.segments}
     assert by_way[11].name == "甲線"  # route_master name, not 甲線（上り）
-    assert by_way[12].name == "甲線"  # the way's own name beats the service relations
+    assert by_way[12].name == "甲本線"  # the way's own name beats the service relations
     assert by_way[13].name == "構内線"
     assert by_way[14].name == "乙線"  # route_master of a route=railway relation
     # The expected checks still see the relation names themselves.
     assert by_way[11].names == {"甲線（上り）", "甲線（下り）"}
-    assert by_way[12].names == {"甲線（上り）", "甲線（下り）", "甲線"}
-    # Each segment names itself first, so the short named siding does not name the block.
+    assert by_way[12].names == {"甲線（上り）", "甲線（下り）", "甲本線"}
+    # Each segment names itself first, so the ways named by their own `name` (1.1 km)
+    # do not name the block over the 10 km named by its relations.
     block = block_of_way(build, 11)
     assert block_of_way(build, 13) == block
     assert build.graph.name_of(block) == "甲線"

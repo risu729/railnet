@@ -5,8 +5,8 @@ Pass 1 streams the input once, keeps the railway ways, the route relations, the
 (station nodes, and closed ways and multipolygon relations tagged as a station or
 `landuse=railway`), and lets `BackReferenceWriter` add the objects they reference to a
 small file. Pass 2 reads only that small file with a node-location cache, so the
-pipeline never builds a location index for the whole of Japan; it joins the member ways of the station multipolygons into rings itself, so it
-needs no area index either.
+pipeline never builds a location index for the whole of Japan; it joins the member
+ways of the station multipolygons into rings itself, so it needs no area index either.
 """
 
 import tempfile
