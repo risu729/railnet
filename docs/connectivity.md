@@ -94,7 +94,7 @@ way がリニアモーターの線路（linear_motor のフラグ）になるの
 
 ### 名前
 
-各ブロックには、ブロックの way が持つ次の名前のうち最初のものから、長さをいちばん多く占める名前を付ける。`route=railway` の relation（路線）の名前、運行の relation（`route=train`・`subway`・`tram`・`light_rail`・`monorail`・`funicular`）の名前、way の `name` タグ。タイルの地物は、自分の way の名前を同じ優先の順で持つ。
+各ブロックには、ブロックの way が持つ次の名前のうち最初のものから、長さをいちばん多く占める名前を付ける。`route=railway` の relation（路線）の名前、運行の relation（`route=train`・`subway`・`tram`・`light_rail`・`monorail`・`funicular`）の名前、way の `name` タグ。タイルの地物は、自分の way の名前を同じ優先の順で持つ。同じ属性で繋がる別々の線は 1 つのブロックになるので（米沢–今泉 の 米坂線 と 山形鉄道フラワー長井線 など）、ブロックの名前は網の代表の名前と報告に使い、Web アプリで押した線路には地物の名前を出す（[Web アプリ](web.md)）。
 
 ## ルール
 
