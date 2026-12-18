@@ -8,6 +8,7 @@ import {
   STATUS_SUSPENDED,
   parseGraph,
 } from "../src/graph/format.ts";
+import { nearBlockPairs } from "../src/networks/colors.ts";
 import { computeNetworks, popcount32, type NetworkResult } from "../src/networks/compute.ts";
 import { DEFAULT_RULES, type Rules } from "../src/networks/rules.ts";
 import { PALETTE_OKLAB, REFERENCE_COLORS, SMALL_NETWORK_M } from "../src/map/palette.ts";
@@ -274,6 +275,54 @@ describe("colours", () => {
     expect(oklabDistance(b, c)).toBeGreaterThanOrEqual(0.2);
   });
 
+  test("a network near a longer one avoids its colour where rank colours would clash", () => {
+    // Twelve unlinked lines, longest first, 1 degree apart, except that the shortest
+    // lies beside the longest. Rank colours 0 (#e6194b) and 11 (#c2185b) clash.
+    expect(oklabDistance(0, 11)).toBeLessThan(0.2);
+    const lons = [130, 131, 132, 133, 134, 135, 136, 137, 138, 139, 140, 130.011];
+    const result = run({
+      gauges: ["1067"],
+      kinds: ["rail"],
+      blocks: lons.map((lon, i) => ({
+        gauges: ["1067"],
+        name: `L${i}`,
+        lengthM: 50_000 - i * 1000,
+        kind: "rail",
+        bbox: at(lon),
+      })),
+      links: [],
+    });
+    expect(result.color[0]).toBe(0);
+    expect(oklabDistance(result.color[0]!, result.color[11]!)).toBeGreaterThanOrEqual(0.2);
+  });
+
+  test("a network the rules create avoids the colour of a reference network beside it", () => {
+    // A 1.5 km line (grey under the default rules) with a suspended 1 km extension,
+    // beside a 40 km line. With suspended track, the short line grows past 2 km.
+    const graph = graphOf({
+      gauges: ["1067"],
+      kinds: ["rail"],
+      blocks: [
+        { gauges: ["1067"], name: "Big", lengthM: 40_000, kind: "rail", bbox: at(139.7) },
+        { gauges: ["1067"], name: "Small", lengthM: 1500, kind: "rail", bbox: at(139.705) },
+        {
+          gauges: ["1067"],
+          name: "Suspended",
+          lengthM: 1000,
+          kind: "rail",
+          status: STATUS_SUSPENDED,
+          bbox: at(139.705),
+        },
+      ],
+      links: [[1, 2]],
+    });
+    const before = computeNetworks(graph, DEFAULT_RULES);
+    const after = computeNetworks(graph, { ...DEFAULT_RULES, includeSuspended: true });
+    expect(colorOf(after, 0)).toBe(colorOf(before, 0));
+    expect(after.lengthM[after.primary[1]!]).toBeGreaterThanOrEqual(SMALL_NETWORK_M);
+    expect(oklabDistance(colorOf(after, 0), colorOf(after, 1))).toBeGreaterThanOrEqual(0.2);
+  });
+
   test("a rule change keeps the colours of the networks it leaves alone", () => {
     const graph = graphOf(seikan);
     const before = computeNetworks(graph, DEFAULT_RULES);
@@ -317,6 +366,44 @@ describe("colours", () => {
       }
       expect(kept).toBeGreaterThan(100);
     }
+  });
+});
+
+/** Near pairs of unlinked blocks with these boxes, each its own network unless grouped. */
+function pairsOf(boxes: [number, number, number, number][], groups?: number[]) {
+  const graph = graphOf({
+    gauges: ["1067"],
+    kinds: ["rail"],
+    blocks: boxes.map((bbox) => ({ gauges: ["1067"], lengthM: 100, kind: "rail", bbox })),
+    links: [],
+  });
+  const first = Int32Array.from(groups ?? boxes.map((_, b) => b));
+  const pairs = nearBlockPairs(graph, first, new Int32Array(boxes.length).fill(-1));
+  return [...pairs.a].map((a, i) => [a, pairs.b[i]!, pairs.weight[i]!] as const);
+}
+
+describe("nearBlockPairs", () => {
+  test("finds boxes across a grid cell edge once, weighted by their gap", () => {
+    // Two boxes on both sides of 140 degrees, each spanning several grid cells, and a
+    // third 0.05 degrees (about 4.5 km) east of the second and 18 km east of the first.
+    const pairs = pairsOf([
+      [139.85, 35.5, 139.999, 35.95],
+      [140.001, 35.5, 140.15, 35.95],
+      [140.2, 35.5, 140.21, 35.95],
+    ]);
+    expect(pairs.map(([a, b]) => [a, b])).toEqual([
+      [0, 1],
+      [1, 2],
+    ]);
+    expect(pairs[0]![2]).toBe(1);
+    expect(pairs[1]![2]).toBeGreaterThan(0);
+    expect(pairs[1]![2]).toBeLessThan(1);
+  });
+
+  test("leaves out boxes 10 km or more apart and blocks of the same networks", () => {
+    // About 11 km apart in latitude.
+    expect(pairsOf([at(139.7), [139.7, 35.9, 139.71, 35.91]])).toEqual([]);
+    expect(pairsOf([at(139.7), at(139.7)], [3, 3])).toEqual([]);
   });
 });
 

@@ -35,7 +35,8 @@ const CLASH = (() => {
       const [l1, a1, b1] = PALETTE_OKLAB[a]!;
       const [l2, a2, b2] = PALETTE_OKLAB[b]!;
       // Math.sqrt is correctly rounded, so the table is the same in every engine.
-      const distance = Math.sqrt((l1 - l2) ** 2 + (a1 - a2) ** 2 + (b1 - b2) ** 2);
+      const [dl, da, db] = [l1 - l2, a1 - a2, b1 - b2];
+      const distance = Math.sqrt(dl * dl + da * da + db * db);
       clash[a * PALETTE_SIZE + b] = Math.max(0, ENOUGH - distance);
     }
   }
@@ -54,11 +55,11 @@ export interface NearPairs {
 }
 
 /**
- * Every pair of blocks of different `group`s whose boxes (graph.bin `bbox`) lie less than
- * FAR_M apart. A box is larger than its track, so this finds every near pair and some
- * that are not.
+ * Every pair of blocks whose boxes (graph.bin `bbox`) lie less than FAR_M apart, except
+ * pairs with the same `first` and the same `second` value. A box is larger than its
+ * track, so this finds every near pair and some that are not.
  */
-export function nearBlockPairs(graph: Graph, group: Int32Array): NearPairs {
+export function nearBlockPairs(graph: Graph, first: Int32Array, second: Int32Array): NearPairs {
   const { bbox, nblocks } = graph;
   // Metres per degree of longitude at each block's middle latitude, rounded so that the
   // engine's Math.cos cannot change a result.
@@ -81,7 +82,10 @@ export function nearBlockPairs(graph: Graph, group: Int32Array): NearPairs {
       }
     }
   }
-  const order = Uint32Array.from(keys.keys()).toSorted((i, j) => keys[i]! - keys[j]! || i - j);
+  const order = Uint32Array.from(keys.keys());
+  // Sorts the fresh array in place: TypedArray#toSorted is missing from Firefox 114, which
+  // Vite's default build target still includes.
+  order.sort((i, j) => keys[i]! - keys[j]! || i - j);
   const cellKeys = Float64Array.from(order, (i) => keys[i]!);
   const cellBlocks = Uint32Array.from(order, (i) => members[i]!);
   const firstAt = (key: number): number => {
@@ -114,14 +118,16 @@ export function nearBlockPairs(graph: Graph, group: Int32Array): NearPairs {
         const b = cellBlocks[i]!;
         if (b <= a || seen[b] === a) continue;
         seen[b] = a;
-        if (group[a] === group[b]) continue;
+        if (first[a] === first[b] && second[a] === second[b]) continue;
         const dx = Math.max(0, bbox[4 * a]! - bbox[4 * b + 2]!, bbox[4 * b]! - bbox[4 * a + 2]!);
         const dy = Math.max(
           0,
           bbox[4 * a + 1]! - bbox[4 * b + 3]!,
           bbox[4 * b + 1]! - bbox[4 * a + 3]!,
         );
-        const gap = Math.sqrt((dx * lonScale[a]!) ** 2 + (dy * M_PER_DEG_LAT) ** 2);
+        const mx = dx * lonScale[a]!;
+        const my = dy * M_PER_DEG_LAT;
+        const gap = Math.sqrt(mx * mx + my * my);
         const w = nearness(gap);
         if (w <= 0) continue;
         if (pairs === pairA.length) {
@@ -152,7 +158,10 @@ function grow<T extends Uint32Array | Float32Array>(from: T, to: T): T {
 export interface ColorReference {
   /** Anchor key of each reference network to its colour. */
   byAnchor: Map<number, number>;
-  /** Per block and colour: how near the nearest coloured reference network of it is. */
+  /**
+   * Per block and hand-picked colour: how near the nearest coloured reference network of
+   * that colour is.
+   */
   nearColor: Float32Array;
 }
 
@@ -168,10 +177,7 @@ export function colorReference(
   const count = result.count;
   const { primary, secondary } = result;
   // Blocks in the same networks add nothing: each already marks its own networks.
-  const group = new Int32Array(primary.length);
-  for (let b = 0; b < primary.length; b++)
-    group[b] = (primary[b]! + 1) * (count + 1) + secondary[b]! + 1;
-  const pairs = nearBlockPairs(graph, group);
+  const pairs = nearBlockPairs(graph, primary, secondary);
 
   // Per pair of coloured networks, their greatest nearness.
   const pairNearness = new Map<number, number>();
@@ -231,13 +237,17 @@ export function colorReference(
     used[best] = used[best]! + 1;
   }
 
+  // Only coloured networks pass on their colour: a small one's anchor can belong to a
+  // network that grows past SMALL_NETWORK_M under other rules, which must then choose.
   const byAnchor = new Map<number, number>();
-  for (let net = 0; net < count; net++) byAnchor.set(anchor[net]!, color[net]!);
+  for (let net = 0; net < count; net++) {
+    if (coloured(result, net)) byAnchor.set(anchor[net]!, color[net]!);
+  }
 
-  const nearColor = new Float32Array(primary.length * PALETTE_SIZE);
+  const nearColor = new Float32Array(primary.length * REFERENCE_COLORS);
   const mark = (block: number, net: number, w: number) => {
     if (!coloured(result, net)) return;
-    const i = block * PALETTE_SIZE + color[net]!;
+    const i = block * REFERENCE_COLORS + color[net]!;
     if (nearColor[i]! < w) nearColor[i] = w;
   };
   for (let b = 0; b < primary.length; b++) {
@@ -263,13 +273,19 @@ export function networkColorIndices(
   reference: ColorReference,
 ): Int32Array {
   const { nearColor } = reference;
-  // Per network and colour: how near the nearest reference network of that colour is.
-  const near = new Float32Array(result.count * PALETTE_SIZE);
+  // -1 for the networks still to colour; those drawn grey need no colour of their own.
+  const color = new Int32Array(result.count);
+  for (let net = 0; net < result.count; net++) {
+    color[net] = coloured(result, net) ? (reference.byAnchor.get(anchor[net]!) ?? -1) : 0;
+  }
+  // Per network still to colour and hand-picked colour: how near the nearest reference
+  // network of that colour is.
+  const near = new Float32Array(result.count * REFERENCE_COLORS);
   const take = (net: number, block: number) => {
-    if (net < 0) return;
-    for (let c = 0; c < PALETTE_SIZE; c++) {
-      const w = nearColor[block * PALETTE_SIZE + c]!;
-      if (near[net * PALETTE_SIZE + c]! < w) near[net * PALETTE_SIZE + c] = w;
+    if (net < 0 || color[net] !== -1) return;
+    for (let c = 0; c < REFERENCE_COLORS; c++) {
+      const w = nearColor[block * REFERENCE_COLORS + c]!;
+      if (near[net * REFERENCE_COLORS + c]! < w) near[net * REFERENCE_COLORS + c] = w;
     }
   };
   for (let b = 0; b < result.primary.length; b++) {
@@ -277,27 +293,22 @@ export function networkColorIndices(
     take(result.secondary[b]!, b);
   }
 
-  const color = new Int32Array(result.count);
   const worst = new Float64Array(PALETTE_SIZE);
+  const choices: number[] = [];
   for (let net = 0; net < result.count; net++) {
-    const key = anchor[net]!;
-    const kept = reference.byAnchor.get(key);
-    if (kept !== undefined) {
-      color[net] = kept;
-      continue;
-    }
+    if (color[net] !== -1) continue;
     let least = Infinity;
     for (let c = 0; c < PALETTE_SIZE; c++) {
       let w = 0;
-      for (let k = 0; k < PALETTE_SIZE; k++) {
-        w = Math.max(w, near[net * PALETTE_SIZE + k]! * CLASH[c * PALETTE_SIZE + k]!);
+      for (let k = 0; k < REFERENCE_COLORS; k++) {
+        w = Math.max(w, near[net * REFERENCE_COLORS + k]! * CLASH[c * PALETTE_SIZE + k]!);
       }
       worst[c] = w;
       least = Math.min(least, w);
     }
-    const choices: number[] = [];
+    choices.length = 0;
     for (let c = 0; c < PALETTE_SIZE; c++) if (worst[c]! <= least + SLACK) choices.push(c);
-    color[net] = choices[hashKey(key) % choices.length]!;
+    color[net] = choices[hashKey(anchor[net]!) % choices.length]!;
   }
   return color;
 }
