@@ -37,15 +37,15 @@ jobs:
       actions: read # Download the network snapshot of the previous successful run.
     steps:
       - name: Check out source
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        uses: actions/checkout@v7.0.1
         with:
           persist-credentials: false
       - name: Install locked tools
-        uses: jdx/mise-action@409a78585f16b1cb5a75497118d8054c35839b01 # v5.6.2
+        uses: jdx/mise-action@v5.6.2
         with:
-          version: 2026.12.9
+          version: 2026.12.11
       - name: Restore the Japan extract
-        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        uses: actions/cache/restore@v6.1.0
         with:
           path: ${{ env.EXTRACT }}
           key: osm-japan-${{ github.run_id }}-${{ github.run_attempt }}
@@ -62,7 +62,7 @@ jobs:
       - name: Save the Japan extract
         # An unchanged file is already in the cache under the key it was restored from.
         if: ${{ steps.extract.outputs.result != 'unchanged' }}
-        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        uses: actions/cache/save@v6.1.0
         with:
           path: ${{ env.EXTRACT }}
           key: osm-japan-${{ github.run_id }}-${{ github.run_attempt }}
@@ -118,7 +118,7 @@ jobs:
         run: /usr/bin/time -v mise run //pipeline:tiles
       - name: Upload the report
         if: ${{ always() }}
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        uses: actions/upload-artifact@v7.0.2
         with:
           name: report
           path: |-
@@ -128,13 +128,13 @@ jobs:
             work/budget.json
           if-no-files-found: ignore
       - name: Upload the network snapshot
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        uses: actions/upload-artifact@v7.0.2
         with:
           name: networks
           path: work/networks.json
           if-no-files-found: error
       - name: Upload the published files
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        uses: actions/upload-artifact@v7.0.2
         with:
           name: dist
           path: dist/
@@ -154,7 +154,7 @@ jobs:
     steps:
       - name: Download the report
         continue-on-error: true
-        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        uses: actions/download-artifact@v8.0.2
         with:
           name: report
           path: report
