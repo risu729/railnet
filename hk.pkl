@@ -5,7 +5,7 @@ import "https://raw.githubusercontent.com/risu729/hk-config/v5.1.1/helpers.pkl"
 // Synthetic OpenStreetMap fixtures keep their exact committed bytes.
 exclude = List("**/fixtures/**")
 
-steps =
+local picked =
   helpers.withNativeOxfmt(
     helpers.pick(new Listing {
       "oxlint"
@@ -19,11 +19,31 @@ steps =
       "hygiene"
       "shellcheck"
       "mise"
-      "hk-validate"
-      "pkl-format"
+      "hk"
       "betterleaks"
+      // Last, so the web-deps step below joins its run group: hk ignores `depends` on a step
+      // outside the group, and a step added to `picked` goes after every picked one.
+      "tsc"
     }),
   )
+
+local tsc = picked["tsc"] as Step
+
+steps = (picked) {
+  // tsc reads apps/web/node_modules. mise's `[deps.bun]` installs it only before apps/web
+  // tasks and `mise exec` there, and hk runs tsc directly.
+  ["web-deps"] = new Step {
+    glob = tsc.glob
+    check = "mise --cd apps/web deps install"
+    hide = true
+  }
+  // Run apps/web's own TypeScript (package.json), which web-deps installs, instead of pinning
+  // `npm:typescript` in mise.toml a second time.
+  ["tsc"] = (tsc) {
+    check = "apps/web/node_modules/.bin/tsc --noEmit -p {{workspace_indicator}}"
+    depends = List("web-deps")
+  }
+}
 
 // The projects' tests and builds (`mise run checks`, risu729/kogane's pattern) belong
 // only to check. With no glob they also run when no file changed.

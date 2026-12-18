@@ -89,14 +89,13 @@
 | --- | --- |
 | `mise run //apps/web:dev` | サンプルを書き、Vite の開発サーバーを起動する |
 | `mise run //apps/web:test` | `bun test` |
-| `mise run //apps/web:typecheck` | アプリ・テスト・スクリプトに `tsc --noEmit` |
 | `mise run //apps/web:build` | サンプルを書き、`apps/web/dist/` に `vite build` |
 | `mise run //apps/web:preview` | ビルドし、ビルドを手元で出す |
 | `mise run //apps/web:assets` | ビルドし、Worker 向けにパイプラインの出力を足す |
 | `mise run //apps/web:worker` | アセットを組み立て、Worker の Build Output を書いて検証する |
 | `mise run //apps/web:bench` | 計算のベンチマーク（CI では動かさない） |
 | `mise run //apps/web:bench-browser` | ヘッドレスの Chrome で地図のベンチマーク（CI では動かさない） |
-| `mise run //apps/web:ci` | 型チェック、テスト、ビルド。`mise run check` の一部 |
+| `mise run //apps/web:ci` | テスト、ビルド。`mise run check` の一部。型チェックは hk の `tsc` の手順（[開発](development.md#チェック)） |
 
 ## まだしていないこと
 
