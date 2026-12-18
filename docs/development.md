@@ -15,7 +15,7 @@
 
 Linux か WSL で mise を使う。道具のロックは、GitHub がホストする CI に合わせて `linux-x64` を対象にしている。
 
-`mise.toml` はモノレポのルートで、`pipeline` と `apps/web` は、それぞれのタスクを持つ `mise.toml` のある設定のルートである（`mise run //pipeline:<task>` のように動かす）。ルートの `mise.lock` がすべての道具をロックする。ルートで固定するのは次のもの。
+`mise.toml` はモノレポのルートで、`pipeline` と `apps/web` は、それぞれのタスクを持つ `mise.toml` のある設定のルートである（`mise run //pipeline:<task>` のように動かす）。ルートの `mise.lock` がすべての道具をロックする。ルートのタスクは `mise.toml` の `[tasks]` に書き、`tasks.toml` のような別のファイルと `[task_config] includes` は使わない。ファイルのタスクが要るときは、mise が既定で読む `mise-tasks/` に置く（オーナーが 2026-12-18 に決めた）。ルートで固定するのは次のもの。
 
 - Web アプリの bun と Node、パイプラインの Python と uv。
 - conda-forge の tippecanoe（`conda:tippecanoe`）。mise の registry にも aqua にも無い。
