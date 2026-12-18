@@ -31,7 +31,7 @@ def test_stations_crossings_and_routes(mini):
     raw = extract(MINI, set(overrides.ways))
     assert raw.crossings == {32}
     assert {s.name for s in raw.stations} == {"青森", "新青森", "新函館北斗", "函館", "臨港", "先端"}
-    assert raw.routes[110] == [("train", "北海道新幹線"), ("railway", "海峡線")]
+    assert raw.routes[110] == [("train", "北海道新幹線", "北海道新幹線"), ("railway", "海峡線", "海峡線")]
     assert 701 not in raw.ways and 702 not in raw.ways and 703 not in raw.ways
 
 
