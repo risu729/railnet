@@ -76,13 +76,13 @@ Web アプリの `tsconfig.json` は、共通の [risu729/tsconfigs](https://git
 | `oxfmt` | JavaScript・TypeScript・JSON の整形 |
 | `tsc` | `apps/web` の TypeScript の型チェック（`tsc --noEmit`）。`apps/web/package.json` で固定した TypeScript（`apps/web/node_modules/.bin/tsc`）を使い、mise には `npm:typescript` を足さない。その前に隠した手順 `web-deps` が `mise --cd apps/web deps install` で `apps/web/node_modules` を入れる。hk は tsc を直接動かすので、`apps/web` のタスクの前に入れる mise の `[deps.bun]` が働かない。hk は別の実行グループの手順への `depends` を無視するので、`tsc` は選ぶ一覧の最後に置き、`web-deps` と同じグループにする |
 | `github-actions` | arbitre（pedantic、オンライン。ワークフローと `action.yml`）、gh-actions-lock（`.github/workflows/actions.lock`） |
-| `tombi` | TOML の lint と整形。`tombi.toml` は hk-config の共通の [`tombi.toml`](https://github.com/risu729/hk-config/blob/v4.4.1/tombi.toml)（タブの字下げ、表と dotted key の順序の乱れと空のキーをエラー）を `hk.pkl` と同じタグの URL で継承する。tombi は継承したファイルを 1 日キャッシュし、キャッシュが無いか古いときはネットワークが要る |
+| `tombi` | TOML の lint と整形。`tombi.toml` は hk-config の共通の [`tombi.toml`](https://github.com/risu729/hk-config/blob/v8.0.0/tombi.toml)（タブの字下げ、表と dotted key の順序の乱れと空のキーをエラー）を `hk.pkl` と同じタグの URL で継承する。tombi は継承したファイルを 1 日キャッシュし、キャッシュが無いか古いときはネットワークが要る |
 | `rumdl` | Markdown の lint と整形 |
-| `yaml` | ryl（YAML の lint と整形） |
+| `ryl` | ryl（YAML の lint と整形） |
 | `hygiene` | 改行コード、最後の改行、空白、マージの印、シンボリックリンク、shebang |
 | `shellcheck` | シェルスクリプト |
 | `mise` | mise の設定の整形とタスクの確認 |
-| `hk` | hk の設定（`hk-validate`、`pkl` で評価、`pkl-format`） |
+| `hk-validate`、`pkl` | hk の設定（`hk-validate`、`pkl` で評価、`pkl-format`） |
 | `betterleaks` | 秘密の値 |
 | `ruff` | Python の lint と整形（`ruff` と `ruff-format`） |
 | `projects` | check のフックだけ：`mise run --continue-on-error checks`。各プロジェクトのテスト・ビルド |

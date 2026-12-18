@@ -1,6 +1,6 @@
-amends "https://raw.githubusercontent.com/risu729/hk-config/v7.0.0/presets.pkl"
+amends "https://raw.githubusercontent.com/risu729/hk-config/v8.0.0/presets.pkl"
 
-import "https://raw.githubusercontent.com/risu729/hk-config/v7.0.0/helpers.pkl"
+import "https://raw.githubusercontent.com/risu729/hk-config/v8.0.0/helpers.pkl"
 
 // Synthetic OpenStreetMap fixtures keep their exact committed bytes.
 exclude = List("**/fixtures/**")
@@ -13,12 +13,13 @@ local picked =
       "github-actions"
       "tombi"
       "rumdl"
-      "yaml"
+      "ryl"
       "ruff"
       "hygiene"
       "shellcheck"
       "mise"
-      "hk"
+      "hk-validate"
+      "pkl"
       "betterleaks"
       // Last, so the web-deps step below joins its run group: hk ignores `depends` on a step
       // outside the group, and a step added to `picked` goes after every picked one.
