@@ -3,7 +3,7 @@ name: Deploy
 # Publishes the tip of main, once its CI has passed, together with the newest data
 # from a successful data build on main, to the `railnet` Worker (docs/delivery.md).
 "on":
-  # zizmor: ignore[dangerous-triggers]
+  # arbitre ignore=dangerous-triggers
   # `workflow_run` runs with this repository's credentials, which the production
   # Environment needs. The job runs only for a successful run that a schedule or
   # dispatch on main of this repository started (CI: a push), never for a pull request
@@ -87,14 +87,14 @@ jobs:
       actions: read # Find the latest data build on main and download its dist artifact.
     steps:
       - name: Check out source
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        uses: actions/checkout@v7.0.1
         with:
           ref: ${{ needs.target.outputs.sha }}
           persist-credentials: false
       - name: Install locked tools
-        uses: jdx/mise-action@409a78585f16b1cb5a75497118d8054c35839b01 # v5.6.2
+        uses: jdx/mise-action@v5.6.2
         with:
-          version: 2026.12.9
+          version: 2026.12.11
       - name: Download the latest data build
         env:
           GH_TOKEN: ${{ github.token }}
@@ -124,7 +124,7 @@ jobs:
       - name: Check the asset budget
         run: uv run --locked --project pipeline railnet-pipeline budget --dist apps/web/dist
       - name: Validate the Build Output
-        uses: risu729/wrangler-deploy-action@c7fc8adbdc5246493dbdecf1983dc88de9aefeae # v4.2.0
+        uses: risu729/wrangler-deploy-action@v4.2.0
         with:
           mode: dry-run
           working-directory: apps/web
@@ -149,7 +149,7 @@ jobs:
           fi
           echo "The production Cloudflare credentials are set."
       - name: Deploy
-        uses: risu729/wrangler-deploy-action@c7fc8adbdc5246493dbdecf1983dc88de9aefeae # v4.2.0
+        uses: risu729/wrangler-deploy-action@v4.2.0
         with:
           mode: production
           working-directory: apps/web

@@ -63,7 +63,7 @@ npm のバックエンドで道具を入れる mise の設定（`npm:<package>` 
 - [renovate-config](https://github.com/risu729/renovate-config) は Renovate のプリセットを提供する。使う repo は `.github/renovate.json` か `.github/renovate.json5` で継承する（この repo は `extends: ["github>risu729/renovate-config#<版>"]`）。
 - [hk-config](https://github.com/risu729/hk-config) は hk の `presets.pkl` と `helpers.pkl`（と `tombi.toml`）を提供する。使う repo は `hk.pkl` でタグの URL から amends・import する（`https://raw.githubusercontent.com/risu729/hk-config/v<版>/presets.pkl`）。
 - [tsconfigs](https://github.com/risu729/tsconfigs) は npm のパッケージ `@risu729/tsconfigs` を提供する。使う repo は `package.json` で版を固定し、`tsconfig.json` で継承する。
-- [wrangler-deploy-action](https://github.com/risu729/wrangler-deploy-action) は、ビルド済みの Cloudflare Workers を `cf` でデプロイする GitHub Action を提供する。共通の設定と同じく別にリリースし、呼ぶ repo はリリースのコミットの SHA 全体を、タグをコメントにして固定し、Renovate がその固定を上げる。
+- [wrangler-deploy-action](https://github.com/risu729/wrangler-deploy-action) は、ビルド済みの Cloudflare Workers を `cf` でデプロイする GitHub Action を提供する。共通の設定と同じく別にリリースし、呼ぶ repo はリリースのタグで参照して `.github/workflows/actions.lock` にそのコミットを記録し、Renovate がタグと lockfile を上げる。
 
 [dotfiles](https://github.com/risu729/dotfiles)・[github-notification-cleanup](https://github.com/risu729/github-notification-cleanup)・[fuyugomori](https://github.com/risu729/fuyugomori) は 3 つの共通の設定をすべて使い、wrangler-deploy-action を呼ぶ。この repo も 3 つの共通の設定を使い、デプロイで wrangler-deploy-action を呼ぶ（[デプロイ](docs/delivery.md#デプロイ)）。wrangler-deploy-action は renovate-config と hk-config を使う。共通の設定の repo も互いを使う。renovate-config は hk-config と tsconfigs を、tsconfigs は renovate-config と hk-config を、hk-config は renovate-config を使う。
 
