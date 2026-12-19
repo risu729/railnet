@@ -75,8 +75,8 @@ Web アプリの `tsconfig.json` は、共通の [risu729/tsconfigs](https://git
 | `oxlint` | JavaScript と TypeScript の lint |
 | `oxfmt` | JavaScript・TypeScript・JSON の整形 |
 | `tsc` | `apps/web` の TypeScript の型チェック（`tsc --noEmit`）。`apps/web/package.json` で固定した TypeScript（`apps/web/node_modules/.bin/tsc`）を使い、mise には `npm:typescript` を足さない。その前に隠した手順 `web-deps` が `mise --cd apps/web deps install` で `apps/web/node_modules` を入れる。hk は tsc を直接動かすので、`apps/web` のタスクの前に入れる mise の `[deps.bun]` が働かない。hk は別の実行グループの手順への `depends` を無視するので、`tsc` は選ぶ一覧の最後に置き、`web-deps` と同じグループにする |
-| `github-actions` | arbitre（pedantic、オンライン。ワークフローと `action.yml`）、gh-actions-lock（`.github/workflows/actions.lock`） |
-| `tombi` | TOML の lint と整形。`tombi.toml` は hk-config の共通の [`tombi.toml`](https://github.com/risu729/hk-config/blob/v8.0.0/tombi.toml)（タブの字下げ、表と dotted key の順序の乱れと空のキーをエラー）を `hk.pkl` と同じタグの URL で継承する。tombi は継承したファイルを 1 日キャッシュし、キャッシュが無いか古いときはネットワークが要る |
+| `github-actions` | arbitre（pedantic。CI の `ci` プロファイルではオンラインの照会も。ワークフローと `action.yml`）、gh-actions-lock（`.github/workflows/actions.lock`） |
+| `tombi` | TOML の lint と整形。`tombi.toml` は hk-config の共通の [`tombi.toml`](https://github.com/risu729/hk-config/blob/v9.0.0/tombi.toml)（タブの字下げ、表と dotted key の順序の乱れと空のキーをエラー）を `hk.pkl` と同じタグの URL で継承する。tombi は継承したファイルを 1 日キャッシュし、キャッシュが無いか古いときはネットワークが要る |
 | `rumdl` | Markdown の lint と整形 |
 | `ryl` | ryl（YAML の lint と整形） |
 | `hygiene` | 改行コード、最後の改行、空白、マージの印、シンボリックリンク、shebang |
@@ -89,7 +89,7 @@ Web アプリの `tsconfig.json` は、共通の [risu729/tsconfigs](https://git
 
 `hk.pkl` は、合成の OSM のフィクスチャがバイト列をそのまま保つよう `**/fixtures/**` を除外する。`.oxlintrc.json` は、risu729/kogane と同じく、oxlint の correctness と suspicious のカテゴリをエラーにする。`plugins` を書くと oxlint の既定のプラグイン（`unicorn`・`typescript`・`oxc`）が置き換わるので、`react` に加えてその 3 つを並べる（オーナーが 2026-12-11 に認めた。[PR 68](https://github.com/risu729/railnet/pull/68)）。`apps/web/src/networks/worker.ts` でだけ 2 つの規則を切る。`unicorn/require-post-message-target-origin` は、Web Worker の `postMessage` の 2 つ目の引数が転送するものの一覧か options で、`targetOrigin` ではないため。`unicorn/prefer-add-event-listener` は、Worker が `onmessage` のままでよいため。専用の Worker が受け取るのは起動したページからのメッセージだけで、確かめる origin が無いが、CodeQL の `js/missing-origin-check` は `addEventListener("message")` のハンドラーにはアラートを出す（[PR 74](https://github.com/risu729/railnet/pull/74)）。`projects` の手順はルートの `checks` タスクを動かし、それは各プロジェクトの `ci` タスクに依存する。`//pipeline:ci`（pytest）と `//apps/web:ci`（`bun test`、`vite build`）。
 
-チェックにはクラウドの資格情報が要らず、OpenStreetMap のデータも決して落とさない。arbitre のオンラインの照会は、CI が渡す `GITHUB_TOKEN`（ジョブの読み取り専用のトークン）で上流の action を読む。トークンが無いと認証なしで照会し（GitHub の上限は 1 時間に 60 回）、照会に失敗したものだけを飛ばして警告を出す。
+チェックにはクラウドの資格情報が要らず、OpenStreetMap のデータも決して落とさない。arbitre のオンラインの照会は、hk の `ci` プロファイル（CI が設定する `HK_PROFILE=ci`）でだけ動き、CI が渡す `GITHUB_TOKEN`（ジョブの読み取り専用のトークン）で上流の action を読む。照会に失敗したものだけを飛ばして警告を出す。コミット時とローカルの `mise run check` では照会しない（hk-config の [ADR 0004](https://github.com/risu729/hk-config/blob/v9.0.0/docs/adr/0004-lint-github-actions-with-arbitre.md)）。
 
 ## 依存関係の更新
 
