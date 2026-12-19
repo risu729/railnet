@@ -52,6 +52,9 @@ hooks {
     steps {
       ["projects"] = new Step {
         check = "mise run --continue-on-error checks"
+        // `mise run` installs apps/web's dependencies too. Run after web-deps, so two bun
+        // installs never rewrite apps/web/node_modules while tsc reads it.
+        depends = List("web-deps")
       }
     }
   }
