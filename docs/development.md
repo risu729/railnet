@@ -26,16 +26,16 @@ Oxfmt は Aqua backend で公式の単体バイナリを入れ、ダウンロー
 ```sh
 mise trust
 mise install --locked
-mise run hooks:install
 mise run fix
 mise run check
 ```
+
+CI の外では、`mise install` が `mise.toml` の `[hooks] postinstall` で `hk install --mise` も動かし、pre-commit のフックを入れる。
 
 | タスク | すること |
 | --- | --- |
 | `mise run check` | `hk check --all --no-fail-fast`：すべてのファイルですべてのチェックを動かし、書き換えない。GitHub Actions の上では `--github-annotations` も付け、指摘と失敗した手順を annotation とジョブの summary に出す |
 | `mise run fix` | `hk fix --all --no-fail-fast`：整形と、直せる指摘の修正をかける |
-| `mise run hooks:install` | pre-commit のフックを入れる（`hk install --mise`） |
 | `mise run checks` | 各プロジェクトの `ci` タスク（`//...:ci`）。`hk check` が動かす |
 | `mise run //apps/web:dev` | 開発用のサンプルで Web アプリの開発サーバーを起動する（[Web アプリ](web.md#タスク)） |
 | `mise run //apps/web:test` | Web アプリの `bun test` の単体テスト |
