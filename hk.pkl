@@ -1,6 +1,6 @@
-amends "https://raw.githubusercontent.com/risu729/hk-config/v9.0.0/presets.pkl"
+amends "https://raw.githubusercontent.com/risu729/hk-config/v9.1.0/presets.pkl"
 
-import "https://raw.githubusercontent.com/risu729/hk-config/v9.0.0/helpers.pkl"
+import "https://raw.githubusercontent.com/risu729/hk-config/v9.1.0/helpers.pkl"
 
 // Synthetic OpenStreetMap fixtures keep their exact committed bytes.
 exclude = List("**/fixtures/**")
@@ -15,6 +15,8 @@ local picked =
       "rumdl"
       "ryl"
       "ruff"
+      "repository"
+      "renovate-policy"
       "hygiene"
       "shellcheck"
       "mise"
