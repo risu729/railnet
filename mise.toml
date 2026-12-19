@@ -52,10 +52,13 @@ run = "hk check --all --no-fail-fast{% if env.GITHUB_ACTIONS is defined %} --git
 description = "Apply formatting and supported lint fixes."
 run = "hk fix --all --no-fail-fast"
 
-[tasks."hooks:install"]
-description = "Install the shared pre-commit checks."
-run = "hk install --mise"
-
 [tasks.checks]
 description = "Run every project's CI task (//pipeline:ci, //apps/web:ci); hk check calls it."
 depends = ["//...:ci"]
+
+[hooks]
+postinstall = """
+{% if env.CI is undefined %}
+  hk install --mise
+{% endif %}
+"""
