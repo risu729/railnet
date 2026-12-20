@@ -1,6 +1,6 @@
-amends "https://raw.githubusercontent.com/risu729/hk-config/v9.1.0/presets.pkl"
+amends "https://raw.githubusercontent.com/risu729/hk-config/v9.3.0/presets.pkl"
 
-import "https://raw.githubusercontent.com/risu729/hk-config/v9.1.0/helpers.pkl"
+import "https://raw.githubusercontent.com/risu729/hk-config/v9.3.0/helpers.pkl"
 
 // Synthetic OpenStreetMap fixtures keep their exact committed bytes.
 exclude = List("**/fixtures/**")
@@ -32,6 +32,15 @@ local picked =
 local tsc = picked["tsc"] as Step
 
 steps = (picked) {
+  // Avoid inserting spaces into Japanese paragraphs. Respect page and PR template headings.
+  ["rumdl"] =
+    helpers.markdown(
+      helpers.prose
+        + List(
+          "per-file-ignores = {\"AGENTS.md\" = [\"MD013\"], \"README.md\" = [\"MD013\"], \"docs/**/*.md\" = [\"MD013\"], \".github/pull_request_template.md\" = [\"MD013\", \"MD041\"]}",
+        ),
+      List(),
+    )
   // tsc reads apps/web/node_modules. mise's `[deps.bun]` installs it only before apps/web
   // tasks and `mise exec` there, and hk runs tsc directly.
   ["web-deps"] = new Step {
