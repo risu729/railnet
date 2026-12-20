@@ -2,10 +2,10 @@
 # hokkaido-tohoku.yaml; the format is described in
 # pipeline/src/railnet_pipeline/expected.py.
 #
-# Each check says whether a railway's tracks physically join another railway's, as the
-# `source` shows (an operator, a newspaper or a 配線略図.net track diagram, checked on
-# 2026-12-09 and 2026-12-10). `unverified: true` marks the ones whose evidence is weak;
-# they are reported but never fail the build.
+# Each check says whether a railway's tracks physically join another railway's,
+# as the `source` shows (an operator, a newspaper or a 配線略図.net track diagram,
+# checked on 2026-12-09 and 2026-12-10). `unverified: true` marks the ones whose
+# evidence is weak; they are reported but never fail the build.
 bbox:
   - 128.5
   - 30.9
@@ -17,7 +17,8 @@ checks:
     source: >-
       https://www.jrkyushu.co.jp/news/__icsFiles/afieldfile/2026/06/29/260629_hisatsu-line_2.pdf
     note: >-
-      Closed since the July 2020 floods; data/overrides.yaml marks it suspended. くま川鉄道 joins the JR
+      Closed since the July 2020 floods; data/overrides.yaml marks it suspended.
+      くま川鉄道 joins the JR
       track at 人吉 (https://www.haisenryakuzu.net/documents/jr/kyushu/hisatsu/).
     different:
       - くま川鉄道湯前線
@@ -60,9 +61,12 @@ checks:
   - name: 甘木鉄道 is separate from JR at 基山
     source: https://www.haisenryakuzu.net/documents/jr/kyushu/kagoshima_1/
     note: >-
-      The JR 基山 diagram draws no 甘木鉄道 track, and ja.wikipedia (基山駅) says the rails beyond its buffer
-      stop are buried in gravel. OSM joins 甘木鉄道 way 24929010 to the JR track (way 400044980 at node
-      4026759934); data/overrides.yaml splits it there (owner, 2026-12-09 21:27 UTC).
+      The JR 基山 diagram draws no 甘木鉄道 track, and ja.wikipedia (基山駅) says the
+      rails beyond its buffer
+      stop are buried in gravel. OSM joins 甘木鉄道 way 24929010 to the JR track
+      (way 400044980 at node
+      4026759934); data/overrides.yaml splits it there (owner, 2026-12-09 21:27
+      UTC).
     different:
       - 甘木鉄道甘木線
       - 鹿児島本線
@@ -70,8 +74,10 @@ checks:
     unverified: true
     source: https://www.haisenryakuzu.net/documents/metro/kumamoto/#kamikumamoto
     note: >-
-      Read from the diagram only: the tram ends at 上熊本 and 田崎橋 with no link to JR
-      (https://www.haisenryakuzu.net/documents/metro/kumamoto/#tazakibashi). The tram is
+      Read from the diagram only: the tram ends at 上熊本 and 田崎橋 with no link to
+      JR
+      (https://www.haisenryakuzu.net/documents/metro/kumamoto/#tazakibashi). The
+      tram is
       1435 mm like
       九州新幹線, which passes 23 m away at 上熊本 in OSM.
     different:
@@ -80,20 +86,25 @@ checks:
       - 九州新幹線
   - name: 平成筑豊鉄道 門司港レトロ観光線 is separate from JR at 門司港
     unverified: true
-    source: https://www.haisenryakuzu.net/documents/pr/heisei-chikuho/mojiko/#kyushutetsudokinenkan
+    source: >-
+      https://www.haisenryakuzu.net/documents/pr/heisei-chikuho/mojiko/#kyushutetsudokinenkan
     note: >-
-      Read from the diagram only: the line starts at 九州鉄道記念館 with a buffer stop and does not
+      Read from the diagram only: the line starts at 九州鉄道記念館 with a buffer stop
+      and does not
       reach the JR
       tracks of 門司港, which end 10 m away in OSM.
     different:
       - 平成筑豊鉄道門司港レトロ観光線
       - 鹿児島本線
   - name: 日本製鉄 小倉地区 構内鉄道 is separate from JR at 西小倉 and 浜小倉
-    source: https://www.haisenryakuzu.net/documents/jr/kyushu/kagoshima_1/#higashikokura
+    source: >-
+      https://www.haisenryakuzu.net/documents/jr/kyushu/kagoshima_1/#higashikokura
     note: >-
       Read from the diagrams only: the diagrams of 小倉・西小倉 and of 浜小倉
-      (https://www.haisenryakuzu.net/documents/jr/kyushu/kagoshima_1/#hamakokura) draw no 専用線 to the
-      steelworks, while the same page draws the 八幡 and 黒崎 専用線. In OSM the works' track (way
+      (https://www.haisenryakuzu.net/documents/jr/kyushu/kagoshima_1/#hamakokura)
+      draw no 専用線 to the
+      steelworks, while the same page draws the 八幡 and 黒崎 専用線. In OSM the works'
+      track (way
       906721560 and others, 13.4 km) is about 480 m from the JR tracks.
     different:
       - 九州製鉄所八幡地区（小倉）構内鉄道

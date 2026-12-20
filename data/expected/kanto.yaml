@@ -1,5 +1,6 @@
 # Expected connectivity in Kanto (docs/data.md#検証). Same format as
-# hokkaido-tohoku.yaml; the format is described in pipeline/src/railnet_pipeline/expected.py.
+# hokkaido-tohoku.yaml; the format is described in
+# pipeline/src/railnet_pipeline/expected.py.
 bbox:
   - 138.4
   - 34.8
@@ -9,9 +10,11 @@ station_radius_m: 300
 checks:
   # 汐留連絡線: 大江戸線 cars use linear motors and are towed to 浅草線's 馬込車両検修場.
   - name: 大江戸線 joins 浅草線 through the 汐留連絡線
-    source: https://www.kotsu.metro.tokyo.jp/initiatives/safety/measures_safety/subway/maintenance/
+    source: >-
+      https://www.kotsu.metro.tokyo.jp/initiatives/safety/measures_safety/subway/maintenance/
     note: >-
-      The owner asked on 2026-12-09 18:29 UTC (03:29 JST on 12-10) where 大江戸線 joins the network of
+      The owner asked on 2026-12-09 18:29 UTC (03:29 JST on 12-10) where 大江戸線
+      joins the network of
       浅草線.
     same:
       - 都営地下鉄大江戸線
@@ -42,14 +45,17 @@ checks:
       - 東武鉄道桐生線
   - name: 銚子電気鉄道 joins JR at 銚子
     source: https://www.haisenryakuzu.net/documents/pr/choshi/
-    note: The rails join at the east end of JR platforms 2 and 3; the overhead wire does not.
+    note: >-
+      The rails join at the east end of JR platforms 2 and 3; the overhead wire
+      does not.
     same:
       - 銚子電気鉄道線
       - 総武本線
   - name: 流鉄流山線 joins JR 常磐線 at 馬橋
     source: https://tetsudo-ch.com/13005331.html
     note: >-
-      流鉄 bought ex-JR 211系 cars in 2025 and connects with JR at 馬橋; the 馬橋 diagram draws the link at
+      流鉄 bought ex-JR 211系 cars in 2025 and connects with JR at 馬橋; the 馬橋
+      diagram draws the link at
       the 日暮里 end (https://www.haisenryakuzu.net/documents/pr/ryutetsu/).
     same:
       - 流鉄流山線
@@ -96,7 +102,8 @@ checks:
   - name: The 1067 mm side of 京急逗子線 joins JR 横須賀線 at 逗子 through the 総合車両製作所 line
     source: https://www.haisenryakuzu.net/documents/pr/keikyu/zushi/
     note: >-
-      The 1067 mm 専用線 leaves the dual-gauge track at the north end of 神武寺 and joins the JR tracks
+      The 1067 mm 専用線 leaves the dual-gauge track at the north end of 神武寺 and
+      joins the JR tracks
       next to 逗子 platform 3.
     same:
       - station: 神武寺
@@ -104,7 +111,8 @@ checks:
       - station: 金沢八景
         gauge: '1067'
       - 横須賀線
-  - name: いすみ鉄道 joins JR 外房線 at 大原 and 小湊鐵道 at 上総中野 when suspended track is included
+  - name: >-
+      いすみ鉄道 joins JR 外房線 at 大原 and 小湊鐵道 at 上総中野 when suspended track is included
     source: https://www.haisenryakuzu.net/documents/pr/isumi/
     note: >-
       いすみ鉄道 has run no trains since 2024-10 and an override marks it suspended
@@ -121,7 +129,8 @@ checks:
       - 外房線
   - name: 東京メトロ 銀座線 and 丸ノ内線 join at 赤坂見附
     unverified: true
-    source: https://ja.wikipedia.org/wiki/%E8%B5%A4%E5%9D%82%E8%A6%8B%E9%99%84%E9%A7%85
+    source: >-
+      https://ja.wikipedia.org/wiki/%E8%B5%A4%E5%9D%82%E8%A6%8B%E9%99%84%E9%A7%85
     note: ja.wikipedia only.
     same:
       - 東京メトロ銀座線
@@ -136,13 +145,17 @@ checks:
       - 都営地下鉄浅草線
   - name: 横浜市営地下鉄 ブルーライン is separate from グリーンライン
     unverified: true
-    note: No source describes a link; グリーンライン cars were craned onto the viaduct near センター北.
+    note: >-
+      No source describes a link; グリーンライン cars were craned onto the viaduct near
+      センター北.
     different:
       - 横浜市営地下鉄ブルーライン
       - 横浜市営地下鉄グリーンライン
   - name: 東北新幹線 and 東海道新幹線 do not join at 東京
     source: https://www.haisenryakuzu.net/documents/jr/shinkansen/tokaido/#tokyo
-    note: Every 東海道新幹線 track at 東京 ends at a buffer stop in the diagram (figure 020_01).
+    note: >-
+      Every 東海道新幹線 track at 東京 ends at a buffer stop in the diagram (figure
+      020_01).
     different:
       - line: 東北新幹線
         gauge: '1435'
@@ -153,7 +166,8 @@ checks:
     source: https://www.haisenryakuzu.net/documents/pr/kominato/
     note: >-
       Neither the 小湊鐵道 nor the JR 内房線 diagram of 五井 draws a link
-      (https://www.haisenryakuzu.net/documents/jr/east/uchibo/); new cars have come to 小湊鐵道 by road.
+      (https://www.haisenryakuzu.net/documents/jr/east/uchibo/); new cars have
+      come to 小湊鐵道 by road.
     different:
       - line:
           - 小湊鉄道線
@@ -161,19 +175,24 @@ checks:
       - 内房線
   - name: 東急世田谷線 is separate from 京王線 at 下高井戸
     unverified: true
-    source: https://www.haisenryakuzu.net/documents/metro/tokyu/setagaya/#miyanosaka
+    source: >-
+      https://www.haisenryakuzu.net/documents/metro/tokyu/setagaya/#miyanosaka
     note: >-
-      Read from the diagram only: 世田谷線 ends at 下高井戸 with no link to 京王線. Both are 1372 mm,
+      Read from the diagram only: 世田谷線 ends at 下高井戸 with no link to 京王線. Both
+      are 1372 mm,
       and in OSM
       the tracks pass 6 m apart there.
     different:
       - 東急電鉄世田谷線
       - 京王電鉄京王線
   - name: 横浜市営地下鉄 ブルーライン is separate from 京急本線 at 上大岡
-    source: https://www.haisenryakuzu.net/documents/metro/yokohama/blue/#kamiooka
+    source: >-
+      https://www.haisenryakuzu.net/documents/metro/yokohama/blue/#kamiooka
     note: >-
-      The ブルーライン diagram of 上大岡 (figure 010_03) draws only its own tracks and a pocket track, with
-      no link to 京急. In OSM the 京急 spur way 197885266 ends 29.9 m above the ブルーライン tunnel
+      The ブルーライン diagram of 上大岡 (figure 010_03) draws only its own tracks and a
+      pocket track, with
+      no link to 京急. In OSM the 京急 spur way 197885266 ends 29.9 m above the
+      ブルーライン tunnel
       (layer -2).
     different:
       - 横浜市営地下鉄ブルーライン

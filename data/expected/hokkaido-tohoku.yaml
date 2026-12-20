@@ -1,16 +1,17 @@
 # Expected connectivity in Hokkaido and Tohoku (docs/data.md#検証).
 #
-# Built from the owner's 2022 table of connected networks, updated to the state of
-# 2026-12-09: the rows that changed since 2022 cite their source. The scheduled data
-# build checks it against every real build; a failing check that is not
-# `unverified: true` fails the build. References are OSM names: line names match route
-# relation and way names (a leading "JR" and a trailing "(...)" are ignored), stations
-# match railway=station|halt nodes and station areas (or, without these, named
-# landuse=railway areas) and the tracks within `station_radius_m` of them. A station
-# that OSM does not name gives its point with `at: [lon, lat]` and a `source:` URL.
-# `gauge` picks that gauge's network in the per-gauge mode, for stations that also have
-# Shinkansen tracks. The `absent` checks of abolished sections set `allow_missing: true`:
-# once the tracks are removed or retagged as abandoned in OSM, their line and station
+# Built from the owner's 2022 table of connected networks, updated to the state
+# of 2026-12-09: the rows that changed since 2022 cite their source. The
+# scheduled data build checks it against every real build; a failing check that
+# is not `unverified: true` fails the build. References are OSM names: line
+# names match route relation and way names (a leading "JR" and a trailing
+# "(...)" are ignored), stations match railway=station|halt nodes and station
+# areas (or, without these, named landuse=railway areas) and the tracks within
+# `station_radius_m` of them. A station that OSM does not name gives its point
+# with `at: [lon, lat]` and a `source:` URL. `gauge` picks that gauge's network
+# in the per-gauge mode, for stations that also have Shinkansen tracks. The
+# `absent` checks of abolished sections set `allow_missing: true`: once the
+# tracks are removed or retagged as abandoned in OSM, their line and station
 # names may disappear too. The format is described in
 # pipeline/src/railnet_pipeline/expected.py.
 bbox:
@@ -86,7 +87,8 @@ checks:
     source: https://ja.wikipedia.org/wiki/札沼線
     note: >-
       Owner, 2026-12-10 02:40 UTC: abolished sections are left off the map. 札沼線
-      北海道医療大学-新十津川 was abolished on 2020-05-07; OSM keeps it as railway=disused with
+      北海道医療大学-新十津川 was abolished on 2020-05-07; OSM keeps it as railway=disused
+      with
       end_date 2020-04-17, its last day of service.
     allow_missing: true
     rules:
@@ -110,7 +112,9 @@ checks:
       - 函館本線
 
   # Hokkaido and Honshu through the Seikan Tunnel.
-  - name: Hokkaido and Honshu 1067 mm lines connect through the Seikan Tunnel (freight included)
+  - name: >-
+      Hokkaido and Honshu 1067 mm lines connect through the Seikan Tunnel
+      (freight included)
     same:
       - station: 函館
         gauge: '1067'
@@ -121,9 +125,12 @@ checks:
   - name: Without freight track, Hokkaido and Honshu 1067 mm lines are separate
     unverified: true
     note: >-
-      The 1067 mm side of the dual-gauge Seikan section carries only JR Freight trains, but OSM tags
-      it as one passenger line. Holds once data/overrides.yaml sets `freight_only: true` on the 1067
-      mm-only ways that lead into the dual-gauge section (flags apply to whole blocks, so the
+      The 1067 mm side of the dual-gauge Seikan section carries only JR Freight
+      trains, but OSM tags
+      it as one passenger line. Holds once data/overrides.yaml sets
+      `freight_only: true` on the 1067
+      mm-only ways that lead into the dual-gauge section (flags apply to whole
+      blocks, so the
       dual-gauge ways themselves must stay unflagged).
     rules:
       includeFreight: false
@@ -131,7 +138,8 @@ checks:
       - 函館本線
       - 東北本線
 
-  # Tohoku, 1067 mm: JR East, the former JR lines and the private lines connected to them.
+  # Tohoku, 1067 mm: JR East, the former JR lines and the private lines
+  # connected to them.
   - name: JR East lines in northern Tohoku form one network with 東北本線
     same:
       - 東北本線
@@ -190,11 +198,15 @@ checks:
       - station: 新藤原
   - name: JR Freight branches and port railways connected to JR in Tohoku
     note: >-
-      The build of 2026-12-08 (https://github.com/risu729/railnet/issues/10) found no station node
+      The build of 2026-12-08 (https://github.com/risu729/railnet/issues/10)
+      found no station node
       for 酒田港, 石巻港, 仙台北港 or 仙台埠頭. 仙台北港 is mapped as the landuse=railway area
-      https://www.openstreetmap.org/way/1498023093. On 2026-12-09 Nominatim found no railway feature
-      named 石巻港 or 仙台埠頭, and 酒田港 was not checked, so these three give their point with `at`: the
-      station point of the GSI place-name search for 酒田港 and 石巻港, and ja.wikipedia for 仙台埠頭, for
+      https://www.openstreetmap.org/way/1498023093. On 2026-12-09 Nominatim
+      found no railway feature
+      named 石巻港 or 仙台埠頭, and 酒田港 was not checked, so these three give their
+      point with `at`: the
+      station point of the GSI place-name search for 酒田港 and 石巻港, and
+      ja.wikipedia for 仙台埠頭, for
       which no primary source with coordinates was found.
     same:
       - 東北本線
@@ -216,30 +228,41 @@ checks:
         at:
           - 141.0125
           - 38.273556
-        source: https://ja.wikipedia.org/wiki/%E4%BB%99%E5%8F%B0%E8%87%A8%E6%B5%B7%E9%89%84%E9%81%93
+        source: >-
+          https://ja.wikipedia.org/wiki/%E4%BB%99%E5%8F%B0%E8%87%A8%E6%B5%B7%E9%89%84%E9%81%93
   - name: JR Freight 秋田港 is connected to JR in Tohoku
     note: >-
-      Split from the check above. Run https://github.com/risu729/railnet/actions/runs/48355064914
-      (OSM data of 2026-12-08 21:21 UTC) found the station 秋田港, but none of the tracks within its
-      radius is in a network under the default rules; the likely cause is that they are tagged
-      disused, which nobody has checked yet. The owner was asked to let failing station references
-      stop blocking publication and answered on 2026-12-09 17:02 UTC (02:02 JST on 12-10) that
-      station names are not that important, so this one station reference is reported but does not
+      Split from the check above. Run
+      https://github.com/risu729/railnet/actions/runs/48355064914
+      (OSM data of 2026-12-08 21:21 UTC) found the station 秋田港, but none of the
+      tracks within its
+      radius is in a network under the default rules; the likely cause is that
+      they are tagged
+      disused, which nobody has checked yet. The owner was asked to let failing
+      station references
+      stop blocking publication and answered on 2026-12-09 17:02 UTC (02:02 JST
+      on 12-10) that
+      station names are not that important, so this one station reference is
+      reported but does not
       block the build.
     unverified: true
     same:
       - 東北本線
       - station: 秋田港
-  - name: 津軽線 蟹田-三厩 is suspended (since 2022; 新中小国信号場-三厩 to be abolished on 2027-04-01)
+  - name: >-
+      津軽線 蟹田-三厩 is suspended (since 2022; 新中小国信号場-三厩 to be abolished on
+      2027-04-01)
     unverified: true
     note: Holds only once OSM or an override marks the suspended section.
-    source: https://www.pref.aomori.lg.jp/soshiki/kotsu/tetsudo/kouji_260324-1.html
+    source: >-
+      https://www.pref.aomori.lg.jp/soshiki/kotsu/tetsudo/kouji_260324-1.html
     absent:
       - station: 三厩
   - name: 津軽線 reaches 三厩 when suspended track is included
     unverified: true
     note: Depends on the rails of the suspended section still being mapped.
-    source: https://www.pref.aomori.lg.jp/soshiki/kotsu/tetsudo/kouji_260324-1.html
+    source: >-
+      https://www.pref.aomori.lg.jp/soshiki/kotsu/tetsudo/kouji_260324-1.html
     rules:
       includeSuspended: true
     same:
@@ -250,10 +273,13 @@ checks:
     source: https://www.jreast.co.jp/press/2025/niigata/20260225_ni01.pdf
     note: >-
       JR East runs replacement buses between 今泉 and 坂町 since 2022-08-12
-      (data/overrides.yaml marks the section suspended). At 米沢 the 奥羽本線 is 1435 mm
+      (data/overrides.yaml marks the section suspended). At 米沢 the 奥羽本線 is 1435
+      mm
       and the 1067 mm 米坂線 tracks do not meet it
-      (https://www.haisenryakuzu.net/documents/jr/east/yonesaka/#yonezawa), so 米坂線
-      reaches the 1067 mm JR network only through 坂町. JR East took the cars out of 今泉
+      (https://www.haisenryakuzu.net/documents/jr/east/yonesaka/#yonezawa), so
+      米坂線
+      reaches the 1067 mm JR network only through 坂町. JR East took the cars out
+      of 今泉
       in 2023 because they could not run to the depot by way of 坂町
       (https://www.jreast.co.jp/press/2023/sendai/20230413_s01.pdf).
     different:
@@ -284,7 +310,8 @@ checks:
   - name: 山形鉄道 joins 米坂線 at 今泉
     source: https://www.haisenryakuzu.net/documents/jr/east/yonesaka/#imaizumi
     note: >-
-      The 今泉 diagram draws switches between the 山形鉄道 tracks and 米坂線 on both sides
+      The 今泉 diagram draws switches between the 山形鉄道 tracks and 米坂線 on both
+      sides
       of the station.
     same:
       - station: 荒砥
@@ -292,7 +319,9 @@ checks:
         line: 米坂線
   - name: 陸羽西線 connects 新庄 and 余目
     unverified: true
-    note: Suspended from 2022-05 for road tunnel works; the current state is not verified.
+    note: >-
+      Suspended from 2022-05 for road tunnel works; the current state is not
+      verified.
     same:
       - station: 新庄
         gauge: '1067'
@@ -300,8 +329,8 @@ checks:
         line: 陸羽西線
       - 陸羽西線
 
-  # Connections to JR that the owner's table lists, checked on 2026-12-09 against track
-  # diagrams and news pages.
+  # Connections to JR that the owner's table lists, checked on 2026-12-09
+  # against track diagrams and news pages.
   - name: 津軽鉄道 connects to JR at 津軽五所川原
     source: https://trafficnews.jp/post/568899
     note: >-
@@ -312,7 +341,9 @@ checks:
       - 五能線
   - name: 弘南鉄道 弘南線 connects to JR at 弘前
     source: https://www.haisenryakuzu.net/documents/pr/konan/konan/
-    note: A non-electrified link from the 奥羽本線 yard joins 弘南 1番線 at 弘前; new cars come in over it.
+    note: >-
+      A non-electrified link from the 奥羽本線 yard joins 弘南 1番線 at 弘前; new cars
+      come in over it.
     same:
       - station: 黒石
       - station: 弘前
@@ -320,7 +351,8 @@ checks:
   - name: 弘南鉄道 大鰐線 connects to JR at 大鰐温泉
     source: https://www.haisenryakuzu.net/documents/pr/konan/owani/
     note: >-
-      At 大鰐温泉 a JR siding for maintenance vehicles runs into the 弘南 headshunt. The line is to be
+      At 大鰐温泉 a JR siding for maintenance vehicles runs into the 弘南 headshunt.
+      The line is to be
       suspended from 2028-04-01 (https://trafficnews.jp/post/592513).
     same:
       - station: 中央弘前
@@ -329,7 +361,8 @@ checks:
   - name: 福島交通 飯坂線 connects to JR at 福島
     source: https://www.haisenryakuzu.net/documents/pr/fukushimakotsu/iizaka/
     note: >-
-      A short non-electrified link joins a JR siding at 福島 to the 飯坂線; ex-東急 1000系 cars came to 福島
+      A short non-electrified link joins a JR siding at 福島 to the 飯坂線; ex-東急
+      1000系 cars came to 福島
       over JR in 2018 (https://tetsudo-ch.com/2437422.html).
     same:
       - station: 飯坂温泉
@@ -338,16 +371,21 @@ checks:
     unverified: true
     source: https://www.openstreetmap.org/changeset/170313293
     note: >-
-      The 2022 table said 岩手開発鉄道 connects at 盛. In OSM the yard tracks that joined it to the 三陸鉄道
-      side at 盛 (ways 1421625764, 1421625765 and 1421625767) are railway=abandoned and the crossover
-      (way 1421625766) railway=disused, since a 2025-08-11 edit that cites a survey and street-level
+      The 2022 table said 岩手開発鉄道 connects at 盛. In OSM the yard tracks that
+      joined it to the 三陸鉄道
+      side at 盛 (ways 1421625764, 1421625765 and 1421625767) are
+      railway=abandoned and the crossover
+      (way 1421625766) railway=disused, since a 2025-08-11 edit that cites a
+      survey and street-level
       imagery. No operator source says whether the rails are still in place.
     different:
       - 岩手開発鉄道赤崎線
       - 三陸鉄道リアス線
   - name: 秋田内陸縦貫鉄道 connects to JR at 鷹巣
     source: https://www.haisenryakuzu.net/documents/pr/akita-nairiku/
-    note: The 内陸線 joins the 奥羽本線 at the 前山 end of 鷹巣 (JR 鷹ノ巣); OSM names only the 内陸線 station.
+    note: >-
+      The 内陸線 joins the 奥羽本線 at the 前山 end of 鷹巣 (JR 鷹ノ巣); OSM names only the
+      内陸線 station.
     same:
       - station: 阿仁合
       - station: 鷹巣
@@ -355,14 +393,16 @@ checks:
   - name: Sendai subway 南北線 is separate from JR
     source: https://trafficnews.jp/post/129770
     note: >-
-      Its 3000系 cars came by ship and then by trailer to the depot, which is next to 富沢; no source
+      Its 3000系 cars came by ship and then by trailer to the depot, which is
+      next to 富沢; no source
       describes a link to JR.
     different:
       - station: 富沢
       - 東北本線
   - name: 福島臨海鉄道 connects to 常磐線 at 泉 (not in the 2022 table)
     unverified: true
-    note: Added to the owner's table; the current freight operation is not verified.
+    note: >-
+      Added to the owner's table; the current freight operation is not verified.
     same:
       - station: 小名浜
       - 常磐線
@@ -399,7 +439,9 @@ checks:
         gauge: '1435'
       - line: 東北新幹線
         gauge: '1435'
-  - name: Dual-gauge track joins the Shinkansen and 1067 mm networks in the dual mode
+  - name: >-
+      Dual-gauge track joins the Shinkansen and 1067 mm networks in the dual
+      mode
     rules:
       gaugeMode: dual
     same:
@@ -472,9 +514,11 @@ checks:
           - 141.5
           - 43.15
   - name: Sapporo subway 東西線 and 東豊線 are connected (2～3号連絡線)
-    source: https://www.city.sapporo.jp/somu/koho-shi/201204/documents/201204chuo03.pdf
+    source: >-
+      https://www.city.sapporo.jp/somu/koho-shi/201204/documents/201204chuo03.pdf
     note: >-
-      東豊線 cars reach the 西車両基地 through the connector from past さっぽろ to 西11丁目. OSM does not
+      東豊線 cars reach the 西車両基地 through the connector from past さっぽろ to 西11丁目.
+      OSM does not
       draw it; data/overrides.yaml joins the two lines.
     same:
       - line:
@@ -496,8 +540,10 @@ checks:
   - name: 日本最北端の線路 at 稚内 is a monument, not part of 宗谷本線
     source: https://trafficnews.jp/post/604328
     note: >-
-      The rails outside the 稚内 station building with the 日本最北端の線路 monument are a kept piece of
-      the old terminal track, apart from today's end of the line. OSM maps them as way 686316483
+      The rails outside the 稚内 station building with the 日本最北端の線路 monument are a
+      kept piece of
+      the old terminal track, apart from today's end of the line. OSM maps them
+      as way 686316483
       (railway=preserved, usage=tourism), 31.7 m from 宗谷本線 way 24373242.
     different:
       - 宗谷本線
