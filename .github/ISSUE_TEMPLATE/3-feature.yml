@@ -1,7 +1,7 @@
 name: 要望
 description: 新しい機能や、使い方の改善
 labels:
-  - enhancement
+  - 'type: feature'
 body:
   - type: textarea
     id: want

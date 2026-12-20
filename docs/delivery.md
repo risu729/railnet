@@ -21,6 +21,8 @@
 
 この repo は 2026-12-09 に risu729/senro として作り、同じ日に公開した。オーナーは 15:17 UTC（12-10 00:17 JST）に英語の名前 railnet を選び、repo の設定で名前を変えた。GitHub は古い名前から転送する。設定（マージの方法、`main` の ruleset、Actions の権限、secret scanning）は、まだオーナーのほかの repo に揃えていない。手本は risu729/nebus の [delivery の文書](https://github.com/risu729/nebus/blob/main/docs/delivery.md) にある。変えるにはオーナーの承認が要る。
 
+[不具合](../.github/ISSUE_TEMPLATE/1-bug.yml)と[線路のデータの誤り](../.github/ISSUE_TEMPLATE/2-data.yml)のフォームでは `type: bug`、[要望](../.github/ISSUE_TEMPLATE/3-feature.yml)のフォームでは `type: feature` を issue に付ける。PR には分類用のラベルを付けない（2026-12-20 17:02 UTC（12-21 02:02 JST）に記録）。
+
 ## デプロイ
 
 Web アプリと生成したデータは、Cloudflare Workers の静的アセットとして（[ADR 0003](adr/0003-static-tiles-on-workers-assets.md)）、1 つの Worker `railnet` が Custom Domain `railnet.takuk.me` で配信する。オーナーは 2026-12-09 15:42 UTC（12-10 00:42 JST）にこのホストを選んだ。`workers.dev` とプレビューの URL は無効にしている。
