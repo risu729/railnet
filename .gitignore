@@ -1,15 +1,15 @@
 # Dependencies and tool caches
-**/node_modules/
-**/.venv/
-**/__pycache__/
-**/.ruff_cache/
-**/.pytest_cache/
+node_modules/
+.venv/
+__pycache__/
+.ruff_cache/
+.pytest_cache/
 *.tsbuildinfo
 
 # Build output: tiles, graph and the web bundle are generated, never committed
-**/dist/
+dist/
 # cf's Build Output and local state (apps/web/.cloudflare/)
-**/.cloudflare/
+.cloudflare/
 
 # OpenStreetMap extracts and replication state (docs/data.md)
 *.osm.pbf
@@ -24,6 +24,8 @@
 .env.*
 !.env.example
 .dev.vars
+
+# Local mise and hk overrides
 mise.local.toml
 mise.local.lock
 hk.local.pkl
