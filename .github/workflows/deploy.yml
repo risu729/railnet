@@ -132,7 +132,8 @@ jobs:
               "(missing or expired). Run the Data build workflow on main again."
             exit 1
           fi
-          echo "Data from data build run ${run_id}: $(cat dist/latest.json)"
+          latest=$(cat dist/latest.json)
+          echo "Data from data build run ${run_id}: ${latest}"
       - name: Assemble the assets and write the Build Output
         run: mise run //apps/web:worker
       - name: Check the asset budget
