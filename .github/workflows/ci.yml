@@ -37,5 +37,6 @@ jobs:
       - name: Run all checks
         run: mise run check
         env:
-          # Read-only job token for arbitre's online lookups of upstream actions.
+          # Read-only job token for arbitre's online lookups of upstream
+          # actions.
           GITHUB_TOKEN: ${{ github.token }}

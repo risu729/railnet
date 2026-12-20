@@ -2,11 +2,11 @@
 # hokkaido-tohoku.yaml; the format is described in
 # pipeline/src/railnet_pipeline/expected.py.
 #
-# Each check says whether a railway's tracks physically join another railway's, as the
-# `source` shows (an operator, a newspaper or a 配線略図.net track diagram, checked on
-# 2026-12-09 and 2026-12-10). A link used only for deliveries counts as a join.
-# `unverified: true` marks the ones whose evidence is weak; they are reported but never
-# fail the build.
+# Each check says whether a railway's tracks physically join another railway's,
+# as the `source` shows (an operator, a newspaper or a 配線略図.net track diagram,
+# checked on 2026-12-09 and 2026-12-10). A link used only for deliveries counts
+# as a join. `unverified: true` marks the ones whose evidence is weak; they are
+# reported but never fail the build.
 bbox:
   - 134.2
   - 33.4
@@ -16,26 +16,33 @@ station_radius_m: 300
 checks:
   - name: 近江鉄道 joins JR at 彦根
     source: https://trafficnews.jp/post/570988
-    note: Ex-西武 cars came by rail and entered 近江鉄道 over the 授受線 at 彦根 in 2024 and 2025.
+    note: >-
+      Ex-西武 cars came by rail and entered 近江鉄道 over the 授受線 at 彦根 in 2024 and
+      2025.
     same:
       - 近江鉄道本線
       - 東海道本線
   - name: 信楽高原鐵道 is separate from JR at 貴生川
     source: https://www.haisenryakuzu.net/documents/pr/shigaraki/
-    note: The 信楽高原鐵道 track starts at a buffer stop at its platform; the old link has been removed.
+    note: >-
+      The 信楽高原鐵道 track starts at a buffer stop at its platform; the old link has
+      been removed.
     different:
       - 信楽高原鐵道信楽線
       - 草津線
   - name: The 1067 mm lines of 近鉄 (南大阪線, 吉野線, 長野線, 御所線) are separate from JR
     source: https://www.haisenryakuzu.net/documents/pr/kinki/minamiosaka/
     note: >-
-      Buffer stops at 吉野口, 柏原 and 河内長野; 橿原神宮前 has a bogie-exchange shed, not a 1067 mm link.
+      Buffer stops at 吉野口, 柏原 and 河内長野; 橿原神宮前 has a bogie-exchange shed, not a
+      1067 mm link.
     different:
       - 近畿日本鉄道南大阪線
       - 和歌山線
   - name: 近鉄田原本線 joins 橿原線 between 西田原本 and 田原本
     source: https://www.haisenryakuzu.net/documents/pr/kinki/tawaramoto/
-    note: OSM tags the connecting track (way 161037027) 1067 mm; data/overrides.yaml corrects it.
+    note: >-
+      OSM tags the connecting track (way 161037027) 1067 mm; data/overrides.yaml
+      corrects it.
     same:
       - 近畿日本鉄道田原本線
       - 近畿日本鉄道橿原線
@@ -65,7 +72,8 @@ checks:
   - name: 神戸電鉄 and 北条鉄道 are separate from JR and from each other
     source: https://www.haisenryakuzu.net/documents/pr/hojo/
     note: >-
-      Buffer stops at 三田 and 粟生 (https://www.haisenryakuzu.net/documents/pr/kobe/ao/); the 北条鉄道
+      Buffer stops at 三田 and 粟生
+      (https://www.haisenryakuzu.net/documents/pr/kobe/ao/); the 北条鉄道
       track at 粟生 starts at its own buffer stop.
     different:
       - 神戸電鉄粟生線
@@ -79,7 +87,9 @@ checks:
   - name: 和歌山電鐵 joins JR at 和歌山
     unverified: true
     source: https://www.haisenryakuzu.net/documents/pr/wakayama/
-    note: Read from the diagram only (a non-electrified link to a JR siding); no other source found.
+    note: >-
+      Read from the diagram only (a non-electrified link to a JR siding); no
+      other source found.
     same:
       - 和歌山電鐵貴志川線
       - 紀勢本線
@@ -94,7 +104,8 @@ checks:
     unverified: true
     source: https://www.haisenryakuzu.net/documents/pr/keihan/oto/#sanjo
     note: >-
-      Read from the diagram only: 鴨東線 ends at 出町柳 with buffer stops and draws no 叡山電鉄 track.
+      Read from the diagram only: 鴨東線 ends at 出町柳 with buffer stops and draws no
+      叡山電鉄 track.
       Both are
       1435 mm, and in OSM the tracks end 34 m apart.
     different:
@@ -102,9 +113,11 @@ checks:
       - 京阪電気鉄道京阪本線
   - name: 阪堺電車 上町線 is separate from Osaka Metro at 天王寺駅前 and 阿倍野
     unverified: true
-    source: https://www.haisenryakuzu.net/documents/metro/hankai/uemachi/#tennoji
+    source: >-
+      https://www.haisenryakuzu.net/documents/metro/hankai/uemachi/#tennoji
     note: >-
-      Read from the diagram only: 上町線 ends at 天王寺駅前 with no link to other track. Both are
+      Read from the diagram only: 上町線 ends at 天王寺駅前 with no link to other track.
+      Both are
       1435 mm, and in
       OSM the tram comes within 2 m of Osaka Metro track near 阿倍野.
     different:
@@ -116,17 +129,22 @@ checks:
     unverified: true
     source: https://www.haisenryakuzu.net/documents/pr/kinki/kyoto/#kyoto
     note: >-
-      Read from the diagram only: 近鉄京都線 ends at 京都 with buffer stops. Both are 1435 mm, and in OSM
-      the 近鉄 buffer stop (node 4426733061) is 2.6 m from the 東海道新幹線 viaduct above it.
+      Read from the diagram only: 近鉄京都線 ends at 京都 with buffer stops. Both are
+      1435 mm, and in OSM
+      the 近鉄 buffer stop (node 4426733061) is 2.6 m from the 東海道新幹線 viaduct
+      above it.
     different:
       - 近畿日本鉄道京都線
       - 東海道新幹線
   - name: 嵐電 is separate from 阪急京都線 at 四条大宮
     unverified: true
-    source: https://www.haisenryakuzu.net/documents/metro/keifuku/arashiyama/#shojoomiya
+    source: >-
+      https://www.haisenryakuzu.net/documents/metro/keifuku/arashiyama/#shojoomiya
     note: >-
-      Read from the diagram only: 嵐電 ends at 四条大宮 with buffer stops. Both are 1435 mm, and in OSM
-      the 嵐電 buffer stop (node 3254868462) is 26 m from the underground 阪急 track.
+      Read from the diagram only: 嵐電 ends at 四条大宮 with buffer stops. Both are
+      1435 mm, and in OSM
+      the 嵐電 buffer stop (node 3254868462) is 26 m from the underground 阪急
+      track.
     different:
       - 京福電気鉄道嵐山本線
       - 阪急電鉄京都線
@@ -134,17 +152,22 @@ checks:
     unverified: true
     source: https://www.haisenryakuzu.net/documents/pr/hankyu/kyoto/#shojaku
     note: >-
-      Read from the diagram only: the works has three-rail (1067/1435 mm) tracks but no link to JR.
-      In OSM the three-rail way 491500452 ends 14 m from the JR貨物 siding way 360558572.
+      Read from the diagram only: the works has three-rail (1067/1435 mm) tracks
+      but no link to JR.
+      In OSM the three-rail way 491500452 ends 14 m from the JR貨物 siding way
+      360558572.
     different:
       - 阪急電鉄京都線
       - 東海道本線
   - name: 近鉄生駒鋼索線 宝山寺線 and 山上線 are separate cable cars
     source: https://news.mynavi.jp/article/trivia-187/
     note: >-
-      "途中の宝山寺駅を境に運転系統が分離されており、鳥居前駅側が宝山寺線、生駒山上駅側が山上線となっている。" OSM names both 近畿日本鉄道生駒鋼索線, so
-      the check names the terminals. The two parallel funiculars of 宝山寺線 both reach 鳥居前, so no check
-      tells them apart; the split of node 7590692472 in data/overrides.yaml fails the build when it
+      "途中の宝山寺駅を境に運転系統が分離されており、鳥居前駅側が宝山寺線、生駒山上駅側が山上線となっている。" OSM names both
+      近畿日本鉄道生駒鋼索線, so
+      the check names the terminals. The two parallel funiculars of 宝山寺線 both
+      reach 鳥居前, so no check
+      tells them apart; the split of node 7590692472 in data/overrides.yaml
+      fails the build when it
       no longer changes anything.
     different:
       - station: 鳥居前

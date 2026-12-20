@@ -6,7 +6,8 @@ body:
   - type: markdown
     attributes:
       value: |-
-        線路の形・軌間・電化などが OpenStreetMap で間違っているときは、OSM で直すのがいちばん早い（次のデータのビルドで取り込まれる）。
+        線路の形・軌間・電化などは OpenStreetMap で直すのが最も早く、次のビルドで反映される。
+
         OSM で直せない誤りは、ここに書くと `data/overrides.yaml` で補正する。補正には、読む人が開ける出典が要る。
   - type: dropdown
     id: kind
