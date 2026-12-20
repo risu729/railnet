@@ -9,7 +9,7 @@
 - [`build-data.yml`](../.github/workflows/build-data.yml) は、毎週と手動の実行で、OpenStreetMap からデータを作って検証する（[データのビルド](#データのビルド)）。
 - [`refresh-osm.yml`](../.github/workflows/refresh-osm.yml) は、キャッシュした日本の抽出ファイルを更新するだけで、2 回のデータのビルドの間に毎週と、手動の実行で動く（[データのビルド](#データのビルド)）。
 - [`deploy.yml`](../.github/workflows/deploy.yml) は、`main` の先端を、最新のデータのビルドとともに Worker `railnet` にデプロイする（[デプロイ](#デプロイ)）。
-- [`mise-audit.yml`](../.github/workflows/mise-audit.yml) は、すべての PR、main へのすべての push、毎日の実行（03:41 UTC（12:41 JST））、手動の実行で、`mise.toml` の道具の版の既知の脆弱性を `mise audit --no-global --format sarif` で調べ、コードスキャン（カテゴリ `mise-audit`）にアラートとして上げる。道具は入れず、`mise.lock` の版を読む。見つかった脆弱性ではジョブは失敗せず、失敗するのは調べられなかったときだけ。`mise upgrade --vulnerable` で該当する道具を上げる。脆弱性の情報源が無い道具（`conda:tippecanoe`）は「not checked」と出て調べない。ワークフローは risu729/github-notification-cleanup・risu729/renovate-config・risu729/tsconfigs のものと同じ中身にする。`CI Check` には入れない。
+- [`mise-audit.yml`](../.github/workflows/mise-audit.yml) の `Audit mise tools` は、mise の TOML ファイル・`mise.lock`・このワークフローを変更した PR、main へのすべての push、毎日（03:41 UTC（12:41 JST））、手動実行で動く。`mise audit --no-global --monorepo --format sarif` でルートと各プロジェクトの道具の版を調べ、結果をコードスキャン（カテゴリ `mise-audit`）に送る。道具を追加・更新したら警告とアラートを確認する。脆弱性の検出ではマージを止めず、監査が完了しなかったときはジョブが失敗する。情報源がない `conda:tippecanoe` は対象外。
 
 どのワークフローも `permissions: {}` から始め、各ジョブに要るものだけを与える。action はリリースのタグ（`actions/checkout@v7.0.1`）で参照し、`.github/workflows/actions.lock` が各タグのコミットを記録する。arbitre と gh-actions-lock で確かめる。
 
