@@ -17,7 +17,9 @@ def _parser() -> argparse.ArgumentParser:
 
     def outputs(sub: argparse.ArgumentParser) -> None:
         sub.add_argument("--dist", type=Path, default=Path("dist"), help="published output (default: dist)")
-        sub.add_argument("--work", type=Path, default=Path("work"), help="intermediate files (default: work)")
+        sub.add_argument(
+            "--work", type=Path, default=Path("build/railnet"), help="intermediate files (default: build/railnet)"
+        )
 
     build = commands.add_parser("build", help="extract, build the graph, write the graph files and the report")
     build.add_argument("input", type=Path, help="an .osm.pbf or .osm file")

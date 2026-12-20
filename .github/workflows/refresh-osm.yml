@@ -21,7 +21,7 @@ defaults:
 
 # The same extract steps as in build-data.yml; keep them in step.
 env:
-  EXTRACT: work/osm/japan-latest.osm.pbf
+  EXTRACT: .cache/osm/japan-latest.osm.pbf
 
 jobs:
   refresh:

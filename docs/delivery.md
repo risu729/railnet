@@ -64,7 +64,7 @@ GitHub の Environment `production` からデプロイできるブランチは `
 [`build-data.yml`](../.github/workflows/build-data.yml) は毎週（月曜 19:23 UTC（火曜 04:23 JST））と手動の実行で動く。その `Build and validate` のジョブは次のことをする。
 
 1. 日本の抽出ファイルを Actions のキャッシュから戻し、`railnet-pipeline update-extract` を動かす。これは `pyosmium-up-to-date` でファイルを更新し、ファイルが無いか、読めないか、更新するには古すぎるときだけ `https://download.geofabrik.de/asia/japan-latest.osm.pbf` を落とす（[データ](data.md#openstreetmap-の抽出ファイル)）。ファイルは、変わったときだけキャッシュ（キーは `osm-japan-<run id>-<run attempt>`）に保存する。
-2. この repo の `main` で、定期か手動で始まったこのワークフローの最後に成功した実行の `networks` のアーティファクト（`work/networks.json`）を、網の比較の基準として落とす（`actions: read`）。それが無いか、アーティファクトが無いか期限切れのときは、基準なしでビルドし、報告にそう書く。
+2. この repo の `main` で、定期か手動で始まったこのワークフローの最後に成功した実行の `networks` のアーティファクト（`build/railnet/networks.json`）を、網の比較の基準として落とす（`actions: read`）。それが無いか、アーティファクトが無いか期限切れのときは、基準なしでビルドし、報告にそう書く。
 3. `mise run //pipeline:build` と `mise run //pipeline:tiles` を `/usr/bin/time -v` の下で動かし、最大のメモリ（`Maximum resident set size`）をログに出す（[データ](data.md#検証)）。
 4. 報告を実行のページとログに出し（落とさずに読めるよう、常に）、`report` のアーティファクトを上げ（常に）、ビルドが通ったときは `networks` と `dist` のアーティファクトも上げる。
 

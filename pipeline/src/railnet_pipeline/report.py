@@ -37,7 +37,7 @@ class DiffLimits:
 
 def network_snapshot(build: BuildResult, build_id: str) -> dict[str, Any]:
     """The networks under the default rules with the OSM way IDs in each, written to
-    work/networks.json so that the next build can compare against it."""
+    build/railnet/networks.json so that the next build can compare against it."""
     graph = build.graph
     result = compute_networks(graph, Rules())
     ways: dict[int, set[int]] = defaultdict(set)
