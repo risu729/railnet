@@ -25,7 +25,7 @@ defaults:
     shell: bash
 
 env:
-  EXTRACT: work/osm/japan-latest.osm.pbf
+  EXTRACT: .cache/osm/japan-latest.osm.pbf
 
 jobs:
   build:
@@ -84,7 +84,7 @@ jobs:
           if [[ -z "${run_id}" ]]; then
             echo "::warning::No baseline: no successful run on main was found; the report skips" \
               "the network comparison."
-          elif ! gh run download "${run_id}" --name networks --dir work/previous; then
+          elif ! gh run download "${run_id}" --name networks --dir "${RUNNER_TEMP}/previous"; then
             echo "::warning::No baseline: run ${run_id} has no networks artifact (missing or" \
               "expired); the report skips the network comparison."
           fi
@@ -93,8 +93,8 @@ jobs:
           ACCEPT_CHANGES: ${{ inputs.accept_changes }}
         run: |-
           args=()
-          if [[ -f work/previous/networks.json ]]; then
-            args+=(--previous work/previous/networks.json)
+          if [[ -f "${RUNNER_TEMP}/previous/networks.json" ]]; then
+            args+=(--previous "${RUNNER_TEMP}/previous/networks.json")
           fi
           if [[ "${ACCEPT_CHANGES}" == true ]]; then
             args+=(--accept-changes)
@@ -106,12 +106,12 @@ jobs:
         # On the run page and in the log, so that it can be read without downloading
         # the artifact. GitHub caps a step summary at 1 MiB.
         run: |-
-          if [[ -f work/report.md ]]; then
-            head -c 1000000 work/report.md >> "${GITHUB_STEP_SUMMARY}"
+          if [[ -f build/railnet/report.md ]]; then
+            head -c 1000000 build/railnet/report.md >> "${GITHUB_STEP_SUMMARY}"
             # OSM names could start a line with `::`; stop workflow commands around them.
             token="$(uuidgen)"
             echo "::stop-commands::${token}"
-            cat work/report.md
+            cat build/railnet/report.md
             echo "::${token}::"
           fi
       - name: Build the tiles and check the asset budget
@@ -122,16 +122,16 @@ jobs:
         with:
           name: report
           path: |-
-            work/report.md
-            work/report.json
-            work/build.json
-            work/budget.json
+            build/railnet/report.md
+            build/railnet/report.json
+            build/railnet/build.json
+            build/railnet/budget.json
           if-no-files-found: ignore
       - name: Upload the network snapshot
         uses: actions/upload-artifact@v7.0.2
         with:
           name: networks
-          path: work/networks.json
+          path: build/railnet/networks.json
           if-no-files-found: error
       - name: Upload the published files
         uses: actions/upload-artifact@v7.0.2

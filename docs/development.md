@@ -52,13 +52,13 @@ Web アプリの `tsconfig.json` は、共通の [risu729/tsconfigs](https://git
 | タスク | すること |
 | --- | --- |
 | `mise run //pipeline:test` | 合成のフィクスチャで pytest。tippecanoe の実行とファイルの上限（budget）の確認を含む |
-| `mise run //pipeline:build -- <input.osm.pbf> [--previous <networks.json>] [--accept-changes]` | 抽出し、グラフを作り、`dist/graph/<build_id>/`・`work/segments.geojsonseq`・`work/boundaries.geojsonseq`・`work/networks.json`・`work/report.md` を書く。検証が失敗すると 1 で終わる |
+| `mise run //pipeline:build -- <input.osm.pbf> [--previous <networks.json>] [--accept-changes]` | 抽出し、グラフを作り、`dist/graph/<build_id>/`・`build/railnet/segments.geojsonseq`・`build/railnet/boundaries.geojsonseq`・`build/railnet/networks.json`・`build/railnet/report.md` を書く。検証が失敗すると 1 で終わる |
 | `mise run //pipeline:tiles` | 最後のビルドを `dist/tiles/<build_id>/` にタイル化し、上限を確かめ、`dist/latest.json` を書く。tippecanoe がズーム 12 で地物を落とさなければならないときは失敗する |
 | `mise run //pipeline:update-extract -- <extract.osm.pbf>` | `pyosmium-up-to-date` で抽出ファイルを更新し、要るときだけ落とす。`downloaded`・`updated`・`unchanged` を出す（[データ](data.md#openstreetmap-の抽出ファイル)） |
 | `mise run //pipeline:fixture` | `tests/fixtures/mini.osm` から `tests/fixtures/expected-graph/` を作り直す |
 | `mise run //pipeline:ci` | CI がパイプラインで動かすものすべて |
 
-`build` は、`--overrides`・`--no-overrides`・`--expected` で指定しない限り `data/overrides.yaml` とすべての `data/expected/*.yaml` を読み、`--dist` と `--work` で指定しない限り `dist/` と `work/` に書く（どちらも Git で無視する）。`railnet-pipeline budget` は `dist/` だけを確かめる。ファイルは 20,000 個まで（Workers の無料プラン）、1 ファイル 25 MiB まで。本物の抽出ファイルを手元で試すには、Geofabrik から地域のファイルを一度落とし（地域のファイルは境で繋ぎ目を切り、それが報告に出る）、それで `build` と `tiles` を動かす。
+`build` は、`--overrides`・`--no-overrides`・`--expected` で指定しない限り `data/overrides.yaml` とすべての `data/expected/*.yaml` を読み、`--dist` と `--work` で指定しない限り `dist/` と `build/railnet/` に書く（どちらも Git で無視する）。`railnet-pipeline budget` は `dist/` だけを確かめる。ファイルは 20,000 個まで（Workers の無料プラン）、1 ファイル 25 MiB まで。本物の抽出ファイルを手元で試すには、Geofabrik から地域のファイルを一度落とし（地域のファイルは境で繋ぎ目を切り、それが報告に出る）、それで `build` と `tiles` を動かす。
 
 ビルドの流れ：
 

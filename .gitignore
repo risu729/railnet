@@ -16,7 +16,8 @@
 *.osc.gz
 *.mbtiles
 *.pmtiles
-work/
+/.cache/osm/
+/build/railnet/
 
 # Local overrides and secrets
 .env
