@@ -145,7 +145,11 @@ class ExpectedFile:
 def _bbox(value: Any, where: str) -> tuple[float, float, float, float] | None:
     if value is None:
         return None
-    if not (isinstance(value, list) and len(value) == 4 and all(isinstance(v, int | float) for v in value)):
+    if not (
+        isinstance(value, list)
+        and len(value) == 4
+        and all(isinstance(v, int | float) for v in value)
+    ):
         raise ExpectedError(f"{where}: bbox is [min lon, min lat, max lon, max lat]")
     return (float(value[0]), float(value[1]), float(value[2]), float(value[3]))
 
@@ -154,7 +158,9 @@ def _ref(value: Any, default_bbox: tuple | None, where: str) -> Ref:
     if isinstance(value, str):
         value = {"line": value}
     if not isinstance(value, dict) or not ({"line", "station"} & set(value)):
-        raise ExpectedError(f"{where}: a reference is a line name or a mapping with line or station")
+        raise ExpectedError(
+            f"{where}: a reference is a line name or a mapping with line or station"
+        )
     unknown = set(value) - _REF_KEYS
     if unknown:
         raise ExpectedError(f"{where}: unknown keys {sorted(unknown)}")
@@ -178,16 +184,24 @@ def _at(value: dict, bbox: tuple | None, where: str) -> tuple[float, float] | No
     the reference's bbox (a swapped lon and lat would not)."""
     if "at" not in value:
         if "source" in value:
-            raise ExpectedError(f"{where}: source documents an `at` point and needs one")
+            raise ExpectedError(
+                f"{where}: source documents an `at` point and needs one"
+            )
         return None
     at = value["at"]
     if "station" not in value:
         raise ExpectedError(f"{where}: at locates a station and needs station")
-    if not (isinstance(at, list) and len(at) == 2 and all(isinstance(v, int | float) for v in at)):
+    if not (
+        isinstance(at, list)
+        and len(at) == 2
+        and all(isinstance(v, int | float) for v in at)
+    ):
         raise ExpectedError(f"{where}: at is [lon, lat]")
     source = value.get("source")
     if not (isinstance(source, str) and source.startswith(("http://", "https://"))):
-        raise ExpectedError(f"{where}: at needs a source: an http or https URL for the coordinates")
+        raise ExpectedError(
+            f"{where}: at needs a source: an http or https URL for the coordinates"
+        )
     point = (float(at[0]), float(at[1]))
     if not _inside([point], bbox):
         raise ExpectedError(f"{where}: at {list(point)} lies outside the bbox")
@@ -207,7 +221,9 @@ def _known_breaks(data: Any, origin: str) -> list[KnownBreak]:
             raise ExpectedError(f"{where}: unknown keys {sorted(unknown)}")
         nodes = entry.get("node")
         nodes = nodes if isinstance(nodes, list) else [nodes]
-        if not nodes or any(not isinstance(n, int) or isinstance(n, bool) or n <= 0 for n in nodes):
+        if not nodes or any(
+            not isinstance(n, int) or isinstance(n, bool) or n <= 0 for n in nodes
+        ):
             raise ExpectedError(f"{where}: node is an OSM node ID or a list of them")
         unverified = entry.get("unverified", False)
         if not isinstance(unverified, bool):
@@ -226,31 +242,54 @@ def _known_breaks(data: Any, origin: str) -> list[KnownBreak]:
 
 def parse_expected(data: Any, origin: str) -> ExpectedFile:
     if not isinstance(data, dict) or not ("checks" in data or "gauge_breaks" in data):
-        raise ExpectedError(f"{origin}: expected a mapping with a `checks` or `gauge_breaks` list")
+        raise ExpectedError(
+            f"{origin}: expected a mapping with a `checks` or `gauge_breaks` list"
+        )
     if not isinstance(data.get("checks", []), list):
         raise ExpectedError(f"{origin}: checks is a list")
     unknown = set(data) - {"bbox", "station_radius_m", "checks", "gauge_breaks"}
     if unknown:
         raise ExpectedError(f"{origin}: unknown keys {sorted(unknown)}")
     default_bbox = _bbox(data.get("bbox"), origin)
-    result = ExpectedFile(origin, radius_m=float(data.get("station_radius_m", DEFAULT_RADIUS_M)))
+    result = ExpectedFile(
+        origin, radius_m=float(data.get("station_radius_m", DEFAULT_RADIUS_M))
+    )
     if "gauge_breaks" in data:
         result.gauge_breaks = _known_breaks(data["gauge_breaks"], origin)
     for index, entry in enumerate(data.get("checks", [])):
         where = f"{origin} checks[{index}]"
         if not isinstance(entry, dict) or not isinstance(entry.get("name"), str):
             raise ExpectedError(f"{where}: each check needs a name")
-        unknown = set(entry) - {"name", "rules", "unverified", "allow_missing", "note", "source", *KINDS_OF_CHECK}
+        unknown = set(entry) - {
+            "name",
+            "rules",
+            "unverified",
+            "allow_missing",
+            "note",
+            "source",
+            *KINDS_OF_CHECK,
+        }
         if unknown:
             raise ExpectedError(f"{where}: unknown keys {sorted(unknown)}")
         kinds = [k for k in KINDS_OF_CHECK if k in entry]
-        if len(kinds) != 1 or not isinstance(entry[kinds[0]], list) or not entry[kinds[0]]:
-            raise ExpectedError(f"{where}: needs one non-empty list of same, different or absent")
-        refs = [_ref(r, default_bbox, f"{where} {kinds[0]}[{i}]") for i, r in enumerate(entry[kinds[0]])]
+        if (
+            len(kinds) != 1
+            or not isinstance(entry[kinds[0]], list)
+            or not entry[kinds[0]]
+        ):
+            raise ExpectedError(
+                f"{where}: needs one non-empty list of same, different or absent"
+            )
+        refs = [
+            _ref(r, default_bbox, f"{where} {kinds[0]}[{i}]")
+            for i, r in enumerate(entry[kinds[0]])
+        ]
         # One line reference is enough for `same`: the line must lie in one network.
         single_line = kinds[0] == "same" and len(refs) == 1 and refs[0].station is None
         if kinds[0] != "absent" and len(refs) < 2 and not single_line:
-            raise ExpectedError(f"{where}: {kinds[0]} needs at least two references, or `same` one line")
+            raise ExpectedError(
+                f"{where}: {kinds[0]} needs at least two references, or `same` one line"
+            )
         try:
             rules = Rules.from_mapping(entry.get("rules"))
         except (TypeError, ValueError) as error:
@@ -283,12 +322,20 @@ def load_expected(path: Path) -> ExpectedFile:
 def _inside(coords: list[tuple[float, float]], bbox: tuple | None) -> bool:
     if bbox is None:
         return True
-    return any(bbox[0] <= lon <= bbox[2] and bbox[1] <= lat <= bbox[3] for lon, lat in coords)
+    return any(
+        bbox[0] <= lon <= bbox[2] and bbox[1] <= lat <= bbox[3] for lon, lat in coords
+    )
 
 
 def _cells(box: tuple[float, float, float, float]) -> list[tuple[int, int]]:
-    x0, y0 = math.floor(box[0] / _STATION_CELL_DEG), math.floor(box[1] / _STATION_CELL_DEG)
-    x1, y1 = math.floor(box[2] / _STATION_CELL_DEG), math.floor(box[3] / _STATION_CELL_DEG)
+    x0, y0 = (
+        math.floor(box[0] / _STATION_CELL_DEG),
+        math.floor(box[1] / _STATION_CELL_DEG),
+    )
+    x1, y1 = (
+        math.floor(box[2] / _STATION_CELL_DEG),
+        math.floor(box[3] / _STATION_CELL_DEG),
+    )
     return [(x, y) for x in range(x0, x1 + 1) for y in range(y0, y1 + 1)]
 
 
@@ -347,7 +394,11 @@ class Resolver:
         """The segments of a reference, and whether its line or station exists at all."""
         segments = self.build.segments
         if ref.station is None:
-            found = {s for s in self._line_segments(ref.line) if _inside(segments[s].coords, ref.bbox)}
+            found = {
+                s
+                for s in self._line_segments(ref.line)
+                if _inside(segments[s].coords, ref.bbox)
+            }
             return found, bool(found)
         allowed = self._line_segments(ref.line) if ref.line else None
         points = self._station_points(ref)
@@ -356,12 +407,20 @@ class Resolver:
         margin_lon = margin_lat * 2  # generous at Japan's latitudes
         found: set[int] = set()
         for point in points:
-            box = (point[0] - margin_lon, point[1] - margin_lat, point[0] + margin_lon, point[1] + margin_lat)
+            box = (
+                point[0] - margin_lon,
+                point[1] - margin_lat,
+                point[0] + margin_lon,
+                point[1] + margin_lat,
+            )
             candidates = {s for cell in _cells(box) for s in self.grid.get(cell, ())}
             for index in candidates:
                 if allowed is not None and index not in allowed:
                     continue
-                if point_line_distance_m(point, segments[index].coords) <= self.radius_m:
+                if (
+                    point_line_distance_m(point, segments[index].coords)
+                    <= self.radius_m
+                ):
                     found.add(index)
         return found, exists
 
@@ -379,7 +438,11 @@ def _network_name(build: BuildResult, networks: Result, net: int) -> str:
 
 
 def _line_lengths(
-    build: BuildResult, networks: Result, segments: set[int], bits: int | None, common: int
+    build: BuildResult,
+    networks: Result,
+    segments: set[int],
+    bits: int | None,
+    common: int,
 ) -> tuple[float, dict[int, float]]:
     """Enabled length in km of a line reference inside network `common`, and outside it
     by network. A block in several networks counts as inside when one of them is
@@ -399,12 +462,17 @@ def _line_lengths(
 
 
 def _check_same(
-    build: BuildResult, networks: Result, check: Check, found: list[set[int]], reached: list[set[int]]
+    build: BuildResult,
+    networks: Result,
+    check: Check,
+    found: list[set[int]],
+    reached: list[set[int]],
 ) -> CheckResult:
     candidates = set.intersection(*reached)
     if not candidates:
         detail = "split across networks: " + "; ".join(
-            f"{ref.label()} -> {sorted(nets)}" for ref, nets in zip(check.refs, reached, strict=True)
+            f"{ref.label()} -> {sorted(nets)}"
+            for ref, nets in zip(check.refs, reached, strict=True)
         )
         return CheckResult(check, False, detail)
     lines = [
@@ -414,7 +482,10 @@ def _check_same(
     ]
 
     def covered(net: int) -> float:
-        return sum(_line_lengths(build, networks, segs, bits, net)[0] for _, segs, bits in lines)
+        return sum(
+            _line_lengths(build, networks, segs, bits, net)[0]
+            for _, segs, bits in lines
+        )
 
     common = min(candidates, key=lambda net: (-covered(net), net))
     problems: list[str] = []
@@ -426,12 +497,17 @@ def _check_same(
         total = inside + sum(strays.values())
         if total and inside / total < SAME_MIN_SHARE:
             pieces = ", ".join(
-                f"{km:.1f} km in {_network_name(build, networks, net)}" for net, km in sorted(strays.items())
+                f"{km:.1f} km in {_network_name(build, networks, net)}"
+                for net, km in sorted(strays.items())
             )
-            problems.append(f"{ref.label()}: {inside / total:.0%} of {total:.1f} km in the common network; {pieces}")
+            problems.append(
+                f"{ref.label()}: {inside / total:.0%} of {total:.1f} km in the common network; {pieces}"
+            )
     if problems:
         common_name = _network_name(build, networks, common)
-        return CheckResult(check, False, f"lines broken outside {common_name}: " + "; ".join(problems))
+        return CheckResult(
+            check, False, f"lines broken outside {common_name}: " + "; ".join(problems)
+        )
     detail = "one network"
     if ignored:
         detail += f" (ignored {ignored:.2f} km of fragments under {FRAGMENT_KM:g} km elsewhere)"
@@ -455,25 +531,51 @@ def evaluate(build: BuildResult, expected: ExpectedFile) -> list[CheckResult]:
             found.append(segments)
             exists.append(present)
             blocks = {build.segments[s].block for s in segments}
-            reached.append({net for b in blocks for net in networks.networks_of(b, bits)})
-        missing = [ref.label() for ref, present in zip(check.refs, exists, strict=True) if not present]
+            reached.append(
+                {net for b in blocks for net in networks.networks_of(b, bits)}
+            )
+        missing = [
+            ref.label()
+            for ref, present in zip(check.refs, exists, strict=True)
+            if not present
+        ]
         if check.kind == "absent":
-            present = [ref.label() for ref, nets in zip(check.refs, reached, strict=True) if nets]
+            present = [
+                ref.label()
+                for ref, nets in zip(check.refs, reached, strict=True)
+                if nets
+            ]
             if present:
                 results.append(CheckResult(check, False, f"present: {present}"))
             elif missing and not check.allow_missing:
-                results.append(CheckResult(check, False, f"not found in the build: {missing}"))
+                results.append(
+                    CheckResult(check, False, f"not found in the build: {missing}")
+                )
             else:
                 detail = f"absent (not found: {missing})" if missing else "absent"
                 results.append(CheckResult(check, True, detail))
             continue
         if any(not segments for segments in found):
-            unresolved = [ref.label() for ref, segments in zip(check.refs, found, strict=True) if not segments]
-            results.append(CheckResult(check, False, f"not found in the build: {unresolved}"))
+            unresolved = [
+                ref.label()
+                for ref, segments in zip(check.refs, found, strict=True)
+                if not segments
+            ]
+            results.append(
+                CheckResult(check, False, f"not found in the build: {unresolved}")
+            )
             continue
-        disabled = [ref.label() for ref, nets in zip(check.refs, reached, strict=True) if not nets]
+        disabled = [
+            ref.label()
+            for ref, nets in zip(check.refs, reached, strict=True)
+            if not nets
+        ]
         if disabled:
-            results.append(CheckResult(check, False, f"no enabled track under these rules: {disabled}"))
+            results.append(
+                CheckResult(
+                    check, False, f"no enabled track under these rules: {disabled}"
+                )
+            )
             continue
         if check.kind == "same":
             results.append(_check_same(build, networks, check, found, reached))
@@ -484,5 +586,9 @@ def evaluate(build: BuildResult, expected: ExpectedFile) -> list[CheckResult]:
                 for j in range(i + 1, len(reached))
                 if reached[i] & reached[j]
             ]
-            results.append(CheckResult(check, not shared, f"connected: {shared}" if shared else "separate"))
+            results.append(
+                CheckResult(
+                    check, not shared, f"connected: {shared}" if shared else "separate"
+                )
+            )
     return results

@@ -47,9 +47,13 @@ class Rules:
         if unknown:
             raise ValueError(f"unknown rules {sorted(unknown)}")
         if values.get("gaugeMode", "per") not in GAUGE_MODES:
-            raise ValueError(f"gaugeMode must be per or dual, got {values['gaugeMode']!r}")
+            raise ValueError(
+                f"gaugeMode must be per or dual, got {values['gaugeMode']!r}"
+            )
         if values.get("powerMode", "any") not in POWER_MODES:
-            raise ValueError(f"powerMode must be any, current or system, got {values['powerMode']!r}")
+            raise ValueError(
+                f"powerMode must be any, current or system, got {values['powerMode']!r}"
+            )
         for name, value in values.items():
             if name not in ("gaugeMode", "powerMode") and not isinstance(value, bool):
                 raise ValueError(f"{name} must be true or false")
@@ -74,7 +78,11 @@ class Result:
 
     def networks_of(self, block: int, gauge_bits: int | None = None) -> set[int]:
         """Networks a block belongs to, optionally only through the given gauge bits."""
-        return {net for bit, net in self.by_gauge[block] if gauge_bits is None or gauge_bits >> bit & 1}
+        return {
+            net
+            for bit, net in self.by_gauge[block]
+            if gauge_bits is None or gauge_bits >> bit & 1
+        }
 
 
 def enabled(graph: Graph, block: int, rules: Rules) -> bool:
@@ -99,15 +107,23 @@ def _power_masks(graph: Graph, mode: PowerMode) -> list[int]:
         return list(graph.block_power)
     currents = sorted({power_current(p) for p in graph.powers})
     bit_of = [1 << currents.index(power_current(p)) for p in graph.powers]
-    return [sum(bit for i, bit in enumerate(bit_of) if mask >> i & 1) for mask in graph.block_power]
+    return [
+        sum(bit for i, bit in enumerate(bit_of) if mask >> i & 1)
+        for mask in graph.block_power
+    ]
 
 
-def passable(graph: Graph, a: int, b: int, rules: Rules, power: list[int] | None) -> bool:
+def passable(
+    graph: Graph, a: int, b: int, rules: Rules, power: list[int] | None
+) -> bool:
     """Whether a link lets the same car run on: the electrification and the drive
     match as far as the rules require (docs/connectivity.md#ルール)."""
     if power is not None and not power[a] & power[b]:
         return False
-    return not (rules.splitLinear and (graph.block_flags[a] ^ graph.block_flags[b]) & FLAG_LINEAR_MOTOR)
+    return not (
+        rules.splitLinear
+        and (graph.block_flags[a] ^ graph.block_flags[b]) & FLAG_LINEAR_MOTOR
+    )
 
 
 def compute_networks(graph: Graph, rules: Rules | None = None) -> Result:

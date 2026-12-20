@@ -5,7 +5,13 @@ import pytest
 from conftest import block_of_way, build_osm, rail
 
 LAT = 40.0
-NODES = {1: (140.0, LAT), 2: (140.001, LAT), 3: (140.002, LAT), 4: (140.001, LAT - 0.001), 5: (140.001, LAT + 0.001)}
+NODES = {
+    1: (140.0, LAT),
+    2: (140.001, LAT),
+    3: (140.002, LAT),
+    4: (140.001, LAT - 0.001),
+    5: (140.001, LAT + 0.001),
+}
 
 
 def _cross(tmp_path, upper: dict[str, str], lower: dict[str, str] | None = None):
@@ -67,7 +73,9 @@ def test_a_line_that_continues_off_a_bridge_still_joins(tmp_path):
     assert build.grade_separated_nodes == []
 
 
-def test_a_way_that_ends_where_a_way_on_another_level_passes_through_still_joins(tmp_path):
+def test_a_way_that_ends_where_a_way_on_another_level_passes_through_still_joins(
+    tmp_path,
+):
     """Way 2 passes node 2 on a bridge, where ways 1 and 3 end at ground level: a switch
     whose ways were tagged with different levels, as often at the ends of subway
     sidings, so it stays a join."""
@@ -81,9 +89,13 @@ def test_a_way_that_ends_where_a_way_on_another_level_passes_through_still_joins
     assert _joined(build)
 
 
-def test_a_force_split_where_ways_on_different_levels_pass_through_is_reported(tmp_path):
+def test_a_force_split_where_ways_on_different_levels_pass_through_is_reported(
+    tmp_path,
+):
     ways = {1: ([1, 2, 3], rail()), 2: ([4, 2, 5], rail(bridge="yes", layer="1"))}
-    overrides = [{"node": 2, "force_split": True, "source": "https://example.com/diagram"}]
+    overrides = [
+        {"node": 2, "force_split": True, "source": "https://example.com/diagram"}
+    ]
     build = build_osm(tmp_path / "a.osm.pbf", NODES, ways, overrides=overrides)
     assert build.override_problems == [
         "force_split 2: every way passes through and they are on different levels, so the node is already a crossing"
@@ -93,8 +105,15 @@ def test_a_force_split_where_ways_on_different_levels_pass_through_is_reported(t
 
 def test_a_force_split_on_one_level_is_not_reported(tmp_path):
     ways = {1: ([1, 2, 3], rail()), 2: ([4, 2, 5], rail())}
-    overrides = [{"node": 2, "force_split": True, "source": "https://example.com/diagram"}]
-    assert build_osm(tmp_path / "a.osm.pbf", NODES, ways, overrides=overrides).override_problems == []
+    overrides = [
+        {"node": 2, "force_split": True, "source": "https://example.com/diagram"}
+    ]
+    assert (
+        build_osm(
+            tmp_path / "a.osm.pbf", NODES, ways, overrides=overrides
+        ).override_problems
+        == []
+    )
 
 
 def test_a_way_that_ends_where_ways_on_other_levels_cross_still_joins(tmp_path):
@@ -115,12 +134,18 @@ def test_no_automatic_join_next_to_a_grade_separated_node(tmp_path):
     """A dangling end 1.1 m from way 1 and about 4 m from node 2, where way 2 passes
     over way 1, is not snapped, as next to a crossing."""
     nodes = {**NODES, 6: (140.00104, LAT + 0.00001), 7: (140.0011, LAT + 0.001)}
-    ways = {1: ([1, 2, 3], rail()), 2: ([4, 2, 5], rail(bridge="yes", layer="1")), 3: ([6, 7], rail())}
+    ways = {
+        1: ([1, 2, 3], rail()),
+        2: ([4, 2, 5], rail(bridge="yes", layer="1")),
+        3: ([6, 7], rail()),
+    }
     build = build_osm(tmp_path / "a.osm.pbf", nodes, ways)
     assert build.grade_separated_nodes == [2]
     assert build.auto_joins == []
     ways[2] = ([4, 2, 5], rail())
-    assert [join.way for join in build_osm(tmp_path / "b.osm.pbf", nodes, ways).auto_joins] == [3]
+    assert [
+        join.way for join in build_osm(tmp_path / "b.osm.pbf", nodes, ways).auto_joins
+    ] == [3]
 
 
 @pytest.mark.parametrize(

@@ -19,7 +19,13 @@ from .model import (
 
 SIDING_SERVICES = frozenset({"siding", "yard", "spur", "crossover"})
 # Operators whose own lines carry no passengers: JR Freight and the port railways.
-FREIGHT_OPERATORS = ("日本貨物鉄道", "JR貨物", "ＪＲ貨物", "臨海鉄道", "Japan Freight Railway")
+FREIGHT_OPERATORS = (
+    "日本貨物鉄道",
+    "JR貨物",
+    "ＪＲ貨物",
+    "臨海鉄道",
+    "Japan Freight Railway",
+)
 # Tags that mark a rubber-tyred guideway (AGT, rubber-tyred subways).
 RUBBER_TYRE_TAGS = (("rubber_tyres", "yes"), ("tyres", "rubber"), ("wheels", "rubber"))
 STATION_RAILWAY = frozenset({"station", "halt"})
@@ -77,7 +83,9 @@ def is_abolished(tags: Mapping[str, str], as_of: str = "") -> bool:
     and an override with `status` can bring it back."""
     railway = tags.get("railway")
     disused = tags.get("disused:railway")
-    is_disused = (railway == "disused" and disused in (None, *KINDS)) or (railway is None and disused in KINDS)
+    is_disused = (railway == "disused" and disused in (None, *KINDS)) or (
+        railway is None and disused in KINDS
+    )
     end = tags.get("end_date", "").strip()
     # Partial dates such as `2019` or `2005-08` compare before any day of that period.
     return is_disused and bool(end) and (not as_of or end[:10] <= as_of)
@@ -131,7 +139,11 @@ def gauges_from_tags(tags: Mapping[str, str], kind: str) -> frozenset[str] | Non
 def unreadable_gauge(tags: Mapping[str, str], kind: str) -> str | None:
     """The raw `gauge` value when the pipeline reads it only in part or not at all."""
     value = tags.get("gauge")
-    pseudo = (frozenset({GAUGE_MONORAIL}), frozenset({GAUGE_AGT}), frozenset({GAUGE_FUNICULAR}))
+    pseudo = (
+        frozenset({GAUGE_MONORAIL}),
+        frozenset({GAUGE_AGT}),
+        frozenset({GAUGE_FUNICULAR}),
+    )
     if not value or gauges_from_tags(tags, kind) in pseudo:
         return None
     return None if parse_gauge_items(value)[1] else value
@@ -180,7 +192,11 @@ def powers_from_tags(tags: Mapping[str, str]) -> frozenset[str] | None:
             frequency = 0
         else:
             return None
-        keys.add(f"dc:{volt}:{supply}" if frequency == 0 else f"ac:{volt}:{frequency}:{supply}")
+        keys.add(
+            f"dc:{volt}:{supply}"
+            if frequency == 0
+            else f"ac:{volt}:{frequency}:{supply}"
+        )
     return frozenset(keys)
 
 
@@ -189,7 +205,11 @@ def unreadable_power(tags: Mapping[str, str]) -> str | None:
     cannot read a key from them, as `electrified=... voltage=... frequency=...`."""
     if "electrified" not in tags or powers_from_tags(tags) is not None:
         return None
-    return " ".join(f"{key}={tags[key]}" for key in ("electrified", "voltage", "frequency") if key in tags)
+    return " ".join(
+        f"{key}={tags[key]}"
+        for key in ("electrified", "voltage", "frequency")
+        if key in tags
+    )
 
 
 # Train protection keys used in Japan, in the order they are shown.
@@ -229,7 +249,9 @@ def flags_from_tags(tags: Mapping[str, str], passenger_route: bool) -> int:
         flags |= FLAG_SIDING
     if not passenger_route:
         operator = tags.get("operator", "")
-        if usage in ("freight", "industrial") or any(o in operator for o in FREIGHT_OPERATORS):
+        if usage in ("freight", "industrial") or any(
+            o in operator for o in FREIGHT_OPERATORS
+        ):
             flags |= FLAG_FREIGHT_ONLY
     return flags
 
@@ -241,7 +263,9 @@ def is_station(tags: Mapping[str, str]) -> bool:
         return False
     if tags.get("railway") in STATION_RAILWAY:
         return True
-    return tags.get("public_transport") == "station" and any(tags.get(mode) == "yes" for mode in STATION_MODES)
+    return tags.get("public_transport") == "station" and any(
+        tags.get(mode) == "yes" for mode in STATION_MODES
+    )
 
 
 def is_railway_landuse(tags: Mapping[str, str]) -> bool:

@@ -3,7 +3,15 @@
 from dataclasses import dataclass, field
 
 # Segment kinds, in the order of their index in graph.bin (`meta.kinds`).
-KINDS: tuple[str, ...] = ("rail", "narrow_gauge", "subway", "light_rail", "tram", "monorail", "funicular")
+KINDS: tuple[str, ...] = (
+    "rail",
+    "narrow_gauge",
+    "subway",
+    "light_rail",
+    "tram",
+    "monorail",
+    "funicular",
+)
 
 STATUS_ACTIVE = 0
 STATUS_SUSPENDED = 1
@@ -23,7 +31,12 @@ GAUGE_MONORAIL = "monorail"
 GAUGE_AGT = "agt"
 GAUGE_FUNICULAR = "funicular"
 GAUGE_UNKNOWN = "unknown"
-PSEUDO_GAUGES: tuple[str, ...] = (GAUGE_MONORAIL, GAUGE_AGT, GAUGE_FUNICULAR, GAUGE_UNKNOWN)
+PSEUDO_GAUGES: tuple[str, ...] = (
+    GAUGE_MONORAIL,
+    GAUGE_AGT,
+    GAUGE_FUNICULAR,
+    GAUGE_UNKNOWN,
+)
 
 # Electrification keys (`meta.powers`): `dc:<volts>:<supply>`, `ac:<volts>:<hertz>:<supply>`,
 # `none` for track without electrification and `unknown`. The supply is the OSM
@@ -31,13 +44,20 @@ PSEUDO_GAUGES: tuple[str, ...] = (GAUGE_MONORAIL, GAUGE_AGT, GAUGE_FUNICULAR, GA
 # `ground-level_power_supply`.
 POWER_NONE = "none"
 POWER_UNKNOWN = "unknown"
-POWER_SUPPLIES: tuple[str, ...] = ("contact_line", "rail", "4th_rail", "ground-level_power_supply")
+POWER_SUPPLIES: tuple[str, ...] = (
+    "contact_line",
+    "rail",
+    "4th_rail",
+    "ground-level_power_supply",
+)
 MAX_POWERS = 32
 
 # OSM route relations whose `name` names the lines of their member ways. `railway` is
 # the infrastructure line (路線); the others are services.
 LINE_ROUTE = "railway"
-SERVICE_ROUTES: frozenset[str] = frozenset({"train", "subway", "tram", "light_rail", "monorail", "funicular"})
+SERVICE_ROUTES: frozenset[str] = frozenset(
+    {"train", "subway", "tram", "light_rail", "monorail", "funicular"}
+)
 ROUTE_TYPES: frozenset[str] = SERVICE_ROUTES | {LINE_ROUTE}
 
 NO_NAME = 0xFFFFFFFF

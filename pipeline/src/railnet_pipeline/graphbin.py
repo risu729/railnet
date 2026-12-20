@@ -72,7 +72,9 @@ def decode_graph(meta: dict[str, Any], data: bytes) -> Graph:
         raise ValueError("graph.bin is shorter than its header")
     magic, version, n, nlinks = HEADER.unpack_from(data)
     if magic != GRAPH_MAGIC or version != GRAPH_VERSION:
-        raise ValueError(f"not a version {GRAPH_VERSION} graph.bin: {magic!r} {version}")
+        raise ValueError(
+            f"not a version {GRAPH_VERSION} graph.bin: {magic!r} {version}"
+        )
     if meta["version"] != version or meta["nblocks"] != n or meta["nlinks"] != nlinks:
         raise ValueError("graph.meta.json does not match graph.bin")
     padding = -3 * n % 4
@@ -92,7 +94,10 @@ def decode_graph(meta: dict[str, Any], data: bytes) -> Graph:
         return values.tolist()
 
     graph = Graph(
-        gauges=list(meta["gauges"]), powers=list(meta["powers"]), kinds=list(meta["kinds"]), names=list(meta["names"])
+        gauges=list(meta["gauges"]),
+        powers=list(meta["powers"]),
+        kinds=list(meta["kinds"]),
+        names=list(meta["names"]),
     )
     graph.block_gauges = take("I", n)
     graph.block_power = take("I", n)

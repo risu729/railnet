@@ -12,7 +12,9 @@ from .tags import parse_gauge
 STATUSES = {"active": STATUS_ACTIVE, "suspended": STATUS_SUSPENDED}
 WAY_FIELDS = {"gauge", "status", "linear_motor", "freight_only", "label"}
 NODE_FIELDS = {"force_join", "force_split", "split_ways"}
-ALLOWED_KEYS = {"way", "name", "node", "nodes", "source", "note"} | WAY_FIELDS | NODE_FIELDS
+ALLOWED_KEYS = (
+    {"way", "name", "node", "nodes", "source", "note"} | WAY_FIELDS | NODE_FIELDS
+)
 
 
 class OverrideError(ValueError):
@@ -52,7 +54,9 @@ def _check_source(value: object, where: str) -> str:
 
 def _check_id(value: object, where: str) -> int:
     if isinstance(value, bool) or not isinstance(value, int) or value <= 0:
-        raise OverrideError(f"{where}: OSM IDs must be positive integers, got {value!r}")
+        raise OverrideError(
+            f"{where}: OSM IDs must be positive integers, got {value!r}"
+        )
     return value
 
 
@@ -81,7 +85,9 @@ def _set(way: WayOverride, name: str, value: object, way_id: int, where: str) ->
     """Set one field of a way override; two entries that disagree are an error."""
     current = getattr(way, name)
     if current is not None and current != value:
-        raise OverrideError(f"{where}: way {way_id} already has a different {name} from another entry")
+        raise OverrideError(
+            f"{where}: way {way_id} already has a different {name} from another entry"
+        )
     setattr(way, name, value)
 
 
@@ -112,22 +118,36 @@ def parse_overrides(data: object, origin: str = "overrides") -> Overrides:
         source = _check_source(entry.get("source"), where)
         targets = [key for key in ("way", "name", "node", "nodes") if key in entry]
         if len(targets) != 1:
-            raise OverrideError(f"{where}: needs exactly one of `way`, `name`, `node` or `nodes`")
+            raise OverrideError(
+                f"{where}: needs exactly one of `way`, `name`, `node` or `nodes`"
+            )
         if "name" in entry:
-            if entry.get("linear_motor") is not True or set(entry) & ((WAY_FIELDS | NODE_FIELDS) - {"linear_motor"}):
+            if entry.get("linear_motor") is not True or set(entry) & (
+                (WAY_FIELDS | NODE_FIELDS) - {"linear_motor"}
+            ):
                 raise OverrideError(f"{where}: `name` takes `linear_motor: true` only")
-            names = entry["name"] if isinstance(entry["name"], list) else [entry["name"]]
-            if not names or not all(isinstance(n, str) and n.strip() == n and n for n in names):
-                raise OverrideError(f"{where}: `name` is a way name or a list of way names")
+            names = (
+                entry["name"] if isinstance(entry["name"], list) else [entry["name"]]
+            )
+            if not names or not all(
+                isinstance(n, str) and n.strip() == n and n for n in names
+            ):
+                raise OverrideError(
+                    f"{where}: `name` is a way name or a list of way names"
+                )
             for name in names:
                 if name in result.linear_names:
                     raise OverrideError(f"{where}: name {name!r} is listed twice")
                 result.linear_names[name] = [source]
         elif "way" in entry:
             if NODE_FIELDS & set(entry):
-                raise OverrideError(f"{where}: force_join, force_split and split_ways take node IDs")
+                raise OverrideError(
+                    f"{where}: force_join, force_split and split_ways take node IDs"
+                )
             if not WAY_FIELDS & set(entry):
-                raise OverrideError(f"{where}: a way entry sets gauge, status, linear_motor, freight_only or label")
+                raise OverrideError(
+                    f"{where}: a way entry sets gauge, status, linear_motor, freight_only or label"
+                )
             ids = entry["way"] if isinstance(entry["way"], list) else [entry["way"]]
             if not ids:
                 raise OverrideError(f"{where}: `way` is empty")
@@ -144,7 +164,9 @@ def parse_overrides(data: object, origin: str = "overrides") -> Overrides:
             if "label" in entry:
                 label = entry["label"]
                 if not isinstance(label, str) or not label or label.strip() != label:
-                    raise OverrideError(f"{where}: label must be a non-empty name without surrounding spaces")
+                    raise OverrideError(
+                        f"{where}: label must be a non-empty name without surrounding spaces"
+                    )
                 values["label"] = label
             for way_id in ids:
                 way_id = _check_id(way_id, where)
@@ -154,14 +176,22 @@ def parse_overrides(data: object, origin: str = "overrides") -> Overrides:
                 way.sources.append(source)
         elif "nodes" in entry:
             nodes = entry["nodes"]
-            if entry.get("force_join") is not True or set(entry) & (WAY_FIELDS | (NODE_FIELDS - {"force_join"})):
+            if entry.get("force_join") is not True or set(entry) & (
+                WAY_FIELDS | (NODE_FIELDS - {"force_join"})
+            ):
                 raise OverrideError(f"{where}: `nodes` takes `force_join: true` only")
             if not isinstance(nodes, list) or len(nodes) != 2 or nodes[0] == nodes[1]:
                 raise OverrideError(f"{where}: force_join needs two distinct node IDs")
-            result.joins.append((_check_id(nodes[0], where), _check_id(nodes[1], where)))
+            result.joins.append(
+                (_check_id(nodes[0], where), _check_id(nodes[1], where))
+            )
         else:
-            if entry.get("force_split") is not True or set(entry) & (WAY_FIELDS | {"force_join"}):
-                raise OverrideError(f"{where}: `node` takes `force_split: true` and optionally `split_ways`")
+            if entry.get("force_split") is not True or set(entry) & (
+                WAY_FIELDS | {"force_join"}
+            ):
+                raise OverrideError(
+                    f"{where}: `node` takes `force_split: true` and optionally `split_ways`"
+                )
             node = _check_id(entry["node"], where)
             split_ways = entry.get("split_ways", [])
             if not isinstance(split_ways, list):
@@ -171,7 +201,9 @@ def parse_overrides(data: object, origin: str = "overrides") -> Overrides:
     joined = {node for pair in result.joins for node in pair}
     both = sorted(joined & set(result.splits))
     if both:
-        raise OverrideError(f"{origin}: nodes {both} are both force_join and force_split")
+        raise OverrideError(
+            f"{origin}: nodes {both} are both force_join and force_split"
+        )
     return result
 
 

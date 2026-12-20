@@ -18,8 +18,14 @@ DATA = Path(__file__).resolve().parents[2] / "data" / "expected"
 def test_fixture_expectations(mini):
     results = evaluate(mini, load_expected(EXPECTED))
     statuses = {r.check.name: r.status for r in results}
-    assert statuses.pop("Unverified expectation that does not hold") == "unverified-fail"
-    failing = {name: r.detail for r in results if (name := r.check.name) in statuses and not r.passed}
+    assert (
+        statuses.pop("Unverified expectation that does not hold") == "unverified-fail"
+    )
+    failing = {
+        name: r.detail
+        for r in results
+        if (name := r.check.name) in statuses and not r.passed
+    }
     assert not failing
 
 
@@ -31,7 +37,11 @@ def test_failures_are_reported(mini):
                 {"name": "missing", "same": ["津軽線", "無い線"]},
                 {"name": "connected", "different": ["津軽線", "函館本線"]},
                 {"name": "present", "absent": ["津軽線"]},
-                {"name": "disabled", "rules": {"includeTram": False}, "same": ["城南線", "城南線"]},
+                {
+                    "name": "disabled",
+                    "rules": {"includeTram": False},
+                    "same": ["城南線", "城南線"],
+                },
             ]
         },
         "inline",
@@ -59,14 +69,64 @@ def test_failures_are_reported(mini):
         {"bbox": [1, 2, 3], "checks": []},
         # `at` needs a station, a [lon, lat] inside the bbox and a source URL, and a
         # source needs `at`.
-        {"checks": [{"name": "x", "same": ["a", {"at": [140.0, 40.0], "source": "https://e.org"}]}]},
-        {"checks": [{"name": "x", "same": ["a", {"station": "s", "at": [140.0, 40.0]}]}]},
-        {"checks": [{"name": "x", "same": ["a", {"station": "s", "at": [140.0, 40.0], "source": "e.org"}]}]},
-        {"checks": [{"name": "x", "same": ["a", {"station": "s", "at": [140.0], "source": "https://e.org"}]}]},
-        {"checks": [{"name": "x", "same": ["a", {"station": "s", "source": "https://e.org"}]}]},
+        {
+            "checks": [
+                {
+                    "name": "x",
+                    "same": ["a", {"at": [140.0, 40.0], "source": "https://e.org"}],
+                }
+            ]
+        },
+        {
+            "checks": [
+                {"name": "x", "same": ["a", {"station": "s", "at": [140.0, 40.0]}]}
+            ]
+        },
+        {
+            "checks": [
+                {
+                    "name": "x",
+                    "same": [
+                        "a",
+                        {"station": "s", "at": [140.0, 40.0], "source": "e.org"},
+                    ],
+                }
+            ]
+        },
+        {
+            "checks": [
+                {
+                    "name": "x",
+                    "same": [
+                        "a",
+                        {"station": "s", "at": [140.0], "source": "https://e.org"},
+                    ],
+                }
+            ]
+        },
+        {
+            "checks": [
+                {
+                    "name": "x",
+                    "same": ["a", {"station": "s", "source": "https://e.org"}],
+                }
+            ]
+        },
         {
             "bbox": [135.9, 35.0, 146.0, 45.7],
-            "checks": [{"name": "x", "same": ["a", {"station": "s", "at": [40.0, 140.0], "source": "https://e.org"}]}],
+            "checks": [
+                {
+                    "name": "x",
+                    "same": [
+                        "a",
+                        {
+                            "station": "s",
+                            "at": [40.0, 140.0],
+                            "source": "https://e.org",
+                        },
+                    ],
+                }
+            ],
         },
     ],
 )
@@ -109,7 +169,10 @@ def test_same_detects_a_break_inside_a_line(mini):
     expected = parse_expected(
         {
             "checks": [
-                {"name": "broken", "same": [{"line": ["函館本線", "先端線"]}, {"station": "函館"}]},
+                {
+                    "name": "broken",
+                    "same": [{"line": ["函館本線", "先端線"]}, {"station": "函館"}],
+                },
                 {
                     "name": "whole with suspended track",
                     "rules": {"includeSuspended": True},
@@ -148,7 +211,9 @@ def _fragmented_line(tmp_path, stray_lon: float):
 
 def test_same_ignores_small_fragments_and_station_neighbours(tmp_path):
     build = _fragmented_line(tmp_path, 0.005)  # a 0.4 km fragment
-    expected = parse_expected({"checks": [{"name": "x", "same": ["甲線", {"station": "甲"}]}]}, "inline")
+    expected = parse_expected(
+        {"checks": [{"name": "x", "same": ["甲線", {"station": "甲"}]}]}, "inline"
+    )
     (result,) = evaluate(build, expected)
     assert result.passed, result.detail
     assert "ignored 0.43 km" in result.detail
@@ -161,20 +226,35 @@ def test_absent_needs_the_reference_to_exist(mini):
     checks = {
         "checks": [
             {"name": "typo", "absent": ["存在しない線"]},
-            {"name": "allowed", "allow_missing": True, "absent": ["存在しない線", {"station": "無い駅"}]},
-            {"name": "line of station missing", "absent": [{"station": "函館", "line": "無い線"}]},
+            {
+                "name": "allowed",
+                "allow_missing": True,
+                "absent": ["存在しない線", {"station": "無い駅"}],
+            },
+            {
+                "name": "line of station missing",
+                "absent": [{"station": "函館", "line": "無い線"}],
+            },
         ]
     }
-    results = {r.check.name: r for r in evaluate(mini, parse_expected(checks, "inline"))}
+    results = {
+        r.check.name: r for r in evaluate(mini, parse_expected(checks, "inline"))
+    }
     assert results["typo"].status == "fail" and "not found" in results["typo"].detail
     assert results["allowed"].passed and "not found" in results["allowed"].detail
     assert results["line of station missing"].status == "fail"
 
 
 def test_absent_passes_for_a_station_without_track(tmp_path):
-    nodes = {1: (140.0, 40.0), 2: (140.1, 40.0), 3: (140.05, 40.05, {"railway": "station", "name": "廃駅"})}
+    nodes = {
+        1: (140.0, 40.0),
+        2: (140.1, 40.0),
+        3: (140.05, 40.05, {"railway": "station", "name": "廃駅"}),
+    }
     build = build_osm(tmp_path / "a.osm.pbf", nodes, {11: ([1, 2], rail())})
-    expected = parse_expected({"checks": [{"name": "x", "absent": [{"station": "廃駅"}]}]}, "inline")
+    expected = parse_expected(
+        {"checks": [{"name": "x", "absent": [{"station": "廃駅"}]}]}, "inline"
+    )
     (result,) = evaluate(build, expected)
     assert result.passed and result.detail == "absent"
 
@@ -183,8 +263,14 @@ def _two_lines(tmp_path):
     """甲線 and the separate 乙線 5.5 km north of it. A station node 甲 lies on 甲線;
     landuse=railway areas named 甲 and 北港 lie on 乙線."""
 
-    def area(lon: float, lat: float, first: int, name: str) -> tuple[dict, tuple[list[int], dict[str, str]]]:
-        corners = [(lon - 0.001, lat - 0.001), (lon + 0.001, lat - 0.001), (lon + 0.001, lat + 0.001)]
+    def area(
+        lon: float, lat: float, first: int, name: str
+    ) -> tuple[dict, tuple[list[int], dict[str, str]]]:
+        corners = [
+            (lon - 0.001, lat - 0.001),
+            (lon + 0.001, lat - 0.001),
+            (lon + 0.001, lat + 0.001),
+        ]
         corners.append((lon - 0.001, lat + 0.001))
         nodes = {first + i: corner for i, corner in enumerate(corners)}
         return nodes, ([*nodes, first], {"landuse": "railway", "name": name})
@@ -193,7 +279,12 @@ def _two_lines(tmp_path):
     nodes[5] = (140.05, 40.0005, {"railway": "station", "name": "甲"})
     area_ko, way_ko = area(140.05, 40.05, 10, "甲")
     area_kitako, way_kitako = area(140.08, 40.05, 20, "北港駅")
-    ways = {11: ([1, 2], rail(name="甲線")), 12: ([3, 4], rail(name="乙線")), 21: way_ko, 22: way_kitako}
+    ways = {
+        11: ([1, 2], rail(name="甲線")),
+        12: ([3, 4], rail(name="乙線")),
+        21: way_ko,
+        22: way_kitako,
+    }
     return build_osm(tmp_path / "two.osm.pbf", nodes | area_ko | area_kitako, ways)
 
 
@@ -210,7 +301,9 @@ def test_landuse_areas_anchor_only_stations_without_a_station_object(tmp_path):
         "inline",
     )
     results = {r.check.name: r for r in evaluate(build, expected)}
-    assert all(r.passed for r in results.values()), {n: r.detail for n, r in results.items()}
+    assert all(r.passed for r in results.values()), {
+        n: r.detail for n, r in results.items()
+    }
 
 
 def test_at_locates_a_station_that_osm_does_not_name(tmp_path):
@@ -220,10 +313,28 @@ def test_at_locates_a_station_that_osm_does_not_name(tmp_path):
         {
             "bbox": [139.0, 39.0, 141.0, 41.0],
             "checks": [
-                {"name": "near", "same": [{"station": "港", "at": [140.02, 40.001], "source": source}, "甲線"]},
+                {
+                    "name": "near",
+                    "same": [
+                        {"station": "港", "at": [140.02, 40.001], "source": source},
+                        "甲線",
+                    ],
+                },
                 # The name is a label only: 甲 is given a point on 乙線.
-                {"name": "label", "same": [{"station": "甲", "at": [140.02, 40.05], "source": source}, "乙線"]},
-                {"name": "far", "same": [{"station": "港", "at": [140.02, 40.02], "source": source}, "甲線"]},
+                {
+                    "name": "label",
+                    "same": [
+                        {"station": "甲", "at": [140.02, 40.05], "source": source},
+                        "乙線",
+                    ],
+                },
+                {
+                    "name": "far",
+                    "same": [
+                        {"station": "港", "at": [140.02, 40.02], "source": source},
+                        "甲線",
+                    ],
+                },
             ],
         },
         "inline",
@@ -240,7 +351,11 @@ def test_station_areas_never_widen_a_station_node(tmp_path):
     node alone locates 甲. The area-only station 丙 on 乙線 is located by its area."""
 
     def station_area(lon: float, lat: float, first: int, name: str):
-        corners = [(lon - 0.001, lat - 0.001), (lon + 0.001, lat - 0.001), (lon + 0.001, lat + 0.001)]
+        corners = [
+            (lon - 0.001, lat - 0.001),
+            (lon + 0.001, lat - 0.001),
+            (lon + 0.001, lat + 0.001),
+        ]
         corners.append((lon - 0.001, lat + 0.001))
         nodes = {first + i: corner for i, corner in enumerate(corners)}
         return nodes, ([*nodes, first], {"railway": "station", "name": name})
@@ -249,7 +364,12 @@ def test_station_areas_never_widen_a_station_node(tmp_path):
     nodes[5] = (140.05, 40.0005, {"railway": "station", "name": "甲"})
     area_ko, way_ko = station_area(140.05, 40.05, 10, "甲")
     area_hei, way_hei = station_area(140.08, 40.05, 20, "丙")
-    ways = {11: ([1, 2], rail(name="甲線")), 12: ([3, 4], rail(name="乙線")), 21: way_ko, 22: way_hei}
+    ways = {
+        11: ([1, 2], rail(name="甲線")),
+        12: ([3, 4], rail(name="乙線")),
+        21: way_ko,
+        22: way_hei,
+    }
     build = build_osm(tmp_path / "areas.osm.pbf", nodes | area_ko | area_hei, ways)
     expected = parse_expected(
         {
@@ -262,4 +382,6 @@ def test_station_areas_never_widen_a_station_node(tmp_path):
         "inline",
     )
     results = {r.check.name: r for r in evaluate(build, expected)}
-    assert all(r.passed for r in results.values()), {n: r.detail for n, r in results.items()}
+    assert all(r.passed for r in results.values()), {
+        n: r.detail for n, r in results.items()
+    }

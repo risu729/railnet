@@ -58,12 +58,16 @@ def test_missing_or_unreadable_file_is_downloaded(tmp_path):
     path = tmp_path / "osm" / "japan.osm.pbf"
     assert update_extract(path, run=run, log=lambda _: None) == "downloaded"
     assert run.calls == ["curl"] and path.read_bytes() == b"downloaded"
-    assert update_extract(path, run=Runner([]), log=lambda _: None) == "downloaded"  # unreadable
+    assert (
+        update_extract(path, run=Runner([]), log=lambda _: None) == "downloaded"
+    )  # unreadable
 
 
 def test_up_to_date_file_is_unchanged(extract):
     run = Runner([0])
-    assert update_extract(extract, run=run, now=STAMP, log=lambda _: None) == "unchanged"
+    assert (
+        update_extract(extract, run=run, now=STAMP, log=lambda _: None) == "unchanged"
+    )
     assert run.calls == ["update"]
 
 
@@ -75,14 +79,21 @@ def test_more_diffs_are_applied(extract):
 
 def test_a_failure_is_retried_once(extract):
     run = Runner([3, 0])
-    assert update_extract(extract, run=run, now=STAMP, log=lambda _: None) == "unchanged"
+    assert (
+        update_extract(extract, run=run, now=STAMP, log=lambda _: None) == "unchanged"
+    )
     assert run.calls == ["update", "update"]
 
 
 def test_a_recent_file_is_kept_when_updates_keep_failing(extract):
     messages = []
     run = Runner([3, 3])
-    assert update_extract(extract, run=run, now=STAMP + timedelta(days=30), log=messages.append) == "unchanged"
+    assert (
+        update_extract(
+            extract, run=run, now=STAMP + timedelta(days=30), log=messages.append
+        )
+        == "unchanged"
+    )
     assert run.calls == ["update", "update"]
     assert "using the cached extract" in messages[-1]
 

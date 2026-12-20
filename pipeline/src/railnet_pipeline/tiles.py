@@ -52,7 +52,10 @@ class Budget:
 
 
 def tippecanoe_command(
-    work: Path, out_dir: Path, tippecanoe: str = "tippecanoe", max_tile_bytes: int = MAX_TILE_BYTES
+    work: Path,
+    out_dir: Path,
+    tippecanoe: str = "tippecanoe",
+    max_tile_bytes: int = MAX_TILE_BYTES,
 ) -> list[str]:
     return [
         tippecanoe,
@@ -76,11 +79,16 @@ def tippecanoe_command(
 
 def shrunk_max_zoom_tiles(stderr: str) -> list[str]:
     """Tiles at the maximum zoom that tippecanoe had to shrink, from its messages."""
-    return [f"{z}/{x}/{y}" for z, x, y in _SHRUNK_TILE.findall(stderr) if int(z) == MAX_ZOOM]
+    return [
+        f"{z}/{x}/{y}" for z, x, y in _SHRUNK_TILE.findall(stderr) if int(z) == MAX_ZOOM
+    ]
 
 
 def run_tippecanoe(
-    paths: BuildPaths, build_id: str, tippecanoe: str = "tippecanoe", max_tile_bytes: int = MAX_TILE_BYTES
+    paths: BuildPaths,
+    build_id: str,
+    tippecanoe: str = "tippecanoe",
+    max_tile_bytes: int = MAX_TILE_BYTES,
 ) -> Path:
     """Run tippecanoe; fail when it cannot finish or leaves out features at zoom 12.
 
@@ -114,13 +122,19 @@ def measure(dist: Path) -> Budget:
 
 def check_budget(budget: Budget) -> None:
     if budget.files > MAX_FILES:
-        raise BudgetError(f"{budget.files} files under dist exceed the budget of {MAX_FILES}")
+        raise BudgetError(
+            f"{budget.files} files under dist exceed the budget of {MAX_FILES}"
+        )
     if budget.largest[1] > MAX_FILE_BYTES:
-        raise BudgetError(f"{budget.largest[0]} has {budget.largest[1]} bytes, over {MAX_FILE_BYTES}")
+        raise BudgetError(
+            f"{budget.largest[0]} has {budget.largest[1]} bytes, over {MAX_FILE_BYTES}"
+        )
 
 
 def run_tiles(
-    paths: BuildPaths, tippecanoe: str = "tippecanoe", max_tile_bytes: int = MAX_TILE_BYTES
+    paths: BuildPaths,
+    tippecanoe: str = "tippecanoe",
+    max_tile_bytes: int = MAX_TILE_BYTES,
 ) -> dict[str, Any]:
     """Tile the last build, check the budget, and point latest.json at the build.
 
@@ -130,12 +144,16 @@ def run_tiles(
     info = json.loads((paths.work / BUILD_FILE).read_text(encoding="utf-8"))
     build_id = info["build_id"]
     if not info["ok"]:
-        raise BudgetError(f"build {build_id} failed validation; see {paths.work / 'report.md'}")
+        raise BudgetError(
+            f"build {build_id} failed validation; see {paths.work / 'report.md'}"
+        )
     run_tippecanoe(paths, build_id, tippecanoe, max_tile_bytes)
     budget = measure(paths.dist)
     check_budget(budget)
     latest = {"build_id": build_id, "osm_timestamp": info["osm_timestamp"]}
     (paths.dist / "latest.json").write_text(json.dumps(latest) + "\n", encoding="utf-8")
     result = {"build_id": build_id, **measure(paths.dist).as_dict()}
-    (paths.work / "budget.json").write_text(json.dumps(result, indent=2) + "\n", encoding="utf-8")
+    (paths.work / "budget.json").write_text(
+        json.dumps(result, indent=2) + "\n", encoding="utf-8"
+    )
     return result

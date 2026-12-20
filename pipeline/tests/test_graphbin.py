@@ -4,7 +4,12 @@ import struct
 import pytest
 from conftest import EXPECTED_GRAPH
 
-from railnet_pipeline.graphbin import decode_graph, encode_graph, graph_meta, read_graph_dir
+from railnet_pipeline.graphbin import (
+    decode_graph,
+    encode_graph,
+    graph_meta,
+    read_graph_dir,
+)
 from railnet_pipeline.model import Graph
 
 
@@ -13,7 +18,11 @@ def test_round_trip(mini):
     data = encode_graph(mini.graph)
     graph = decode_graph(meta, data)
     original = mini.graph
-    assert graph.gauges == original.gauges and graph.kinds == original.kinds and graph.names == original.names
+    assert (
+        graph.gauges == original.gauges
+        and graph.kinds == original.kinds
+        and graph.names == original.names
+    )
     assert graph.block_gauges == original.block_gauges
     assert graph.block_name == original.block_name
     assert graph.block_kind == original.block_kind
@@ -88,7 +97,14 @@ def test_committed_fixture_graph_is_current(mini, tmp_path):
     build_id = write_outputs(mini, BuildPaths(tmp_path / "dist", tmp_path / "work"))
     produced = tmp_path / "dist" / "graph" / build_id
     for name in ("graph.meta.json", "graph.bin"):
-        assert (produced / name).read_bytes() == (EXPECTED_GRAPH / name).read_bytes(), name
+        assert (produced / name).read_bytes() == (EXPECTED_GRAPH / name).read_bytes(), (
+            name
+        )
     meta, graph = read_graph_dir(EXPECTED_GRAPH)
     assert meta["build_id"] == build_id
-    assert json.loads((EXPECTED_GRAPH / "graph.meta.json").read_text(encoding="utf-8"))["nblocks"] == graph.nblocks
+    assert (
+        json.loads((EXPECTED_GRAPH / "graph.meta.json").read_text(encoding="utf-8"))[
+            "nblocks"
+        ]
+        == graph.nblocks
+    )

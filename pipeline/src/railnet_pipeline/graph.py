@@ -103,7 +103,9 @@ class Segment:
     power_source: str  # "tag", "inferred" or "unknown"
     name: str | None
     names: frozenset[str]
-    protection: tuple[str, ...] = ()  # tags.train_protection of the way, for display only
+    protection: tuple[
+        str, ...
+    ] = ()  # tags.train_protection of the way, for display only
     block: int = -1
 
 
@@ -131,7 +133,9 @@ def _vehicle_attrs(attrs: Attributes) -> tuple[frozenset[str], frozenset[str], b
 class AutoJoin:
     node: int  # the way end that was joined
     way: int  # the way that ends there
-    other_way: int  # the track it was joined to; for a turntable, another way ending on it
+    other_way: (
+        int  # the track it was joined to; for a turntable, another way ending on it
+    )
     distance: float
     reason: str  # "near" or "turntable"
 
@@ -154,7 +158,9 @@ class GaugeBreak:
 
     node: int
     point: tuple[float, float]
-    ways: tuple[tuple[int, tuple[str, ...]], ...]  # (way, gauge keys) of every way joined there
+    ways: tuple[
+        tuple[int, tuple[str, ...]], ...
+    ]  # (way, gauge keys) of every way joined there
     # The short networks that end here, as (gauge, length in km); empty for a join with
     # no common gauge only.
     short_networks: tuple[tuple[str, float], ...] = ()
@@ -174,17 +180,25 @@ class AbolishedLine:
 
 
 def _abolished(raw: RawData, overrides: Overrides) -> list[AbolishedLine]:
-    groups: dict[tuple[str, str], list[tuple[float, int, tuple[float, float]]]] = defaultdict(list)
+    groups: dict[tuple[str, str], list[tuple[float, int, tuple[float, float]]]] = (
+        defaultdict(list)
+    )
     for way_id, way in raw.ways.items():
-        if way_id in overrides.ways or not is_abolished(way.tags, raw.osm_timestamp[:10]):
+        if way_id in overrides.ways or not is_abolished(
+            way.tags, raw.osm_timestamp[:10]
+        ):
             continue
         key = (way.tags.get("name", ""), way.tags["end_date"].strip())
-        groups[key].append((line_length_m(way.coords), way_id, way.coords[len(way.coords) // 2]))
+        groups[key].append(
+            (line_length_m(way.coords), way_id, way.coords[len(way.coords) // 2])
+        )
     lines = []
     for (name, end_date), items in groups.items():
         _, longest, point = max(items)
         km = sum(item[0] for item in items) / 1000
-        lines.append(AbolishedLine(name or None, end_date, km, len(items), longest, point))
+        lines.append(
+            AbolishedLine(name or None, end_date, km, len(items), longest, point)
+        )
     return sorted(lines, key=lambda line: (-line.km, line.way))
 
 
@@ -285,14 +299,18 @@ def _prepare_ways(
             if override is None:
                 continue
             if override.status is None:
-                problems.append(f"way {way_id}: not included track; an override adds it only with `status`")
+                problems.append(
+                    f"way {way_id}: not included track; an override adds it only with `status`"
+                )
                 continue
             kind, status = kind_for_override(way.tags), override.status
         else:
             kind, status = classified.kind, classified.status
             if override is not None and override.status is not None:
                 if override.status == status:
-                    problems.append(f"way {way_id}: status already {_STATUS_NAMES[status]} in OSM")
+                    problems.append(
+                        f"way {way_id}: status already {_STATUS_NAMES[status]} in OSM"
+                    )
                 status = override.status
         gauges = gauges_from_tags(way.tags, kind)
         gauge_source = "tag" if gauges else "missing"
@@ -301,7 +319,9 @@ def _prepare_ways(
             unreadable[way_id] = odd
         if override is not None and override.gauges is not None:
             if override.gauges == gauges:
-                problems.append(f"way {way_id}: gauge already {';'.join(sorted(gauges))} in OSM")
+                problems.append(
+                    f"way {way_id}: gauge already {';'.join(sorted(gauges))} in OSM"
+                )
             gauges, gauge_source = override.gauges, "override"
         routes = raw.routes.get(way_id, [])
         passenger = any(route in SERVICE_ROUTES for route, _, _ in routes)
@@ -309,7 +329,9 @@ def _prepare_ways(
         if override is not None and override.freight_only is not None:
             value = override.freight_only
             if bool(flags & FLAG_FREIGHT_ONLY) == value:
-                problems.append(f"way {way_id}: freight_only is already {str(value).lower()} without the override")
+                problems.append(
+                    f"way {way_id}: freight_only is already {str(value).lower()} without the override"
+                )
             flags = flags | FLAG_FREIGHT_ONLY if value else flags & ~FLAG_FREIGHT_ONLY
         powers = powers_from_tags(way.tags)
         odd_power = unreadable_power(way.tags)
@@ -319,7 +341,10 @@ def _prepare_ways(
         linear: bool | None = True if tagged_linear else (False if passenger else None)
         # A name entry matches the way's `name` or the name of a route relation it is in:
         # depot and crossover ways often carry the line only through the relation.
-        for name in {way.tags.get("name"), *(name for _, name, _ in routes)} & overrides.linear_names.keys():
+        for name in {
+            way.tags.get("name"),
+            *(name for _, name, _ in routes),
+        } & overrides.linear_names.keys():
             linear_names[name] = linear_names.get(name, False) or not tagged_linear
             linear = True
         if override is not None and override.linear_motor is not None:
@@ -334,16 +359,26 @@ def _prepare_ways(
         # way's own name, then service relations, whose names often carry a direction
         # or a train type. Relations count by their route_master's name when they have one.
         own_name = (way.tags["name"],) if way.tags.get("name") else ()
-        lines = tuple(sorted({shown for route, _, shown in routes if route == LINE_ROUTE}))
+        lines = tuple(
+            sorted({shown for route, _, shown in routes if route == LINE_ROUTE})
+        )
         if override is not None and override.label is not None:
             if own_name:
-                problems.append(f"way {way_id}: label is set but the way already has a name")
+                problems.append(
+                    f"way {way_id}: label is set but the way already has a name"
+                )
             elif lines:
-                problems.append(f"way {way_id}: label is set but a route=railway relation names the way")
+                problems.append(
+                    f"way {way_id}: label is set but a route=railway relation names the way"
+                )
             else:
                 own_name = (override.label,)
-        services = tuple(sorted({shown for route, _, shown in routes if route in SERVICE_ROUTES}))
-        shown_name = next((tier[0] for tier in (lines, own_name, services) if tier), None)
+        services = tuple(
+            sorted({shown for route, _, shown in routes if route in SERVICE_ROUTES})
+        )
+        shown_name = next(
+            (tier[0] for tier in (lines, own_name, services) if tier), None
+        )
         names = frozenset({*(name for _, name, _ in routes), *own_name})
         ways.append(
             _Way(
@@ -362,9 +397,13 @@ def _prepare_ways(
         )
     for name in sorted(overrides.linear_names):
         if name not in linear_names:
-            problems.append(f"name {name}: no included way or its route relation has this name")
+            problems.append(
+                f"name {name}: no included way or its route relation has this name"
+            )
         elif not linear_names[name]:
-            problems.append(f"name {name}: every way it matches already has propulsion=linear_motor")
+            problems.append(
+                f"name {name}: every way it matches already has propulsion=linear_motor"
+            )
     return ways, unreadable, unreadable_powers
 
 
@@ -397,7 +436,9 @@ def _pair_straight(
     singles = [end for end in ends if end not in used]
     candidates = []
     for a, b in combinations(singles, 2):
-        deviation = 180.0 - angle_between(_end_bearing(segments[a[0]], a[1]), _end_bearing(segments[b[0]], b[1]))
+        deviation = 180.0 - angle_between(
+            _end_bearing(segments[a[0]], a[1]), _end_bearing(segments[b[0]], b[1])
+        )
         if deviation <= STRAIGHT_TOLERANCE_DEG:
             candidates.append((deviation, a, b))
     for _, a, b in sorted(candidates):
@@ -408,7 +449,9 @@ def _pair_straight(
 
 
 def _infer_from_neighbours(
-    values: list[frozenset[str] | None], groups: list[list[int]], usable: Callable[[frozenset[str]], bool]
+    values: list[frozenset[str] | None],
+    groups: list[list[int]],
+    usable: Callable[[frozenset[str]], bool],
 ) -> list[frozenset[str] | None]:
     """Fill missing values from connected neighbours when the answer is unambiguous.
 
@@ -446,13 +489,17 @@ def _infer_from_neighbours(
 
 
 def _infer_gauges(
-    segments: list[Segment], gauges: list[frozenset[str] | None], groups: list[list[int]]
+    segments: list[Segment],
+    gauges: list[frozenset[str] | None],
+    groups: list[list[int]],
 ) -> list[tuple[frozenset[str], str]]:
     """Fill missing gauges from connected neighbours when the answer is unambiguous,
     else "unknown". Only steel-rail neighbours count: a monorail or rubber-tyred
     neighbour says nothing about a rail's gauge.
     """
-    inferred = _infer_from_neighbours(gauges, groups, lambda g: not g & NON_STEEL and GAUGE_UNKNOWN not in g)
+    inferred = _infer_from_neighbours(
+        gauges, groups, lambda g: not g & NON_STEEL and GAUGE_UNKNOWN not in g
+    )
     result: list[tuple[frozenset[str], str]] = []
     for index, (value, found) in enumerate(zip(gauges, inferred, strict=True)):
         if value is not None:
@@ -464,13 +511,19 @@ def _infer_gauges(
     return result
 
 
-def _infer_powers(powers: list[frozenset[str] | None], groups: list[list[int]]) -> list[tuple[frozenset[str], str]]:
+def _infer_powers(
+    powers: list[frozenset[str] | None], groups: list[list[int]]
+) -> list[tuple[frozenset[str], str]]:
     """Electrification keys and their source; missing ones are inferred like gauges."""
     inferred = _infer_from_neighbours(powers, groups, lambda p: POWER_UNKNOWN not in p)
     return [
         (value, "tag")
         if value is not None
-        else ((found, "inferred") if found is not None else (frozenset({POWER_UNKNOWN}), "unknown"))
+        else (
+            (found, "inferred")
+            if found is not None
+            else (frozenset({POWER_UNKNOWN}), "unknown")
+        )
         for value, found in zip(powers, inferred, strict=True)
     ]
 
@@ -483,7 +536,9 @@ def _infer_linear(linear: list[bool | None], groups: list[list[int]]) -> list[bo
     """Track in no passenger route relation (depots, sidings, connectors) is linear
     when all its known neighbours are; everything else is not."""
     values = [None if v is None else (_LINEAR if v else _CONVENTIONAL) for v in linear]
-    return [v == _LINEAR for v in _infer_from_neighbours(values, groups, lambda _: True)]
+    return [
+        v == _LINEAR for v in _infer_from_neighbours(values, groups, lambda _: True)
+    ]
 
 
 def _fold_gauges(segments: list[Segment]) -> dict[str, float]:
@@ -496,7 +551,9 @@ def _fold_gauges(segments: list[Segment]) -> dict[str, float]:
     if len(length) <= MAX_GAUGES:
         return {}
     numeric = [g for g in length if g not in NON_STEEL and g != GAUGE_UNKNOWN]
-    budget = MAX_GAUGES - len(set(length) & NON_STEEL) - 1  # one bit stays for "unknown"
+    budget = (
+        MAX_GAUGES - len(set(length) & NON_STEEL) - 1
+    )  # one bit stays for "unknown"
     keep = set(sorted(numeric, key=lambda g: (-length[g], gauge_sort_key(g)))[:budget])
     folded = {g: length[g] for g in numeric if g not in keep}
     for segment in segments:
@@ -543,7 +600,9 @@ def _cell(point: tuple[float, float]) -> tuple[int, int]:
     return (math.floor(point[0] / _END_CELL_DEG), math.floor(point[1] / _END_CELL_DEG))
 
 
-def _near_misses(ways: list[_Way], occurrences: dict[int, list[tuple[int, int]]]) -> list[NearMiss]:
+def _near_misses(
+    ways: list[_Way], occurrences: dict[int, list[tuple[int, int]]]
+) -> list[NearMiss]:
     """Dangling way ends within NEAR_MISS_M of an edge of another track that they do not
     share a node with. Ways that already share a node with the dangling way are skipped.
 
@@ -563,7 +622,9 @@ def _near_misses(ways: list[_Way], occurrences: dict[int, list[tuple[int, int]]]
     touching: dict[int, set[int]] = {}
     for _, index, _ in ends:
         if index not in touching:
-            touching[index] = {w for node in ways[index].nodes for w, _ in occurrences[node]}
+            touching[index] = {
+                w for node in ways[index].nodes for w, _ in occurrences[node]
+            }
     margin_lat = NEAR_MISS_M / 111_000
     margin_lon = margin_lat * 2  # generous at Japan's latitudes
     found: dict[tuple[int, int], NearMiss] = {}
@@ -583,7 +644,10 @@ def _near_misses(ways: list[_Way], occurrences: dict[int, list[tuple[int, int]]]
                         first, second = ways[index].raw.id, way.raw.id
                         key = (min(first, second), max(first, second))
                         current = found.get(key)
-                        if current is None or (distance, node) < (current.distance, current.node):
+                        if current is None or (distance, node) < (
+                            current.distance,
+                            current.node,
+                        ):
                             found[key] = NearMiss(node, first, second, distance)
     return sorted(found.values(), key=lambda m: (m.distance, m.node, m.other_way))
 
@@ -617,11 +681,15 @@ def _other_level(a: Mapping[str, str], b: Mapping[str, str]) -> bool:
     if layer_a is None or layer_b is None or layer_a == layer_b:
         return False
     bridge_a, bridge_b = (tags.get("bridge", "no") != "no" for tags in (a, b))
-    tunnel_a, tunnel_b = (tags.get("tunnel", "no") not in _GROUND_TUNNELS for tags in (a, b))
+    tunnel_a, tunnel_b = (
+        tags.get("tunnel", "no") not in _GROUND_TUNNELS for tags in (a, b)
+    )
     return bridge_a != bridge_b or tunnel_a != tunnel_b
 
 
-def _grade_separated(ways: list[_Way], occurrences: dict[int, list[tuple[int, int]]], nodes: set[int]) -> list[int]:
+def _grade_separated(
+    ways: list[_Way], occurrences: dict[int, list[tuple[int, int]]], nodes: set[int]
+) -> list[int]:
     """Shared nodes where every way passes through and two of them are on different
     levels: OSM draws one line over or under the other with a common node by mistake.
     Where a way ends at the node, the node is a switch or the end of a bridge or tunnel,
@@ -658,7 +726,9 @@ def _dangling_ends(
                 yield index, position, way.raw.coords[position]
 
 
-def _near_blocked(ways: list[_Way], blocked: set[int]) -> dict[tuple[int, int], list[tuple[float, float]]]:
+def _near_blocked(
+    ways: list[_Way], blocked: set[int]
+) -> dict[tuple[int, int], list[tuple[float, float]]]:
     """Points of the crossing and force_split nodes, by grid cell."""
     cells: dict[tuple[int, int], list[tuple[float, float]]] = defaultdict(list)
     for way in ways:
@@ -668,7 +738,9 @@ def _near_blocked(ways: list[_Way], blocked: set[int]) -> dict[tuple[int, int], 
     return cells
 
 
-def _close_to(cells: dict[tuple[int, int], list[tuple[float, float]]], point: tuple[float, float]) -> bool:
+def _close_to(
+    cells: dict[tuple[int, int], list[tuple[float, float]]], point: tuple[float, float]
+) -> bool:
     x, y = _cell(point)
     return any(
         distance_m(point, other) <= NEAR_MISS_M
@@ -686,7 +758,9 @@ def _turntable_joins(
     log: list[AutoJoin],
 ) -> list[tuple[int, int]]:
     """Join the dangling way ends that lie on each turntable or traverser."""
-    cells: dict[tuple[int, int], list[tuple[int, int, tuple[float, float]]]] = defaultdict(list)
+    cells: dict[tuple[int, int], list[tuple[int, int, tuple[float, float]]]] = (
+        defaultdict(list)
+    )
     for end in _dangling_ends(ways, occurrences, blocked):
         cells[_cell(end[2])].append(end)
     margin_lat = TURNTABLE_M / 111_000
@@ -694,9 +768,21 @@ def _turntable_joins(
     joins: list[tuple[int, int]] = []
     for outline in turntables:
         closed = len(outline) >= 4 and outline[0] == outline[-1]
-        x0, y0 = _cell((min(p[0] for p in outline) - margin_lon, min(p[1] for p in outline) - margin_lat))
-        x1, y1 = _cell((max(p[0] for p in outline) + margin_lon, max(p[1] for p in outline) + margin_lat))
-        found: list[tuple[int, int, float]] = []  # (way index, position, distance to the outline)
+        x0, y0 = _cell(
+            (
+                min(p[0] for p in outline) - margin_lon,
+                min(p[1] for p in outline) - margin_lat,
+            )
+        )
+        x1, y1 = _cell(
+            (
+                max(p[0] for p in outline) + margin_lon,
+                max(p[1] for p in outline) + margin_lat,
+            )
+        )
+        found: list[
+            tuple[int, int, float]
+        ] = []  # (way index, position, distance to the outline)
         for x in range(x0, x1 + 1):
             for y in range(y0, y1 + 1):
                 for index, position, point in cells.get((x, y), ()):
@@ -712,12 +798,23 @@ def _turntable_joins(
         for index, position, distance in found[1:]:
             joins.append((anchor, ways[index].nodes[position]))
             raw_node = ways[index].raw.nodes[position]
-            log.append(AutoJoin(raw_node, ways[index].raw.id, ways[anchor_index].raw.id, distance, "turntable"))
+            log.append(
+                AutoJoin(
+                    raw_node,
+                    ways[index].raw.id,
+                    ways[anchor_index].raw.id,
+                    distance,
+                    "turntable",
+                )
+            )
     return joins
 
 
 def _snap_joins(
-    ways: list[_Way], occurrences: dict[int, list[tuple[int, int]]], blocked: set[int], log: list[AutoJoin]
+    ways: list[_Way],
+    occurrences: dict[int, list[tuple[int, int]]],
+    blocked: set[int],
+    log: list[AutoJoin],
 ) -> list[tuple[int, int]]:
     """Join each dangling way end to the closest track within SNAP_M on the same level.
 
@@ -726,7 +823,9 @@ def _snap_joins(
     NEAR_MISS_M of a crossing or force_split node is left alone: there, only the
     crossing and override rules decide what connects.
     """
-    ends: list[tuple[int, int, tuple[float, float]]] = []  # (way index, position, point)
+    ends: list[
+        tuple[int, int, tuple[float, float]]
+    ] = []  # (way index, position, point)
     cells: dict[tuple[int, int], list[int]] = defaultdict(list)
     near_blocked = _near_blocked(ways, blocked)
     for index, position, point in _dangling_ends(ways, occurrences, blocked):
@@ -734,7 +833,8 @@ def _snap_joins(
             cells[_cell(point)].append(len(ends))
             ends.append((index, position, point))
     touching = {
-        index: {w for node in ways[index].nodes for w, _ in occurrences[node]} for index in {e[0] for e in ends}
+        index: {w for node in ways[index].nodes for w, _ in occurrences[node]}
+        for index in {e[0] for e in ends}
     }
     levels = [_level(way.raw.tags) for way in ways]
     margin_lat = SNAP_M / 111_000
@@ -761,7 +861,9 @@ def _snap_joins(
                         if current is None or candidate[:4] < current[:4]:
                             best[end] = candidate
     joins: list[tuple[int, int]] = []
-    inserts: dict[int, list[tuple[int, float, int, tuple[float, float]]]] = defaultdict(list)
+    inserts: dict[int, list[tuple[int, float, int, tuple[float, float]]]] = defaultdict(
+        list
+    )
     next_id = -1
     for end in sorted(best):
         index, position, _ = ends[end]
@@ -778,7 +880,15 @@ def _snap_joins(
             next_id -= 1
             inserts[other].append((edge, t, target, closest))
         joins.append((node, target))
-        log.append(AutoJoin(ways[index].raw.nodes[position], ways[index].raw.id, way.raw.id, distance, "near"))
+        log.append(
+            AutoJoin(
+                ways[index].raw.nodes[position],
+                ways[index].raw.id,
+                way.raw.id,
+                distance,
+                "near",
+            )
+        )
     for other, items in inserts.items():
         way = ways[other]
         nodes, coords = list(way.raw.nodes), list(way.raw.coords)
@@ -829,7 +939,9 @@ def _flag_isolated(
     other piece is isolated.
     """
     main_ways = {
-        way.raw.id for way in ways if way.raw.tags.get("usage") in MAIN_USAGES and "service" not in way.raw.tags
+        way.raw.id
+        for way in ways
+        if way.raw.tags.get("usage") in MAIN_USAGES and "service" not in way.raw.tags
     }
     # Running lines of their own that no route relation names: a funicular, and a named
     # heritage or tourist railway (`usage=tourism`, `railway:preserved=yes` or
@@ -856,7 +968,11 @@ def _flag_isolated(
     # or a switch. Sidings, yards and spurs without a switch are a site's track cut off
     # from what it serves, such as a depot whose tracks meet only at an unmapped traverser.
     own_ways = {way.raw.id for way in ways if way.raw.tags.get("usage") in OWN_USAGES}
-    running_ways = {way.raw.id for way in ways if "service" not in way.raw.tags or way.raw.tags.get("name")}
+    running_ways = {
+        way.raw.id
+        for way in ways
+        if "service" not in way.raw.tags or way.raw.tags.get("name")
+    }
     pieces = UnionFind(len(segments))
     reach = UnionFind(len(segments))  # active track, whatever its gauge
     for group in groups:
@@ -872,8 +988,14 @@ def _flag_isolated(
     members: dict[int, list[int]] = defaultdict(list)
     for index in range(len(segments)):
         members[pieces.find(index)].append(index)
-    first = {piece: segments[piece_members[0]] for piece, piece_members in members.items()}
-    suspended = {piece for piece, segment in first.items() if segment.attrs.status == STATUS_SUSPENDED}
+    first = {
+        piece: segments[piece_members[0]] for piece, piece_members in members.items()
+    }
+    suspended = {
+        piece
+        for piece, segment in first.items()
+        if segment.attrs.status == STATUS_SUSPENDED
+    }
     relations: dict[int, dict[int, float]] = {}
     for piece, piece_members in members.items():
         lengths: dict[int, float] = defaultdict(float)
@@ -887,18 +1009,27 @@ def _flag_isolated(
         if piece in suspended:
             continue
         for relation, length in lengths.items():
-            if relation not in anchor or (-length, piece) < (-anchor[relation][0], anchor[relation][1]):
+            if relation not in anchor or (-length, piece) < (
+                -anchor[relation][0],
+                anchor[relation][1],
+            ):
                 anchor[relation] = (length, piece)
 
     def on_line(piece: int, relation: int) -> bool:
         if relation not in anchor:
             return False
         other = anchor[relation][1]
-        return bool(first[piece].attrs.gauges & first[other].attrs.gauges) and reach.find(piece) == reach.find(other)
+        return bool(
+            first[piece].attrs.gauges & first[other].attrs.gauges
+        ) and reach.find(piece) == reach.find(other)
 
     neighbours: dict[int, set[int]] = defaultdict(set)
-    touching: set[int] = set()  # pieces that join another piece, whatever its gauge or status
-    switched: set[int] = set()  # pieces with a join of three or more of their own segments
+    touching: set[int] = (
+        set()
+    )  # pieces that join another piece, whatever its gauge or status
+    switched: set[int] = (
+        set()
+    )  # pieces with a join of three or more of their own segments
     for group in groups if switch_groups is None else switch_groups:
         ends: dict[int, int] = defaultdict(int)
         for s in group:
@@ -957,20 +1088,30 @@ def _flag_isolated(
         way_m: dict[int, float] = defaultdict(float)
         for s in piece_members:
             segment = segments[s]
-            segment.attrs = replace(segment.attrs, flags=segment.attrs.flags | FLAG_ISOLATED)
+            segment.attrs = replace(
+                segment.attrs, flags=segment.attrs.flags | FLAG_ISOLATED
+            )
             way_m[segment.way] += segment.length
         longest_way = min(way_m, key=lambda w: (-way_m[w], w))
-        start = next(segments[s] for s in piece_members if segments[s].way == longest_way)
+        start = next(
+            segments[s] for s in piece_members if segments[s].way == longest_way
+        )
         isolated.append(
             IsolatedPiece(
-                _block_name(piece_members, segments), sum(way_m.values()) / 1000, longest_way, start.coords[0]
+                _block_name(piece_members, segments),
+                sum(way_m.values()) / 1000,
+                longest_way,
+                start.coords[0],
             )
         )
     return sorted(isolated, key=lambda p: (-p.km, p.way))
 
 
 def _split_problems(
-    overrides: Overrides, alias: _NodeAliases, ways: list[_Way], occurrences: dict[int, list[tuple[int, int]]]
+    overrides: Overrides,
+    alias: _NodeAliases,
+    ways: list[_Way],
+    occurrences: dict[int, list[tuple[int, int]]],
 ) -> list[str]:
     """force_join and force_split entries that match nothing or change nothing."""
     problems: list[str] = []
@@ -978,21 +1119,33 @@ def _split_problems(
     for a, b in overrides.joins:
         missing = [n for n in (a, b) if n not in on_track]
         if missing:
-            problems.append(f"force_join {a} {b}: nodes {missing} are not on included track")
+            problems.append(
+                f"force_join {a} {b}: nodes {missing} are not on included track"
+            )
     for node, listed in sorted(overrides.splits.items()):
         canonical = alias(node)
         if canonical not in occurrences:
             problems.append(f"force_split {node}: not on included track")
             continue
-        passing = {ways[w].raw.id for w, p in occurrences[canonical] if 0 < p < len(ways[w].nodes) - 1}
+        passing = {
+            ways[w].raw.id
+            for w, p in occurrences[canonical]
+            if 0 < p < len(ways[w].nodes) - 1
+        }
         for way_id in sorted(listed - passing):
-            problems.append(f"force_split {node}: way {way_id} in split_ways does not pass through the node")
+            problems.append(
+                f"force_split {node}: way {way_id} in split_ways does not pass through the node"
+            )
         if len(occurrences[canonical]) < 2 and not listed:
-            problems.append(f"force_split {node}: only one way reaches the node, so there is nothing to split")
+            problems.append(
+                f"force_split {node}: only one way reaches the node, so there is nothing to split"
+            )
     return problems
 
 
-def _gauge_breaks(segments: list[Segment], groups: list[list[int]], group_nodes: list[int]) -> list[GaugeBreak]:
+def _gauge_breaks(
+    segments: list[Segment], groups: list[list[int]], group_nodes: list[int]
+) -> list[GaugeBreak]:
     """The joins where two ways share no gauge and no third way at the join shares a
     gauge with both, such as a dual-gauge way where its two gauges part."""
     breaks: dict[int, set[tuple[int, tuple[str, ...]]]] = {}
@@ -1002,22 +1155,37 @@ def _gauge_breaks(segments: list[Segment], groups: list[list[int]], group_nodes:
         broken = any(
             segments[group[i]].way != segments[group[j]].way
             and not gauges[i] & gauges[j]
-            and not any(gauges[k] & gauges[i] and gauges[k] & gauges[j] for k in range(len(group)))
+            and not any(
+                gauges[k] & gauges[i] and gauges[k] & gauges[j]
+                for k in range(len(group))
+            )
             for i, j in combinations(range(len(group)), 2)
         )
         if not broken:
             continue
         first = segments[group[0]]
-        points.setdefault(node, first.coords[0] if first.start == node else first.coords[-1])
+        points.setdefault(
+            node, first.coords[0] if first.start == node else first.coords[-1]
+        )
         # A crossing node can hold several groups.
         breaks.setdefault(node, set()).update(
-            (segments[s].way, tuple(sorted(segments[s].attrs.gauges, key=gauge_sort_key))) for s in group
+            (
+                segments[s].way,
+                tuple(sorted(segments[s].attrs.gauges, key=gauge_sort_key)),
+            )
+            for s in group
         )
-    return [GaugeBreak(node, points[node], tuple(sorted(breaks[node]))) for node in sorted(breaks)]
+    return [
+        GaugeBreak(node, points[node], tuple(sorted(breaks[node])))
+        for node in sorted(breaks)
+    ]
 
 
 def _short_network_ends(
-    graph: Graph, segments: list[Segment], groups: list[list[int]], group_nodes: list[int]
+    graph: Graph,
+    segments: list[Segment],
+    groups: list[list[int]],
+    group_nodes: list[int],
 ) -> list[GaugeBreak]:
     """The nodes where the rail of a network of one gauge shorter than
     SHORT_GAUGE_NETWORK_KM ends while a way that shares another gauge with it goes on,
@@ -1026,7 +1194,10 @@ def _short_network_ends(
     passes through a node brings two segments to it. A branch of the same gauge at the
     node counts as that gauge going on, so a cut there is found only at the other end of
     the short network."""
-    gauges = [frozenset(k for i, k in enumerate(graph.gauges) if bits >> i & 1) for bits in graph.block_gauges]
+    gauges = [
+        frozenset(k for i, k in enumerate(graph.gauges) if bits >> i & 1)
+        for bits in graph.block_gauges
+    ]
     neighbours: list[list[int]] = [[] for _ in gauges]
     for a, b in graph.links:
         neighbours[a].append(b)
@@ -1048,7 +1219,14 @@ def _short_network_ends(
                         stack.append(other)
             km.append(total)
     steel = frozenset(graph.gauges) - {GAUGE_UNKNOWN} - NON_STEEL
-    ends: dict[int, tuple[tuple[float, float], set[tuple[int, tuple[str, ...]]], set[tuple[str, float]]]] = {}
+    ends: dict[
+        int,
+        tuple[
+            tuple[float, float],
+            set[tuple[int, tuple[str, ...]]],
+            set[tuple[str, float]],
+        ],
+    ] = {}
     for group, node in zip(groups, group_nodes, strict=True):
         for s in group:
             keys = segments[s].attrs.gauges
@@ -1059,28 +1237,45 @@ def _short_network_ends(
                 # The rail of this gauge ends here (no other segment of the connection
                 # has it), while a segment that shares another real gauge goes on.
                 others = [segments[o].attrs.gauges for o in group if o != s]
-                if any(gauge in other for other in others) or not any(keys & other & steel for other in others):
+                if any(gauge in other for other in others) or not any(
+                    keys & other & steel for other in others
+                ):
                     continue
                 first = segments[group[0]]
                 point = first.coords[0] if first.start == node else first.coords[-1]
                 _, ways, short = ends.setdefault(node, (point, set(), set()))
                 short.add((gauge, round(km[index], 3)))
                 ways.update(
-                    (segments[o].way, tuple(sorted(segments[o].attrs.gauges, key=gauge_sort_key))) for o in group
+                    (
+                        segments[o].way,
+                        tuple(sorted(segments[o].attrs.gauges, key=gauge_sort_key)),
+                    )
+                    for o in group
                 )
     return [
-        GaugeBreak(node, point, tuple(sorted(ways)), tuple(sorted(short, key=lambda item: gauge_sort_key(item[0]))))
+        GaugeBreak(
+            node,
+            point,
+            tuple(sorted(ways)),
+            tuple(sorted(short, key=lambda item: gauge_sort_key(item[0]))),
+        )
         for node, (point, ways, short) in sorted(ends.items())
     ]
 
 
-def _merge_breaks(disjoint: list[GaugeBreak], short_ends: list[GaugeBreak]) -> list[GaugeBreak]:
+def _merge_breaks(
+    disjoint: list[GaugeBreak], short_ends: list[GaugeBreak]
+) -> list[GaugeBreak]:
     """Both kinds by node; a node of both kinds lists the ways of both and its short networks."""
     by_node = {b.node: b for b in disjoint}
     for end in short_ends:
         other = by_node.get(end.node)
         by_node[end.node] = (
-            replace(other, ways=tuple(sorted(set(other.ways) | set(end.ways))), short_networks=end.short_networks)
+            replace(
+                other,
+                ways=tuple(sorted(set(other.ways) | set(end.ways))),
+                short_networks=end.short_networks,
+            )
             if other
             else end
         )
@@ -1099,8 +1294,14 @@ def build_graph(raw: RawData, overrides: Overrides) -> BuildResult:
     # (docs/connectivity.md#セグメント); like crossings, they keep automatic joins away.
     first = _occurrences(ways)
     shared = {node for node, occ in first.items() if len(occ) >= 2}
-    level_crossings = set(_grade_separated(ways, first, shared - {alias(n) for n in overrides.splits}))
-    blocked = {alias(n) for n in raw.crossings} | {alias(n) for n in overrides.splits} | level_crossings
+    level_crossings = set(
+        _grade_separated(ways, first, shared - {alias(n) for n in overrides.splits})
+    )
+    blocked = (
+        {alias(n) for n in raw.crossings}
+        | {alias(n) for n in overrides.splits}
+        | level_crossings
+    )
     turntable_joins = _turntable_joins(ways, raw.turntables, first, blocked, auto_joins)
     joins += turntable_joins
     alias = _realias(ways, joins)
@@ -1115,8 +1316,12 @@ def build_graph(raw: RawData, overrides: Overrides) -> BuildResult:
     special = {node for node, occ in occurrences.items() if len(occ) >= 2}
     # A force_split node that lists the ways to cut is a cut point of those ways even
     # when no other way reaches it.
-    special |= {node for node, listed in splits.items() if listed and node in occurrences}
-    grade_separated = _grade_separated(ways, occurrences, special - crossings - set(splits))
+    special |= {
+        node for node, listed in splits.items() if listed and node in occurrences
+    }
+    grade_separated = _grade_separated(
+        ways, occurrences, special - crossings - set(splits)
+    )
     crossings |= set(grade_separated)
     # A force_split entry without split_ways at such a node does what the rule does
     # already: every way passes through, so each only continues straight either way.
@@ -1156,7 +1361,9 @@ def build_graph(raw: RawData, overrides: Overrides) -> BuildResult:
                 start=way.nodes[a],
                 end=way.nodes[b],
                 length=line_length_m(coords),
-                attrs=Attributes(frozenset(), frozenset(), way.kind, way.status, way.flags),
+                attrs=Attributes(
+                    frozenset(), frozenset(), way.kind, way.status, way.flags
+                ),
                 gauge_source=way.gauge_source,
                 power_source="tag",
                 name=way.name,
@@ -1175,7 +1382,9 @@ def build_graph(raw: RawData, overrides: Overrides) -> BuildResult:
             if a > 0:
                 through_at[way.nodes[a]].append(((index - 1, 1), (index, 0)))
         if way.nodes[0] == way.nodes[last] and way.nodes[0] in special:
-            through_at[way.nodes[0]].append(((len(segments) - 1, 1), (first_segment, 0)))
+            through_at[way.nodes[0]].append(
+                ((len(segments) - 1, 1), (first_segment, 0))
+            )
 
     groups: list[list[int]] = []
     group_nodes: list[int] = []  # the node of each group
@@ -1187,7 +1396,11 @@ def build_graph(raw: RawData, overrides: Overrides) -> BuildResult:
             # Nothing connects at a force_split node except a way passing through it
             # that the entry does not list.
             listed = splits[node]
-            groups.extend([a[0], b[0]] for a, b in through_at[node] if segments[a[0]].way not in listed)
+            groups.extend(
+                [a[0], b[0]]
+                for a, b in through_at[node]
+                if segments[a[0]].way not in listed
+            )
         elif node in crossings:
             paired, single = _pair_straight(ends, through_at[node], segments)
             groups.extend(paired)
@@ -1205,19 +1418,31 @@ def build_graph(raw: RawData, overrides: Overrides) -> BuildResult:
     )
     for segment, (gauges, gauge_source), (powers, power_source), linear in inferred:
         flags = segment.attrs.flags | (FLAG_LINEAR_MOTOR if linear else 0)
-        segment.attrs = replace(segment.attrs, gauges=gauges, powers=powers, flags=flags)
+        segment.attrs = replace(
+            segment.attrs, gauges=gauges, powers=powers, flags=flags
+        )
         segment.gauge_source = gauge_source
         segment.power_source = power_source
     folded = _fold_gauges(segments)
     folded_powers = _fold_powers(segments)
     # Track that meets only on a turntable or traverser has no switch there.
     turntable_nodes = {alias(node) for pair in turntable_joins for node in pair}
-    switch_groups = [g for g, node in zip(groups, group_nodes, strict=True) if node not in turntable_nodes]
-    isolated = _flag_isolated(ways, segments, groups, raw.route_relations, switch_groups)
+    switch_groups = [
+        g
+        for g, node in zip(groups, group_nodes, strict=True)
+        if node not in turntable_nodes
+    ]
+    isolated = _flag_isolated(
+        ways, segments, groups, raw.route_relations, switch_groups
+    )
 
-    gauge_keys = sorted({g for s in segments for g in s.attrs.gauges}, key=gauge_sort_key)
+    gauge_keys = sorted(
+        {g for s in segments for g in s.attrs.gauges}, key=gauge_sort_key
+    )
     gauge_bit = {g: 1 << i for i, g in enumerate(gauge_keys)}
-    power_keys = sorted({p for s in segments for p in s.attrs.powers}, key=power_sort_key)
+    power_keys = sorted(
+        {p for s in segments for p in s.attrs.powers}, key=power_sort_key
+    )
     power_bit = {p: 1 << i for i, p in enumerate(power_keys)}
 
     blocks = UnionFind(len(segments))
@@ -1265,7 +1490,11 @@ def build_graph(raw: RawData, overrides: Overrides) -> BuildResult:
         graph.block_length.append(struct.unpack("<f", struct.pack("<f", length))[0])
         lons = [lon for s in member_list for lon, _ in segments[s].coords]
         lats = [lat for s in member_list for _, lat in segments[s].coords]
-        graph.block_bbox.append(struct.unpack("<4f", struct.pack("<4f", min(lons), min(lats), max(lons), max(lats))))
+        graph.block_bbox.append(
+            struct.unpack(
+                "<4f", struct.pack("<4f", min(lons), min(lats), max(lons), max(lats))
+            )
+        )
         graph.block_kind.append(KINDS.index(attrs.kind))
         graph.block_status.append(attrs.status)
         graph.block_flags.append(attrs.flags)
@@ -1274,25 +1503,34 @@ def build_graph(raw: RawData, overrides: Overrides) -> BuildResult:
     boundaries = sorted(
         Boundary(link_index[(a, b)], lon, lat)
         for (a, b), points in joints.items()
-        if _vehicle_attrs(segments[members[a][0]].attrs) != _vehicle_attrs(segments[members[b][0]].attrs)
+        if _vehicle_attrs(segments[members[a][0]].attrs)
+        != _vehicle_attrs(segments[members[b][0]].attrs)
         for lon, lat in points
     )
 
     way_km: dict[int, float] = defaultdict(float)
     for segment in segments:
         way_km[segment.way] += segment.length / 1000
-    odd = [OddGauge(w, value, way_km[w], "unreadable") for w, value in sorted(unreadable.items())]
+    odd = [
+        OddGauge(w, value, way_km[w], "unreadable")
+        for w, value in sorted(unreadable.items())
+    ]
     folded_ways: dict[tuple[int, str], float] = defaultdict(float)
     for way in ways:
         for g in sorted((way.gauges or frozenset()) & folded.keys()):
             folded_ways[(way.raw.id, g)] += way_km[way.raw.id]
     odd += [OddGauge(w, g, km, "folded") for (w, g), km in sorted(folded_ways.items())]
-    odd_powers = [OddPower(w, value, way_km[w], "unreadable") for w, value in sorted(unreadable_powers.items())]
+    odd_powers = [
+        OddPower(w, value, way_km[w], "unreadable")
+        for w, value in sorted(unreadable_powers.items())
+    ]
     folded_power_ways: dict[tuple[int, str], float] = defaultdict(float)
     for way in ways:
         for p in sorted((way.powers or frozenset()) & folded_powers.keys()):
             folded_power_ways[(way.raw.id, p)] += way_km[way.raw.id]
-    odd_powers += [OddPower(w, p, km, "folded") for (w, p), km in sorted(folded_power_ways.items())]
+    odd_powers += [
+        OddPower(w, p, km, "folded") for (w, p), km in sorted(folded_power_ways.items())
+    ]
 
     return BuildResult(
         graph=graph,
@@ -1300,7 +1538,9 @@ def build_graph(raw: RawData, overrides: Overrides) -> BuildResult:
         stations=raw.stations,
         osm_timestamp=raw.osm_timestamp,
         near_misses=_near_misses(ways, occurrences),
-        auto_joins=sorted(auto_joins, key=lambda j: (j.reason, j.distance, j.node, j.way)),
+        auto_joins=sorted(
+            auto_joins, key=lambda j: (j.reason, j.distance, j.node, j.way)
+        ),
         isolated=isolated,
         abolished=_abolished(raw, overrides),
         untagged_shared_nodes=untagged_shared,
@@ -1310,7 +1550,8 @@ def build_graph(raw: RawData, overrides: Overrides) -> BuildResult:
         odd_powers=odd_powers,
         boundaries=boundaries,
         gauge_breaks=_merge_breaks(
-            _gauge_breaks(segments, groups, group_nodes), _short_network_ends(graph, segments, groups, group_nodes)
+            _gauge_breaks(segments, groups, group_nodes),
+            _short_network_ends(graph, segments, groups, group_nodes),
         ),
         override_problems=problems,
         missing_locations=raw.missing_locations,

@@ -57,7 +57,18 @@ def _up_to_date_command() -> str:
 def download(path: Path, url: str, run: Runner) -> None:
     partial = path.with_name(path.name + ".partial")
     status = run(
-        ["curl", "--fail", "--location", "--silent", "--show-error", "--retry", "3", "--output", str(partial), url]
+        [
+            "curl",
+            "--fail",
+            "--location",
+            "--silent",
+            "--show-error",
+            "--retry",
+            "3",
+            "--output",
+            str(partial),
+            url,
+        ]
     )
     if status != 0:
         partial.unlink(missing_ok=True)
@@ -98,9 +109,13 @@ def update_extract(
             continue
         current = extract_timestamp(path) or stamp
         if (now or datetime.now(UTC)) - current > MAX_AGE:
-            log(f"pyosmium-up-to-date failed again and the extract is from {current:%Y-%m-%d}; downloading {url}")
+            log(
+                f"pyosmium-up-to-date failed again and the extract is from {current:%Y-%m-%d}; downloading {url}"
+            )
             download(path, url, run)
             return "downloaded"
-        log(f"::warning::pyosmium-up-to-date failed with status {status}; using the cached extract as it is")
+        log(
+            f"::warning::pyosmium-up-to-date failed with status {status}; using the cached extract as it is"
+        )
         break
     return "updated" if _fingerprint(path) != before else "unchanged"
