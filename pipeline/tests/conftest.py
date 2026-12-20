@@ -47,13 +47,29 @@ def write_osm(
         for node_id, (lon, lat, *rest) in sorted(nodes.items()):
             tags = rest[0] if rest else {}
             writer.add_node(
-                osmium.osm.mutable.Node(id=node_id, version=1, timestamp=STAMP, location=(lon, lat), tags=tags)
+                osmium.osm.mutable.Node(
+                    id=node_id,
+                    version=1,
+                    timestamp=STAMP,
+                    location=(lon, lat),
+                    tags=tags,
+                )
             )
         for way_id, (refs, tags) in sorted(ways.items()):
-            writer.add_way(osmium.osm.mutable.Way(id=way_id, version=1, timestamp=STAMP, nodes=refs, tags=tags))
+            writer.add_way(
+                osmium.osm.mutable.Way(
+                    id=way_id, version=1, timestamp=STAMP, nodes=refs, tags=tags
+                )
+            )
         for relation_id, (members, tags) in sorted((relations or {}).items()):
             writer.add_relation(
-                osmium.osm.mutable.Relation(id=relation_id, version=1, timestamp=STAMP, members=members, tags=tags)
+                osmium.osm.mutable.Relation(
+                    id=relation_id,
+                    version=1,
+                    timestamp=STAMP,
+                    members=members,
+                    tags=tags,
+                )
             )
     finally:
         writer.close()
@@ -68,7 +84,9 @@ def build_osm(
     relations: dict[int, tuple[list[Member], dict[str, str]]] | None = None,
 ) -> BuildResult:
     parsed = parse_overrides(overrides or [])
-    return build_graph(extract(write_osm(path, nodes, ways, relations), set(parsed.ways)), parsed)
+    return build_graph(
+        extract(write_osm(path, nodes, ways, relations), set(parsed.ways)), parsed
+    )
 
 
 def rail(gauge: str | None = "1067", **tags: str) -> dict[str, str]:

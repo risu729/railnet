@@ -150,7 +150,7 @@
     - 962824615
     - 962824616
     - 962824617
-  gauge: "1067"
+  gauge: '1067'
   source: https://www.chunichi.co.jp/article/1013748
   note: >-
     The article (2025-01-20, from the 名古屋市交通局) says 桜通線 cars run over the 連絡線 at 丸の内 and on 鶴舞線 to
@@ -177,7 +177,7 @@
 # 近鉄田原本線: the connecting track from 西田原本 to 橿原線 north of 田原本 (way 161037027)
 # is tagged gauge=1067, so it joined neither line; 田原本線 and 橿原線 are 1435 mm.
 - way: 161037027
-  gauge: "1435"
+  gauge: '1435'
   source: https://www.haisenryakuzu.net/documents/pr/kinki/tawaramoto/
   note: >-
     The 西田原本 diagram draws a track that leaves 田原本線 east of 西田原本 for 近畿日本鉄道橿原線 田原本駅, in the same
@@ -769,7 +769,7 @@
     node of these ways lies inside the area of 日本製鉄株式会社 室蘭製鉄所 in OSM (way 64591805), the works the
     company now calls 北日本製鉄所 室蘭地区 (室蘭市仲町).
 - way: 827959668
-  gauge: "1067"
+  gauge: '1067'
   source: https://ja.wikipedia.org/wiki/山陰本線
   note: >-
     A siding at 小串 on JR山陰本線 (軌間 1067mm) tagged 1676 mm: it leaves the line (ways 24471401 and
@@ -777,7 +777,7 @@
     and 1365672685 (no gauge tag), added as 山陰本線の側線 in changeset 163387878. No 1676 mm track runs
     from a JR line, so the tag is a mistake.
 - way: 884433562
-  gauge: "1067"
+  gauge: '1067'
   source: https://jtsb.mlit.go.jp/railway/rep-acci/RA2021-2-2.pdf
   note: >-
     A siding at 郡上八幡 on 長良川鉄道越美南線 (軌間 1,067mm in the JTSB report) tagged
@@ -1847,7 +1847,7 @@
     - 180928741
     - 180928744
     - 183187953
-  gauge: "1435"
+  gauge: '1435'
   source: https://www.haisenryakuzu.net/documents/jr/shinkansen/tohoku/
   note: >-
     Tracks of the 東京新幹線車両センター at 田端 tagged 1067 mm. They join only one another and the depot's 1435
@@ -1856,7 +1856,7 @@
     1435 mm 25 kV track. The real 1067 mm link at 田端 is a non-electrified three-rail track (figure
     081_03 of https://www.haisenryakuzu.net/documents/jr/east/tohoku_1/), not these ways.
 - way: 502319048
-  gauge: "1435"
+  gauge: '1435'
   source: https://www.haisenryakuzu.net/documents/jr/east/tohoku_1/
   note: >-
     A crossover tagged 1067 mm between the 1435 mm tracks 502319049 and 502319050 of the Shinkansen
@@ -1872,7 +1872,7 @@
     1435 mm, has a 1067 mm and a 1435 mm way at each end (817119752 and 817119755; 817119756 and
     817119757).
 - way: 375794339
-  gauge: "1067"
+  gauge: '1067'
   source: https://www.haisenryakuzu.net/documents/jr/east/tohoku_3/
   note: >-
     The 52 m lead from 利府線 (way 375788155) into the 新幹線総合車両センター is tagged 1435 mm, while the tracks
@@ -1887,7 +1887,7 @@
     375794327 and 375794363 (node 3791377005); the diagram is schematic, so the exact length of the
     three-rail track is not known.
 - way: 256809687
-  gauge: "1067"
+  gauge: '1067'
   source: https://www.haisenryakuzu.net/documents/pr/watarase/
   note: >-
     The second track of the passing loop at 大間々 (between the switches at nodes 2624423814 and
@@ -1898,7 +1898,7 @@
     - 397785000
     - 397785001
     - 397785002
-  gauge: "1435"
+  gauge: '1435'
   source: https://www.haisenryakuzu.net/documents/pr/keikyu/kurihama/
   note: >-
     Sidings at 久里浜工場信号場 tagged 1067 mm (from the 2007 import of the national land data). The diagram
@@ -1913,7 +1913,7 @@
     (figures 020_01 and 020_02) draws the down track as three-rail from 金沢八景
     through 六浦 to 神武寺, where the 1067 mm line leaves for JR 逗子.
 - way: 224950486
-  gauge: "1435"
+  gauge: '1435'
   source: https://www.haisenryakuzu.net/documents/pr/keikyu/main/
   note: >-
     A 53 m siding of 京急本線 at 生麦 tagged 1067;1435 (from the 2007 import of the national land
@@ -1922,26 +1922,26 @@
 - way:
     - 394705350
     - 394705354
-  gauge: "1067"
+  gauge: '1067'
   source: https://www.haisenryakuzu.net/documents/jr/east/ou_1/
   note: >-
     Two stub sidings off the passing loop of 奥羽本線 at 神宮寺 tagged 1067;1435, which made two
     1435 mm networks of about 100 m. The diagram of 大曲～峰吉川 (figure 030_12) draws only the main
     track there as three-rail, and the loop and both stubs with 1067 mm track.
 - way: 620665744
-  gauge: "1435"
+  gauge: '1435'
   source: https://www.haisenryakuzu.net/documents/pr/kinki/kyoto/
   note: >-
     The stub siding of 近鉄京都線 at 新祝園 tagged 1435;1067, which made a 49 m 1067 mm network.
     The diagram (figure 010_04) draws the stub with 1435 mm track only.
 - way: 239376114
-  gauge: "1067"
+  gauge: '1067'
   source: https://www.haisenryakuzu.net/documents/jr/tokai/kansai/
   note: >-
     A crossover at 八田 on JR関西本線 between the main line (way 800279839) and a siding (way 800279838),
     tagged 1435 mm. The diagram (figure 010_03) draws 八田 with 1067 mm track only.
 - way: 88161491
-  gauge: "1435"
+  gauge: '1435'
   source: https://trafficnews.jp/post/681308
   note: >-
     A siding at 陶 on 琴電琴平線 tagged 1067 mm; it leaves the line (way 88161492) at two switches. The
@@ -1949,7 +1949,7 @@
 - way:
     - 677562914
     - 677562915
-  gauge: "1435"
+  gauge: '1435'
   source: https://trafficnews.jp/post/96494
   note: >-
     Tracks of 平井車庫 on 阪急宝塚本線 tagged 1067 mm, between 1435 mm tracks of the line and the depot (ways
@@ -1965,7 +1965,7 @@
     - 875115955
     - 1044795285
     - 1384796066
-  gauge: "1067"
+  gauge: '1067'
   source: https://trafficnews.jp/post/599863
   note: >-
     The tracks of 東舞鶴 on JR小浜線 tagged 914 mm, between ways of the line tagged 1067 mm. JR 在来線 are
@@ -1976,25 +1976,25 @@
     - 538459091
     - 538459092
     - 1539927987
-  gauge: "1067"
+  gauge: '1067'
   source: https://www.haisenryakuzu.net/documents/jr/east/sagami/
   note: >-
     Tracks at 茅ケ崎 between 相模線 and 東海道本線 tagged 1000 mm. The diagram (figure 01) draws 相模線 and the
     sidings of 茅ヶ崎運輸区 joining 東海道本線 in the same 1067 mm line style.
 - way: 232717458
-  gauge: "1067"
+  gauge: '1067'
   source: https://www.haisenryakuzu.net/documents/jr/east/sobu/
   note: >-
     A siding at 横芝 on 総武本線 tagged 1676 mm. The diagram (figure 09) draws the sidings of 横芝 off the
     1067 mm main line in the same style.
 - way: 292403241
-  gauge: "1435"
+  gauge: '1435'
   source: https://www.haisenryakuzu.net/documents/jr/east/ou_1/
   note: >-
     A siding at 村山 on 奥羽本線 (山形線, 1435 mm) tagged 1000 mm. The diagram (figure 030_07) draws it as a
     non-electrified 1435 mm track from the platform track to a building.
 - way: 1148115012
-  gauge: "1067"
+  gauge: '1067'
   source: https://www.haisenryakuzu.net/documents/jr/hokkaido/senmo/
   note: >-
     A siding at 細岡 on 釧網本線 (1067 mm), tagged 1435 mm since changeset 185423457 without a source. The

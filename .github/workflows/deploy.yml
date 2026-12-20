@@ -2,7 +2,7 @@ name: Deploy
 
 # Publishes the tip of main, once its CI has passed, together with the newest data
 # from a successful data build on main, to the `railnet` Worker (docs/delivery.md).
-"on":
+'on':
   # arbitre ignore=dangerous-triggers
   # `workflow_run` runs with this repository's credentials, which the production
   # Environment needs. The job runs only for a successful run that a schedule or
@@ -45,8 +45,8 @@ jobs:
     runs-on: ubuntu-26.04
     timeout-minutes: 5
     permissions:
-      contents: read # Read the tip of main.
-      actions: read # Find the CI runs of that commit.
+      contents: read  # Read the tip of main.
+      actions: read  # Find the CI runs of that commit.
     outputs:
       sha: ${{ steps.target.outputs.sha }}
     steps:
@@ -84,7 +84,7 @@ jobs:
     environment: production
     permissions:
       contents: read
-      actions: read # Find the latest data build on main and download its dist artifact.
+      actions: read  # Find the latest data build on main and download its dist artifact.
     steps:
       - name: Check out source
         uses: actions/checkout@v7.0.1
@@ -155,6 +155,6 @@ jobs:
           working-directory: apps/web
           worker: railnet
           production-strategy: deploy
-          deploy-triggers: "true"
+          deploy-triggers: 'true'
           cloudflare-account-id: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
           cloudflare-api-token: ${{ secrets.CLOUDFLARE_API_TOKEN }}

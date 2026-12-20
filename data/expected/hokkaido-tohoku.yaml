@@ -104,20 +104,20 @@ checks:
   - name: 道南いさりび鉄道 joins 函館本線 at 五稜郭 and the Seikan line at 木古内
     same:
       - station: 五稜郭
-        gauge: "1067"
+        gauge: '1067'
       - station: 木古内
-        gauge: "1067"
+        gauge: '1067'
       - 函館本線
 
   # Hokkaido and Honshu through the Seikan Tunnel.
   - name: Hokkaido and Honshu 1067 mm lines connect through the Seikan Tunnel (freight included)
     same:
       - station: 函館
-        gauge: "1067"
+        gauge: '1067'
       - station: 木古内
-        gauge: "1067"
+        gauge: '1067'
       - station: 青森
-        gauge: "1067"
+        gauge: '1067'
   - name: Without freight track, Hokkaido and Honshu 1067 mm lines are separate
     unverified: true
     note: >-
@@ -136,7 +136,7 @@ checks:
     same:
       - 東北本線
       - station: 青森
-        gauge: "1067"
+        gauge: '1067'
       - station: 蟹田
       - station: 大湊
       - 五能線
@@ -157,9 +157,9 @@ checks:
       - station: あおば通
       - 陸羽東線
       - station: 秋田
-        gauge: "1067"
+        gauge: '1067'
       - station: 新庄
-        gauge: "1067"
+        gauge: '1067'
   - name: JR East lines in southern Tohoku form one network with 東北本線
     same:
       - 東北本線
@@ -167,7 +167,7 @@ checks:
       - station: 左沢
       - 仙山線
       - station: 山形
-        gauge: "1067"
+        gauge: '1067'
       - 常磐線
       - 磐越西線
       - 磐越東線
@@ -182,7 +182,7 @@ checks:
       - station: 目時
       - station: 好摩
       - station: 盛
-        gauge: "1067"
+        gauge: '1067'
       - station: 矢島
       - station: 仙台空港
       - station: 保原
@@ -245,7 +245,7 @@ checks:
     same:
       - station: 三厩
       - station: 青森
-        gauge: "1067"
+        gauge: '1067'
   - name: 米坂線 今泉-坂町 is suspended, so 米沢-今泉 and 山形鉄道 are cut off from JR
     source: https://www.jreast.co.jp/press/2025/niigata/20260225_ni01.pdf
     note: >-
@@ -295,7 +295,7 @@ checks:
     note: Suspended from 2022-05 for road tunnel works; the current state is not verified.
     same:
       - station: 新庄
-        gauge: "1067"
+        gauge: '1067'
       - station: 余目
         line: 陸羽西線
       - 陸羽西線
@@ -316,7 +316,7 @@ checks:
     same:
       - station: 黒石
       - station: 弘前
-        gauge: "1067"
+        gauge: '1067'
   - name: 弘南鉄道 大鰐線 connects to JR at 大鰐温泉
     source: https://www.haisenryakuzu.net/documents/pr/konan/owani/
     note: >-
@@ -325,7 +325,7 @@ checks:
     same:
       - station: 中央弘前
       - station: 弘前
-        gauge: "1067"
+        gauge: '1067'
   - name: 福島交通 飯坂線 connects to JR at 福島
     source: https://www.haisenryakuzu.net/documents/pr/fukushimakotsu/iizaka/
     note: >-
@@ -371,34 +371,34 @@ checks:
   - name: Shinkansen and mini-Shinkansen lines form one network
     same:
       - line: 東北新幹線
-        gauge: "1435"
+        gauge: '1435'
       - line: 北海道新幹線
-        gauge: "1435"
+        gauge: '1435'
       - line: 上越新幹線
-        gauge: "1435"
+        gauge: '1435'
       - line: 北陸新幹線
-        gauge: "1435"
+        gauge: '1435'
       - line: 田沢湖線
-        gauge: "1435"
+        gauge: '1435'
       - station: 新函館北斗
-        gauge: "1435"
+        gauge: '1435'
       - station: 秋田
-        gauge: "1435"
+        gauge: '1435'
       - station: 山形
-        gauge: "1435"
+        gauge: '1435'
       - station: 新庄
-        gauge: "1435"
+        gauge: '1435'
       - station: 新潟
-        gauge: "1435"
+        gauge: '1435'
   - name: 北陸新幹線 reaches 敦賀 (extended on 2024-03-16)
     source: https://travel.watch.impress.co.jp/docs/news/1575492.html
     same:
       - station: 敦賀
-        gauge: "1435"
+        gauge: '1435'
       - station: 金沢
-        gauge: "1435"
+        gauge: '1435'
       - line: 東北新幹線
-        gauge: "1435"
+        gauge: '1435'
   - name: Dual-gauge track joins the Shinkansen and 1067 mm networks in the dual mode
     rules:
       gaugeMode: dual

@@ -10,7 +10,15 @@ from typing import Any
 from .expected import CheckResult, KnownBreak
 from .geo import point_line_distance_m
 from .graph import NON_STEEL, SHORT_GAUGE_NETWORK_KM, SNAP_M, BuildResult
-from .model import FLAG_FREIGHT_ONLY, FLAG_ISOLATED, FLAG_LINEAR_MOTOR, FLAG_SIDING, GAUGE_UNKNOWN, KINDS, NO_NAME
+from .model import (
+    FLAG_FREIGHT_ONLY,
+    FLAG_ISOLATED,
+    FLAG_LINEAR_MOTOR,
+    FLAG_SIDING,
+    GAUGE_UNKNOWN,
+    KINDS,
+    NO_NAME,
+)
 from .rules import Rules, compute_networks
 
 LIST_LIMIT = 200
@@ -18,7 +26,9 @@ TOP_NETWORKS = 30  # networks listed in the report, longest first
 SMALL_NETWORK_M = 1000.0  # networks shorter than this are listed one by one
 SMALL_NETWORK_WAYS = 8  # ways listed per small network
 NETWORK_NAMES = 8  # names listed per network, by their length in it
-INDUSTRIAL = FLAG_SIDING | FLAG_FREIGHT_ONLY  # freight-only sidings, including usage=industrial (tags.flags_from_tags)
+INDUSTRIAL = (
+    FLAG_SIDING | FLAG_FREIGHT_ONLY
+)  # freight-only sidings, including usage=industrial (tags.flags_from_tags)
 NETWORKS_VERSION = 1
 # A rail end this close to track of another network is listed for review (network_gaps).
 GAP_M = 50.0
@@ -60,7 +70,10 @@ def network_snapshot(build: BuildResult, build_id: str) -> dict[str, Any]:
 
 
 def _best_matches(
-    overlap: dict[tuple[int, int], int], side: int, sizes: tuple[list[int], list[int]], other_km: list[float]
+    overlap: dict[tuple[int, int], int],
+    side: int,
+    sizes: tuple[list[int], list[int]],
+    other_km: list[float],
 ) -> dict[int, int]:
     """For each network on one side, the most similar network on the other side: the
     highest share of ways in common (shared ways over the union of both networks' ways), then the
@@ -80,7 +93,10 @@ def _best_matches(
 
 
 def diff_networks(
-    previous: dict[str, Any], current: dict[str, Any], limits: DiffLimits, accepted: bool = False
+    previous: dict[str, Any],
+    current: dict[str, Any],
+    limits: DiffLimits,
+    accepted: bool = False,
 ) -> dict[str, Any]:
     """Compare two network snapshots, matching networks by the OSM ways they share.
 
@@ -112,9 +128,14 @@ def diff_networks(
     sizes = ([len(n["ways"]) for n in before], [len(n["ways"]) for n in after])
     forward = _best_matches(overlap, 0, sizes, after_km)
     backward = _best_matches(overlap, 1, sizes, before_km)
-    pairs = {(i, forward.get(i)) for i in range(len(before))} | {(backward.get(j), j) for j in range(len(after))}
+    pairs = {(i, forward.get(i)) for i in range(len(before))} | {
+        (backward.get(j), j) for j in range(len(after))
+    }
     changes = []
-    for i, j in sorted(pairs, key=lambda p: (-1 if p[0] is None else p[0], -1 if p[1] is None else p[1])):
+    for i, j in sorted(
+        pairs,
+        key=lambda p: (-1 if p[0] is None else p[0], -1 if p[1] is None else p[1]),
+    ):
         old = before_km[i] if i is not None else 0.0
         new = after_km[j] if j is not None else 0.0
         largest = max(old, new)
@@ -135,14 +156,20 @@ def diff_networks(
                     "current": None if j is None else after[j]["name"],
                     "previous_km": round(old, 3),
                     "current_km": round(new, 3),
-                    "shared_ways": overlap.get((i, j), 0) if i is not None and j is not None else 0,
+                    "shared_ways": overlap.get((i, j), 0)
+                    if i is not None and j is not None
+                    else 0,
                     "fail": too_big,
                 }
             )
     changes.sort(key=lambda c: -abs(c["current_km"] - c["previous_km"]))
     return {
         "previous_build_id": previous.get("build_id"),
-        "limits": {"max_change": limits.max_change, "min_km": limits.min_km, "min_part_km": limits.min_part_km},
+        "limits": {
+            "max_change": limits.max_change,
+            "min_km": limits.min_km,
+            "min_part_km": limits.min_part_km,
+        },
         "accepted": accepted,
         "changes": changes,
         "failed": any(c["fail"] for c in changes),
@@ -164,15 +191,24 @@ def gauge_break_report(build: BuildResult, known: list[KnownBreak]) -> dict[str,
             "lon": round(b.point[0], 6),
             "lat": round(b.point[1], 6),
             "ways": [{"way": way, "gauges": list(gauges)} for way, gauges in b.ways],
-            "status": ("unverified" if entry.unverified else "known") if entry else "unchecked",
+            "status": ("unverified" if entry.unverified else "known")
+            if entry
+            else "unchecked",
         }
         if b.short_networks:
-            item["short_networks"] = [{"gauge": gauge, "km": km} for gauge, km in b.short_networks]
+            item["short_networks"] = [
+                {"gauge": gauge, "km": km} for gauge, km in b.short_networks
+            ]
         if entry:
             item["name"] = entry.name
             item["source"] = entry.source
         items.append(item)
-    stale = [{"node": node, "name": k.name} for k in known for node in k.nodes if node not in found]
+    stale = [
+        {"node": node, "name": k.name}
+        for k in known
+        for node in k.nodes
+        if node not in found
+    ]
     unchecked = sum(1 for item in items if item["status"] == "unchecked")
     return {
         "count": len(items),
@@ -189,7 +225,9 @@ def _keys_meet(a: str, b: str) -> bool:
     other is steel rail."""
     if a == b:
         return True
-    return (a == GAUGE_UNKNOWN and b not in NON_STEEL) or (b == GAUGE_UNKNOWN and a not in NON_STEEL)
+    return (a == GAUGE_UNKNOWN and b not in NON_STEEL) or (
+        b == GAUGE_UNKNOWN and a not in NON_STEEL
+    )
 
 
 def network_gaps(build: BuildResult) -> list[dict[str, Any]]:
@@ -200,30 +238,44 @@ def network_gaps(build: BuildResult) -> list[dict[str, Any]]:
     graph = build.graph
     result = compute_networks(graph, Rules(includeIsolated=True))
     # Per enabled block: its (gauge key, network) pairs.
-    keyed = [[(graph.gauges[bit], net) for bit, net in pairs] for pairs in result.by_gauge]
+    keyed = [
+        [(graph.gauges[bit], net) for bit, net in pairs] for pairs in result.by_gauge
+    ]
     degree: dict[int, int] = defaultdict(int)
     for segment in build.segments:
         degree[segment.start] += 1
         degree[segment.end] += 1
 
     def cell(point: tuple[float, float]) -> tuple[int, int]:
-        return (math.floor(point[0] / _GAP_CELL_DEG), math.floor(point[1] / _GAP_CELL_DEG))
+        return (
+            math.floor(point[0] / _GAP_CELL_DEG),
+            math.floor(point[1] / _GAP_CELL_DEG),
+        )
 
     def enabled(segment: Any) -> bool:
         return segment.block >= 0 and bool(keyed[segment.block])
 
-    ends: list[tuple[int, int, tuple[float, float]]] = []  # (node, segment index, point)
+    ends: list[
+        tuple[int, int, tuple[float, float]]
+    ] = []  # (node, segment index, point)
     cells: dict[tuple[int, int], list[int]] = defaultdict(list)
     for index, segment in enumerate(build.segments):
         if not enabled(segment):
             continue
-        for node, point in ((segment.start, segment.coords[0]), (segment.end, segment.coords[-1])):
-            if degree[node] == 1:  # shared by no other segment of the build, suspended ones included
+        for node, point in (
+            (segment.start, segment.coords[0]),
+            (segment.end, segment.coords[-1]),
+        ):
+            if (
+                degree[node] == 1
+            ):  # shared by no other segment of the build, suspended ones included
                 cells[cell(point)].append(len(ends))
                 ends.append((node, index, point))
     margin_lat = GAP_M / 111_000
     margin_lon = margin_lat * 2  # generous at Japan's latitudes
-    found: dict[tuple[int, int], tuple[float, int, int, int]] = {}  # (end's net, other net) -> closest
+    found: dict[
+        tuple[int, int], tuple[float, int, int, int]
+    ] = {}  # (end's net, other net) -> closest
     for other, segment in enumerate(build.segments):
         if not enabled(segment):
             continue
@@ -266,7 +318,9 @@ def network_gaps(build: BuildResult) -> list[dict[str, Any]]:
         return {
             "name": None if network.name == NO_NAME else graph.names[network.name],
             "km": round(network.length / 1000, 3),
-            "isolated": all(graph.block_flags[b] & FLAG_ISOLATED for b in network.blocks),
+            "isolated": all(
+                graph.block_flags[b] & FLAG_ISOLATED for b in network.blocks
+            ),
         }
 
     items = []
@@ -304,7 +358,9 @@ def build_report(
 ) -> dict[str, Any]:
     graph = build.graph
     breaks = gauge_break_report(build, known_breaks or [])
-    by_kind: dict[str, dict[str, float]] = {kind: {"active": 0.0, "suspended": 0.0} for kind in KINDS}
+    by_kind: dict[str, dict[str, float]] = {
+        kind: {"active": 0.0, "suspended": 0.0} for kind in KINDS
+    }
     gauge_length: dict[str, float] = defaultdict(float)
     unknown: dict[int, float] = defaultdict(float)
     power_length: dict[str, float] = defaultdict(float)
@@ -373,42 +429,70 @@ def build_report(
             "names": len(graph.names),
             "missing_node_locations": build.missing_locations,
         },
-        "length_km_by_kind": {k: {s: round(v, 3) for s, v in d.items()} for k, d in by_kind.items() if any(d.values())},
+        "length_km_by_kind": {
+            k: {s: round(v, 3) for s, v in d.items()}
+            for k, d in by_kind.items()
+            if any(d.values())
+        },
         "gauge": {
-            "length_km_by_source": {k: round(v, 3) for k, v in sorted(gauge_length.items())},
-            "without_gauge_tag_km": round(gauge_length["inferred"] + gauge_length["unknown"], 3),
+            "length_km_by_source": {
+                k: round(v, 3) for k, v in sorted(gauge_length.items())
+            },
+            "without_gauge_tag_km": round(
+                gauge_length["inferred"] + gauge_length["unknown"], 3
+            ),
             "unknown_ways": [
-                {"way": way, "km": round(km, 3)} for way, km in sorted(unknown.items(), key=lambda i: -i[1])
+                {"way": way, "km": round(km, 3)}
+                for way, km in sorted(unknown.items(), key=lambda i: -i[1])
             ][:LIST_LIMIT],
             # Raw `gauge` values that could not be read, and gauge keys beyond the 32
             # that fit the bitmask; both are mapped to "unknown".
             "odd_values": [
-                {"way": o.way, "value": o.value, "reason": o.reason, "km": round(o.km, 3)}
+                {
+                    "way": o.way,
+                    "value": o.value,
+                    "reason": o.reason,
+                    "km": round(o.km, 3),
+                }
                 for o in build.odd_gauges[:LIST_LIMIT]
             ],
             "odd_values_count": len(build.odd_gauges),
         },
         "electrification": {
-            "length_km_by_source": {k: round(v, 3) for k, v in sorted(power_length.items())},
+            "length_km_by_source": {
+                k: round(v, 3) for k, v in sorted(power_length.items())
+            },
             "length_km_by_key": {k: round(power_km[k], 3) for k in graph.powers},
             "unknown_ways": [
-                {"way": way, "km": round(km, 3)} for way, km in sorted(power_unknown.items(), key=lambda i: -i[1])
+                {"way": way, "km": round(km, 3)}
+                for way, km in sorted(power_unknown.items(), key=lambda i: -i[1])
             ][:LIST_LIMIT],
             # Electrification tags that could not be read, and keys beyond the 32 that
             # fit the bitmask; the first are inferred, the second become "unknown".
             "odd_values": [
-                {"way": o.way, "value": o.value, "reason": o.reason, "km": round(o.km, 3)}
+                {
+                    "way": o.way,
+                    "value": o.value,
+                    "reason": o.reason,
+                    "km": round(o.km, 3),
+                }
                 for o in build.odd_powers[:LIST_LIMIT]
             ],
             "odd_values_count": len(build.odd_powers),
             "linear_motor_km_by_name": {
-                (name or UNNAMED): round(km, 3) for name, km in sorted(linear_km.items(), key=lambda i: -i[1])
+                (name or UNNAMED): round(km, 3)
+                for name, km in sorted(linear_km.items(), key=lambda i: -i[1])
             },
         },
         "near_misses": {
             "count": len(build.near_misses),
             "items": [
-                {"node": m.node, "way": m.way, "other_way": m.other_way, "distance_m": round(m.distance, 2)}
+                {
+                    "node": m.node,
+                    "way": m.way,
+                    "other_way": m.other_way,
+                    "distance_m": round(m.distance, 2),
+                }
                 for m in build.near_misses[:LIST_LIMIT]
             ],
         },
@@ -467,7 +551,10 @@ def build_report(
         },
         "unpaired_crossing_ends": {
             "count": len(build.unpaired_crossing_ends),
-            "items": [{"node": n, "way": w} for n, w in build.unpaired_crossing_ends[:LIST_LIMIT]],
+            "items": [
+                {"node": n, "way": w}
+                for n, w in build.unpaired_crossing_ends[:LIST_LIMIT]
+            ],
         },
         "override_problems": build.override_problems,
         "freight_sidings": {
@@ -479,13 +566,19 @@ def build_report(
                     "km": round(km, 3),
                     "networks": [
                         {
-                            "name": None if networks[net].name == NO_NAME else graph.names[networks[net].name],
+                            "name": None
+                            if networks[net].name == NO_NAME
+                            else graph.names[networks[net].name],
                             "km": round(networks[net].length / 1000, 3),
                         }
-                        for net in sorted(industrial_nets[name], key=lambda n: -networks[n].length)
+                        for net in sorted(
+                            industrial_nets[name], key=lambda n: -networks[n].length
+                        )
                     ],
                 }
-                for name, km in sorted(industrial_km.items(), key=lambda i: -i[1])[:LIST_LIMIT]
+                for name, km in sorted(industrial_km.items(), key=lambda i: -i[1])[
+                    :LIST_LIMIT
+                ]
             ],
         },
         "networks_default_rules": {
@@ -497,7 +590,10 @@ def build_report(
                     "blocks": len(n.blocks),
                     "gauges": sorted(net_gauges[n.id]),
                     "main_names": [
-                        name for name, _ in sorted(net_names[n.id].items(), key=lambda i: -i[1])[:NETWORK_NAMES]
+                        name
+                        for name, _ in sorted(
+                            net_names[n.id].items(), key=lambda i: -i[1]
+                        )[:NETWORK_NAMES]
                     ],
                 }
                 for n in top
@@ -512,9 +608,16 @@ def build_report(
                     "km": round(n.length / 1000, 3),
                     "gauges": sorted(small_gauges[n.id]),
                     "gauge_sources": sorted(small_sources[n.id]),
-                    "kinds": sorted({graph.kinds[graph.block_kind[b]] for b in n.blocks}),
+                    "kinds": sorted(
+                        {graph.kinds[graph.block_kind[b]] for b in n.blocks}
+                    ),
                     "flags": sorted({graph.block_flags[b] for b in n.blocks}),
-                    "ways": [w for w, _ in sorted(small_ways[n.id].items(), key=lambda i: -i[1])][:SMALL_NETWORK_WAYS],
+                    "ways": [
+                        w
+                        for w, _ in sorted(
+                            small_ways[n.id].items(), key=lambda i: -i[1]
+                        )
+                    ][:SMALL_NETWORK_WAYS],
                     "lon": round(small_point.get(n.id, (0.0, 0.0))[0], 5),
                     "lat": round(small_point.get(n.id, (0.0, 0.0))[1], 5),
                 }
@@ -533,7 +636,10 @@ def build_report(
             }
             for r in checks
         ],
-        "ok": not failed_checks and not diff_failed and not build.override_problems and not breaks["failed"],
+        "ok": not failed_checks
+        and not diff_failed
+        and not build.override_problems
+        and not breaks["failed"],
     }
 
 
@@ -573,7 +679,9 @@ def report_markdown(report: dict[str, Any]) -> str:
         "| --- | --- | --- |",
     ]
     for item in report["expected"]:
-        lines.append(f"| {item['status']} | {_cell(item['name'])} | {_cell(item['detail'])} |")
+        lines.append(
+            f"| {item['status']} | {_cell(item['name'])} | {_cell(item['detail'])} |"
+        )
     breaks = report["gauge_breaks"]
     lines += [
         "",
@@ -590,11 +698,25 @@ def report_markdown(report: dict[str, Any]) -> str:
         "",
     ]
     for b in breaks["items"]:
-        ways = ", ".join(f"{_osm('way', w['way'])} ({';'.join(w['gauges'])})" for w in b["ways"])
-        label = f"{b['status']}: {_cell(b['name'])}" if b["status"] != "unchecked" else "FAIL unchecked"
-        short = "".join(f"end of a {n['km']} km network of {n['gauge']}; " for n in b.get("short_networks", []))
-        lines.append(f"- {label}: {_osm('node', b['node'])} at {b['lat']}, {b['lon']}; {short}{ways}")
-    lines += [f"- FAIL entry matches no join: node {s['node']} ({_cell(s['name'])})" for s in breaks["stale"]]
+        ways = ", ".join(
+            f"{_osm('way', w['way'])} ({';'.join(w['gauges'])})" for w in b["ways"]
+        )
+        label = (
+            f"{b['status']}: {_cell(b['name'])}"
+            if b["status"] != "unchecked"
+            else "FAIL unchecked"
+        )
+        short = "".join(
+            f"end of a {n['km']} km network of {n['gauge']}; "
+            for n in b.get("short_networks", [])
+        )
+        lines.append(
+            f"- {label}: {_osm('node', b['node'])} at {b['lat']}, {b['lon']}; {short}{ways}"
+        )
+    lines += [
+        f"- FAIL entry matches no join: node {s['node']} ({_cell(s['name'])})"
+        for s in breaks["stale"]
+    ]
     gauge = report["gauge"]
     lines += [
         "",
@@ -607,7 +729,10 @@ def report_markdown(report: dict[str, Any]) -> str:
         ),
         "",
     ]
-    lines += [f"- {_osm('way', w['way'])}: {w['km']} km unknown" for w in gauge["unknown_ways"][:50]]
+    lines += [
+        f"- {_osm('way', w['way'])}: {w['km']} km unknown"
+        for w in gauge["unknown_ways"][:50]
+    ]
     lines += ["", f"Gauge values mapped to `unknown`: {gauge['odd_values_count']}", ""]
     lines += [
         f"- {_osm('way', o['way'])}: `{_cell(o['value'])}` ({o['reason']}, {o['km']} km)"
@@ -627,16 +752,32 @@ def report_markdown(report: dict[str, Any]) -> str:
     ]
     lines += [f"- `{key}`: {km} km" for key, km in power["length_km_by_key"].items()]
     lines += ["", "Ways with unknown electrification, longest first:", ""]
-    lines += [f"- {_osm('way', w['way'])}: {w['km']} km unknown" for w in power["unknown_ways"][:50]]
-    lines += ["", f"Electrification tags that could not be read: {power['odd_values_count']}", ""]
+    lines += [
+        f"- {_osm('way', w['way'])}: {w['km']} km unknown"
+        for w in power["unknown_ways"][:50]
+    ]
+    lines += [
+        "",
+        f"Electrification tags that could not be read: {power['odd_values_count']}",
+        "",
+    ]
     lines += [
         f"- {_osm('way', o['way'])}: `{_cell(o['value'])}` ({o['reason']}, {o['km']} km)"
         for o in power["odd_values"][:50]
     ]
     lines += ["", "Linear-motor track by name:", ""]
-    lines += [f"- {_cell(name)}: {km} km" for name, km in power["linear_motor_km_by_name"].items()] or ["None."]
+    lines += [
+        f"- {_cell(name)}: {km} km"
+        for name, km in power["linear_motor_km_by_name"].items()
+    ] or ["None."]
     near = report["near_misses"]
-    lines += ["", "## Rail ends within 5 m of another track that they do not join", "", f"Count: {near['count']}", ""]
+    lines += [
+        "",
+        "## Rail ends within 5 m of another track that they do not join",
+        "",
+        f"Count: {near['count']}",
+        "",
+    ]
     lines += [
         f"- {_osm('node', m['node'])} ({_osm('way', m['way'])}) is {m['distance_m']} m from {_osm('way', m['other_way'])}"
         for m in near["items"][:50]
@@ -691,7 +832,11 @@ def report_markdown(report: dict[str, Any]) -> str:
         for a in abolished["items"][:100]
     ]
     shared = report["untagged_shared_nodes"]
-    lines += ["", "## Shared nodes where two ways pass through without `railway=railway_crossing`", ""]
+    lines += [
+        "",
+        "## Shared nodes where two ways pass through without `railway=railway_crossing`",
+        "",
+    ]
     lines += [f"Count: {shared['count']}", ""]
     lines += [f"- {_osm('node', n)}" for n in shared["items"][:50]]
     levels = report["grade_separated_nodes"]
@@ -704,18 +849,39 @@ def report_markdown(report: dict[str, Any]) -> str:
     ]
     lines += [f"- {_osm('node', n)}" for n in levels["items"][:50]]
     unpaired = report["unpaired_crossing_ends"]
-    lines += ["", "## Ways ending at a diamond crossing without a straight continuation", ""]
+    lines += [
+        "",
+        "## Ways ending at a diamond crossing without a straight continuation",
+        "",
+    ]
     lines += [f"Count: {unpaired['count']}", ""]
-    lines += [f"- {_osm('way', u['way'])} at {_osm('node', u['node'])}" for u in unpaired["items"][:50]]
-    lines += ["", "## Networks under the default rules", "", f"Count: {report['networks_default_rules']['count']}", ""]
+    lines += [
+        f"- {_osm('way', u['way'])} at {_osm('node', u['node'])}"
+        for u in unpaired["items"][:50]
+    ]
+    lines += [
+        "",
+        "## Networks under the default rules",
+        "",
+        f"Count: {report['networks_default_rules']['count']}",
+        "",
+    ]
     lines += [
         f"- {_network(n['name'])}: {n['km']} km, gauge {', '.join(n['gauges']) or 'none'}; "
         f"longest names: {', '.join(n['main_names']) or 'none'}"
         for n in report["networks_default_rules"]["largest"]
     ]
     small = report["small_networks"]
-    lines += ["", f"## Networks under {small['under_km']} km under the default rules", ""]
-    shown = f" (the longest {len(small['items'])} listed)" if len(small["items"]) < small["count"] else ""
+    lines += [
+        "",
+        f"## Networks under {small['under_km']} km under the default rules",
+        "",
+    ]
+    shown = (
+        f" (the longest {len(small['items'])} listed)"
+        if len(small["items"]) < small["count"]
+        else ""
+    )
     lines += [f"Count: {small['count']}{shown}", ""]
     lines += [
         f"- {_network(n['name'])}: {n['km']} km, gauge {', '.join(n['gauges'])} "
@@ -734,7 +900,9 @@ def report_markdown(report: dict[str, Any]) -> str:
             f"fragments under {previous['limits']['min_part_km']} km next to a long network that is still there are ignored."
         )
         if previous["accepted"]:
-            lines.append("The changes were accepted for this run (`accept_changes`), so they do not fail the build.")
+            lines.append(
+                "The changes were accepted for this run (`accept_changes`), so they do not fail the build."
+            )
         lines.append("")
         lines += [
             f"- {'FAIL ' if c['fail'] else ''}{_network(c['previous'])} {c['previous_km']} km -> "

@@ -11,7 +11,10 @@ def distance_m(a: tuple[float, float], b: tuple[float, float]) -> float:
     """Great-circle distance in metres between two (lon, lat) points."""
     lon1, lat1 = map(math.radians, a)
     lon2, lat2 = map(math.radians, b)
-    h = math.sin((lat2 - lat1) / 2) ** 2 + math.cos(lat1) * math.cos(lat2) * math.sin((lon2 - lon1) / 2) ** 2
+    h = (
+        math.sin((lat2 - lat1) / 2) ** 2
+        + math.cos(lat1) * math.cos(lat2) * math.sin((lon2 - lon1) / 2) ** 2
+    )
     return 2 * EARTH_RADIUS_M * math.asin(min(1.0, math.sqrt(h)))
 
 
@@ -24,7 +27,9 @@ def bearing(a: tuple[float, float], b: tuple[float, float]) -> float:
     lon1, lat1 = map(math.radians, a)
     lon2, lat2 = map(math.radians, b)
     y = math.sin(lon2 - lon1) * math.cos(lat2)
-    x = math.cos(lat1) * math.sin(lat2) - math.sin(lat1) * math.cos(lat2) * math.cos(lon2 - lon1)
+    x = math.cos(lat1) * math.sin(lat2) - math.sin(lat1) * math.cos(lat2) * math.cos(
+        lon2 - lon1
+    )
     return math.degrees(math.atan2(y, x)) % 360
 
 
@@ -34,7 +39,9 @@ def angle_between(a: float, b: float) -> float:
     return min(diff, 360 - diff)
 
 
-def point_line_distance_m(point: tuple[float, float], coords: list[tuple[float, float]]) -> float:
+def point_line_distance_m(
+    point: tuple[float, float], coords: list[tuple[float, float]]
+) -> float:
     """Approximate distance in metres from a point to a polyline (local projection)."""
     lon0, lat0 = point
     scale_x = math.cos(math.radians(lat0)) * math.pi / 180 * EARTH_RADIUS_M
@@ -66,7 +73,9 @@ def closest_on_segment(
     return math.hypot(x1 + t * dx, y1 + t * dy), t, closest
 
 
-def point_in_ring(point: tuple[float, float], ring: Sequence[tuple[float, float]]) -> bool:
+def point_in_ring(
+    point: tuple[float, float], ring: Sequence[tuple[float, float]]
+) -> bool:
     """Even-odd test of a (lon, lat) point against a closed ring."""
     x, y = point
     inside = False
@@ -77,7 +86,8 @@ def point_in_ring(point: tuple[float, float], ring: Sequence[tuple[float, float]
 
 
 def polygon_centroid(
-    outers: Sequence[Sequence[tuple[float, float]]], inners: Sequence[Sequence[tuple[float, float]]] = ()
+    outers: Sequence[Sequence[tuple[float, float]]],
+    inners: Sequence[Sequence[tuple[float, float]]] = (),
 ) -> tuple[float, float] | None:
     """Area centroid (lon, lat) of closed rings, holes subtracted; the mean vertex of the
     outer rings when they enclose no area. None without vertices.
@@ -116,7 +126,9 @@ def polygon_centroid(
     vertices = [point for ring in outers for point in ring]
     if not vertices:
         return None
-    return sum(p[0] for p in vertices) / len(vertices), sum(p[1] for p in vertices) / len(vertices)
+    return sum(p[0] for p in vertices) / len(vertices), sum(
+        p[1] for p in vertices
+    ) / len(vertices)
 
 
 class UnionFind:

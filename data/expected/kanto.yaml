@@ -29,7 +29,7 @@ checks:
       powerMode: current
     different:
       - station: 宇都宮
-        gauge: "1067"
+        gauge: '1067'
       - station: 白河
 
   # Private and third-sector railways and JR, checked against outside sources on
@@ -100,9 +100,9 @@ checks:
       next to 逗子 platform 3.
     same:
       - station: 神武寺
-        gauge: "1067"
+        gauge: '1067'
       - station: 金沢八景
-        gauge: "1067"
+        gauge: '1067'
       - 横須賀線
   - name: いすみ鉄道 joins JR 外房線 at 大原 and 小湊鐵道 at 上総中野 when suspended track is included
     source: https://www.haisenryakuzu.net/documents/pr/isumi/
@@ -145,9 +145,9 @@ checks:
     note: Every 東海道新幹線 track at 東京 ends at a buffer stop in the diagram (figure 020_01).
     different:
       - line: 東北新幹線
-        gauge: "1435"
+        gauge: '1435'
       - line: 東海道新幹線
-        gauge: "1435"
+        gauge: '1435'
   - name: With いすみ鉄道 suspended, 小湊鐵道 is separate from JR
     unverified: true
     source: https://www.haisenryakuzu.net/documents/pr/kominato/

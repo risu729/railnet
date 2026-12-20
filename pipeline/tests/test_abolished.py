@@ -9,15 +9,30 @@ LAT = 43.0
 
 def _line(tmp_path, overrides=None):
     """Way 11 active; ways 21 and 22 abolished 札沼線, way 31 a disused siding without a date."""
-    nodes = {1: (141.0, LAT), 2: (141.01, LAT), 3: (141.02, LAT), 4: (141.03, LAT), 5: (141.031, LAT), 6: (141.04, LAT)}
-    abolished = {"railway": "disused", "usage": "branch", "gauge": "1067", "end_date": "2020-04-17"}
+    nodes = {
+        1: (141.0, LAT),
+        2: (141.01, LAT),
+        3: (141.02, LAT),
+        4: (141.03, LAT),
+        5: (141.031, LAT),
+        6: (141.04, LAT),
+    }
+    abolished = {
+        "railway": "disused",
+        "usage": "branch",
+        "gauge": "1067",
+        "end_date": "2020-04-17",
+    }
     ways = {
         11: ([1, 2], rail()),
         21: ([2, 3], {**abolished, "name": "JR札沼線"}),
         22: ([3, 4], {**abolished, "name": "JR札沼線"}),
         31: ([4, 5], {"railway": "disused", "service": "siding"}),
         # Still running until an abolition after the data's date: suspended, not abolished.
-        41: ([5, 6], {"railway": "disused", "usage": "branch", "end_date": "2027-03-31"}),
+        41: (
+            [5, 6],
+            {"railway": "disused", "usage": "branch", "end_date": "2027-03-31"},
+        ),
     }
     return build_osm(tmp_path / "a.osm.pbf", nodes, ways, overrides=overrides)
 

@@ -23,9 +23,15 @@ def stub(gap_deg: float) -> dict:
 
 def test_a_dangling_end_close_to_an_edge_joins_it(tmp_path):
     """About 1.7 m short of the middle of way 11, away from its nodes: a node is added there."""
-    build = build_osm(tmp_path / "a.osm.pbf", stub(0.000015), {11: ([1, 2], rail()), 12: ([3, 4], rail())})
+    build = build_osm(
+        tmp_path / "a.osm.pbf",
+        stub(0.000015),
+        {11: ([1, 2], rail()), 12: ([3, 4], rail())},
+    )
     assert linked(build, 11, 12)
-    assert [(j.node, j.way, j.other_way, j.reason) for j in build.auto_joins] == [(4, 12, 11, "near")]
+    assert [(j.node, j.way, j.other_way, j.reason) for j in build.auto_joins] == [
+        (4, 12, 11, "near")
+    ]
     assert build.auto_joins[0].distance == pytest.approx(1.67, abs=0.05)
     assert build.near_misses == []
     # Way 11 is cut at the new node, and keeps its length.
@@ -34,7 +40,9 @@ def test_a_dangling_end_close_to_an_edge_joins_it(tmp_path):
 
 def test_a_dangling_end_close_to_a_node_joins_that_node(tmp_path):
     nodes = {**stub(0.000015), 5: (140.0, LAT)}
-    build = build_osm(tmp_path / "a.osm.pbf", nodes, {11: ([1, 5, 2], rail()), 12: ([3, 4], rail())})
+    build = build_osm(
+        tmp_path / "a.osm.pbf", nodes, {11: ([1, 5, 2], rail()), 12: ([3, 4], rail())}
+    )
     assert linked(build, 11, 12)
     # Joined at node 5 (named 4 after the join): no node is added to way 11.
     assert all(node > 0 for s in build.segments for node in (s.start, s.end))
@@ -89,16 +97,27 @@ def test_turntable_joins_the_tracks_that_end_on_it(tmp_path):
         104: ([41, 42], rail()),
     }
     build = build_osm(tmp_path / "a.osm.pbf", nodes, ways)
-    assert linked(build, 101, 102) and linked(build, 101, 103) and linked(build, 102, 103)
+    assert (
+        linked(build, 101, 102) and linked(build, 101, 103) and linked(build, 102, 103)
+    )
     assert not any(linked(build, w, 104) for w in (101, 102, 103))
-    assert {(j.way, j.reason) for j in build.auto_joins} == {(102, "turntable"), (103, "turntable")}
+    assert {(j.way, j.reason) for j in build.auto_joins} == {
+        (102, "turntable"),
+        (103, "turntable"),
+    }
 
 
 def test_report_lists_automatic_joins(tmp_path):
-    build = build_osm(tmp_path / "a.osm.pbf", stub(0.000015), {11: ([1, 2], rail()), 12: ([3, 4], rail())})
+    build = build_osm(
+        tmp_path / "a.osm.pbf",
+        stub(0.000015),
+        {11: ([1, 2], rail()), 12: ([3, 4], rail())},
+    )
     report = build_report(build, "b", [], None)
     assert report["auto_joins"]["near"] == 1 and report["auto_joins"]["turntable"] == 0
-    assert [(j["way"], j["other_way"]) for j in report["auto_joins"]["items"]] == [(12, 11)]
+    assert [(j["way"], j["other_way"]) for j in report["auto_joins"]["items"]] == [
+        (12, 11)
+    ]
     assert "## Way ends joined automatically" in report_markdown(report)
 
 
@@ -112,7 +131,11 @@ def test_an_end_short_of_a_diamond_crossing_does_not_join_the_crossing_line(tmp_
         6: (140.0 - 0.0000111, LAT - 0.0000085),
         7: (140.01, LAT + 0.0075),
     }
-    ways = {31: ([1, 10, 2], rail()), 21: ([5, 6], rail(gauge="1435")), 22: ([10, 7], rail(gauge="1435"))}
+    ways = {
+        31: ([1, 10, 2], rail()),
+        21: ([5, 6], rail(gauge="1435")),
+        22: ([10, 7], rail(gauge="1435")),
+    }
     build = build_osm(tmp_path / "a.osm.pbf", nodes, ways)
     assert build.auto_joins == []
     assert not linked(build, 21, 31)

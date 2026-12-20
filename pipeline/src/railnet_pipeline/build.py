@@ -15,7 +15,13 @@ from .graph import BuildResult, Segment, build_graph
 from .graphbin import encode_graph, graph_meta, meta_bytes
 from .model import KINDS
 from .overrides import load_overrides
-from .report import DiffLimits, build_report, diff_networks, network_snapshot, report_markdown
+from .report import (
+    DiffLimits,
+    build_report,
+    diff_networks,
+    network_snapshot,
+    report_markdown,
+)
 
 SEGMENTS_FILE = "segments.geojsonseq"
 BOUNDARIES_FILE = "boundaries.geojsonseq"
@@ -43,7 +49,9 @@ def _merge_lines(parts: list[Segment]) -> list[list[tuple[float, float]]]:
     used: set[int] = set()
 
     def walk(index: int, from_end: int) -> list[tuple[float, float]]:
-        coords = list(parts[index].coords if from_end == 0 else reversed(parts[index].coords))
+        coords = list(
+            parts[index].coords if from_end == 0 else reversed(parts[index].coords)
+        )
         used.add(index)
         node = parts[index].end if from_end == 0 else parts[index].start
         while len(at[node]) == 2:
@@ -73,7 +81,9 @@ def _merge_lines(parts: list[Segment]) -> list[list[tuple[float, float]]]:
 def segment_features(build: BuildResult) -> Iterator[dict[str, Any]]:
     """GeoJSON features for tippecanoe: one per block, way name and train protection,
     with the segments merged into as few lines as possible. `block` is the promoteId."""
-    groups: dict[tuple[int, str | None, tuple[str, ...]], list[Segment]] = defaultdict(list)
+    groups: dict[tuple[int, str | None, tuple[str, ...]], list[Segment]] = defaultdict(
+        list
+    )
     for segment in build.segments:
         groups[(segment.block, segment.name, segment.protection)].append(segment)
     graph = build.graph
@@ -92,7 +102,10 @@ def segment_features(build: BuildResult) -> Iterator[dict[str, Any]]:
             properties["name"] = name
         if protection:
             properties["protection"] = ";".join(protection)
-        lines = [[[round(lon, 7), round(lat, 7)] for lon, lat in line] for line in _merge_lines(parts)]
+        lines = [
+            [[round(lon, 7), round(lat, 7)] for lon, lat in line]
+            for line in _merge_lines(parts)
+        ]
         geometry = (
             {"type": "LineString", "coordinates": lines[0]}
             if len(lines) == 1
@@ -107,16 +120,27 @@ def boundary_features(build: BuildResult) -> Iterator[dict[str, Any]]:
     for boundary in build.boundaries:
         yield {
             "type": "Feature",
-            "geometry": {"type": "Point", "coordinates": [round(boundary.lon, 7), round(boundary.lat, 7)]},
+            "geometry": {
+                "type": "Point",
+                "coordinates": [round(boundary.lon, 7), round(boundary.lat, 7)],
+            },
             "properties": {"link": boundary.link},
         }
 
 
-def write_features(features: Iterable[dict[str, Any]], path: Path, update: Callable[[bytes], None]) -> None:
+def write_features(
+    features: Iterable[dict[str, Any]], path: Path, update: Callable[[bytes], None]
+) -> None:
     """Write an RFC 8142 GeoJSON text sequence and pass its bytes to `update`."""
     with path.open("wb") as stream:
         for feature in features:
-            record = b"\x1e" + json.dumps(feature, ensure_ascii=False, separators=(",", ":")).encode() + b"\n"
+            record = (
+                b"\x1e"
+                + json.dumps(
+                    feature, ensure_ascii=False, separators=(",", ":")
+                ).encode()
+                + b"\n"
+            )
             update(record)
             stream.write(record)
 
@@ -136,7 +160,10 @@ def write_outputs(build: BuildResult, paths: BuildPaths) -> str:
     graph_bytes = encode_graph(build.graph)
     digest = hashlib.sha256(graph_bytes)
     digest.update(meta_bytes(graph_meta(build.graph, "", build.osm_timestamp)))
-    written = {SEGMENTS_FILE: segment_features(build), BOUNDARIES_FILE: boundary_features(build)}
+    written = {
+        SEGMENTS_FILE: segment_features(build),
+        BOUNDARIES_FILE: boundary_features(build),
+    }
     for name, features in written.items():
         write_features(features, paths.work / (name + ".partial"), digest.update)
     build_id = make_build_id(build.osm_timestamp, digest.hexdigest())
@@ -145,7 +172,9 @@ def write_outputs(build: BuildResult, paths: BuildPaths) -> str:
     graph_dir = paths.graph_dir(build_id)
     graph_dir.mkdir(parents=True, exist_ok=True)
     (graph_dir / "graph.bin").write_bytes(graph_bytes)
-    (graph_dir / "graph.meta.json").write_bytes(meta_bytes(graph_meta(build.graph, build_id, build.osm_timestamp)))
+    (graph_dir / "graph.meta.json").write_bytes(
+        meta_bytes(graph_meta(build.graph, build_id, build.osm_timestamp))
+    )
     return build_id
 
 
@@ -179,14 +208,25 @@ def run_build(
     diff = None
     if previous is not None:
         baseline = json.loads(previous.read_text(encoding="utf-8"))
-        diff = diff_networks(baseline, snapshot, limits or DiffLimits(), accepted=accept_changes)
+        diff = diff_networks(
+            baseline, snapshot, limits or DiffLimits(), accepted=accept_changes
+        )
     report = build_report(build, build_id, checks, diff, known)
-    (paths.work / NETWORKS_FILE).write_text(json.dumps(snapshot, ensure_ascii=False) + "\n", encoding="utf-8")
-    (paths.work / REPORT_JSON).write_text(json.dumps(report, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    (paths.work / NETWORKS_FILE).write_text(
+        json.dumps(snapshot, ensure_ascii=False) + "\n", encoding="utf-8"
+    )
+    (paths.work / REPORT_JSON).write_text(
+        json.dumps(report, ensure_ascii=False, indent=2) + "\n", encoding="utf-8"
+    )
     (paths.work / REPORT_MD).write_text(report_markdown(report), encoding="utf-8")
     (paths.work / BUILD_FILE).write_text(
         json.dumps(
-            {"build_id": build_id, "osm_timestamp": build.osm_timestamp, "ok": report["ok"], "kinds": list(KINDS)},
+            {
+                "build_id": build_id,
+                "osm_timestamp": build.osm_timestamp,
+                "ok": report["ok"],
+                "kinds": list(KINDS),
+            },
             indent=2,
         )
         + "\n",

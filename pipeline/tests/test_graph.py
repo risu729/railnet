@@ -3,7 +3,12 @@
 import pytest
 from conftest import block_of_way
 
-from railnet_pipeline.model import FLAG_FREIGHT_ONLY, FLAG_LINEAR_MOTOR, FLAG_SIDING, STATUS_SUSPENDED
+from railnet_pipeline.model import (
+    FLAG_FREIGHT_ONLY,
+    FLAG_LINEAR_MOTOR,
+    FLAG_SIDING,
+    STATUS_SUSPENDED,
+)
 from railnet_pipeline.rules import Rules, compute_networks
 
 SEIKAN_WAYS = (101, 120, 102, 110, 103, 130)
@@ -15,7 +20,11 @@ def linked(build, a: int, b: int) -> bool:
 
 def seikan_networks(build, rules: Rules) -> set[int]:
     result = compute_networks(build.graph, rules)
-    return {net for way in SEIKAN_WAYS for net in result.networks_of(block_of_way(build, way))}
+    return {
+        net
+        for way in SEIKAN_WAYS
+        for net in result.networks_of(block_of_way(build, way))
+    }
 
 
 @pytest.mark.parametrize(
@@ -40,7 +49,10 @@ def test_seikan_blocks(mini):
     result = compute_networks(graph, Rules())
     assert result.primary[dual] == result.primary[block_of_way(mini, 101)]
     assert result.secondary[dual] == result.primary[block_of_way(mini, 102)]
-    assert result.primary[block_of_way(mini, 102)] == result.primary[block_of_way(mini, 103)]
+    assert (
+        result.primary[block_of_way(mini, 102)]
+        == result.primary[block_of_way(mini, 103)]
+    )
     # Without freight, Hokkaido's conventional line still reaches the tunnel's 1067 side.
     no_freight = compute_networks(graph, Rules(includeFreight=False))
     assert no_freight.primary[dual] == no_freight.primary[block_of_way(mini, 130)]
@@ -63,7 +75,10 @@ def test_siding_connection(mini):
     assert mini.graph.block_flags[spur] == FLAG_SIDING
     assert linked(mini, main, siding) and linked(mini, main, spur)
     harbour = block_of_way(mini, 142)
-    assert compute_networks(mini.graph).primary[harbour] == compute_networks(mini.graph).primary[main]
+    assert (
+        compute_networks(mini.graph).primary[harbour]
+        == compute_networks(mini.graph).primary[main]
+    )
     without = compute_networks(mini.graph, Rules(includeSidings=False))
     assert without.primary[harbour] != without.primary[main]
     assert without.primary[siding] == -1
@@ -130,7 +145,9 @@ def test_linear_motor(mini):
     assert default.primary[linear] == default.primary[conventional]
     split = compute_networks(graph, Rules(splitLinear=True))
     assert split.primary[linear] == split.primary[depot] == split.primary[crossover]
-    assert split.primary[connector] == split.primary[conventional] != split.primary[linear]
+    assert (
+        split.primary[connector] == split.primary[conventional] != split.primary[linear]
+    )
 
 
 def power_of(build, way: int) -> list[str]:
@@ -161,7 +178,9 @@ def test_electrification(mini):
 )
 def test_power_modes(mini, mode, groups):
     result = compute_networks(mini.graph, Rules(powerMode=mode))
-    nets = {way: result.primary[block_of_way(mini, way)] for way in (801, 802, 803, 804)}
+    nets = {
+        way: result.primary[block_of_way(mini, way)] for way in (801, 802, 803, 804)
+    }
     found = {}
     for way, net in nets.items():
         found.setdefault(net, set()).add(way)
@@ -170,7 +189,10 @@ def test_power_modes(mini, mode, groups):
 
 def test_near_miss_reported(mini):
     # 62 and 63 are joined by the override; 66 and 67 are not.
-    assert [({m.way, m.other_way}, m.node) for m in mini.near_misses] in ([({603, 604}, 66)], [({603, 604}, 67)])
+    assert [({m.way, m.other_way}, m.node) for m in mini.near_misses] in (
+        [({603, 604}, 66)],
+        [({603, 604}, 67)],
+    )
     assert mini.near_misses[0].distance == pytest.approx(2.53, abs=0.05)
 
 
@@ -181,7 +203,9 @@ def test_excluded_ways(mini):
 
 def test_block_names(mini):
     graph = mini.graph
-    assert graph.name_of(block_of_way(mini, 110)) == "海峡線"  # line relation beats service
+    assert (
+        graph.name_of(block_of_way(mini, 110)) == "海峡線"
+    )  # line relation beats service
     assert graph.name_of(block_of_way(mini, 102)) == "北海道新幹線"
     assert graph.name_of(block_of_way(mini, 130)) == "函館本線"
     assert graph.name_of(block_of_way(mini, 140)) is None
@@ -204,7 +228,9 @@ def test_blocks_are_maximal_and_links_distinct(mini):
 
 
 def boundaries_between(build, a: int, b: int) -> list[tuple[float, float]]:
-    link = build.graph.links.index(tuple(sorted((block_of_way(build, a), block_of_way(build, b)))))
+    link = build.graph.links.index(
+        tuple(sorted((block_of_way(build, a), block_of_way(build, b))))
+    )
     return [(p.lon, p.lat) for p in build.boundaries if p.link == link]
 
 
@@ -221,7 +247,11 @@ def test_boundaries(mini):
     graph = mini.graph
 
     def vehicle(block: int) -> tuple[int, int, int]:
-        return graph.block_gauges[block], graph.block_power[block], graph.block_flags[block] & FLAG_LINEAR_MOTOR
+        return (
+            graph.block_gauges[block],
+            graph.block_power[block],
+            graph.block_flags[block] & FLAG_LINEAR_MOTOR,
+        )
 
     differ = {i for i, (a, b) in enumerate(graph.links) if vehicle(a) != vehicle(b)}
     assert {p.link for p in mini.boundaries} == differ

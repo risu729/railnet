@@ -47,7 +47,7 @@ Web アプリの `tsconfig.json` は、共通の [risu729/tsconfigs](https://git
 
 ## パイプライン
 
-`pipeline/` は uv のプロジェクト（Python 3.14、`uv.lock`）で、パッケージ `railnet_pipeline` とコマンド `railnet-pipeline` を持つ。依存関係は pyosmium（`osmium`）と PyYAML で、テストには pytest を使う。ruff の設定は `pipeline/pyproject.toml` にある。下のタスクは repo のルートで動くので、パスはルートからの相対パス。`--` の後の引数はコマンドに渡る。
+`pipeline/` は uv のプロジェクト（Python 3.15、`uv.lock`）で、パッケージ `railnet_pipeline` とコマンド `railnet-pipeline` を持つ。依存関係は pyosmium（`osmium`）と PyYAML で、テストには pytest を使う。Ruff は hk-config の共通ルールを使う。`hk.pkl` で Python の対象バージョンと自作モジュールの検索先を指定し、路線名に含まれる全角の括弧を許可している。下のタスクは repo のルートで動くので、パスはルートからの相対パス。`--` の後の引数はコマンドに渡る。
 
 | タスク | すること |
 | --- | --- |

@@ -200,6 +200,6 @@ checks:
       - line:
           - 近畿日本鉄道名古屋線
           - 近鉄名古屋線
-        gauge: "1435"
+        gauge: '1435'
       - line: 東海道新幹線
-        gauge: "1435"
+        gauge: '1435'

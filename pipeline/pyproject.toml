@@ -15,11 +15,3 @@ dev = ["pytest==9.2.0"]
 [build-system]
 requires = ["uv_build==0.13.17"]
 build-backend = "uv_build"
-
-[tool.ruff]
-line-length = 120
-
-[tool.ruff.lint]
-extend-select = ["B", "I", "RUF", "SIM", "UP", "W"]
-# Japanese line names in the data use full-width parentheses.
-allowed-confusables = ["（", "）"]

@@ -16,29 +16,53 @@ def _parser() -> argparse.ArgumentParser:
     commands = parser.add_subparsers(dest="command", required=True)
 
     def outputs(sub: argparse.ArgumentParser) -> None:
-        sub.add_argument("--dist", type=Path, default=Path("dist"), help="published output (default: dist)")
         sub.add_argument(
-            "--work", type=Path, default=Path("build/railnet"), help="intermediate files (default: build/railnet)"
+            "--dist",
+            type=Path,
+            default=Path("dist"),
+            help="published output (default: dist)",
+        )
+        sub.add_argument(
+            "--work",
+            type=Path,
+            default=Path("build/railnet"),
+            help="intermediate files (default: build/railnet)",
         )
 
-    build = commands.add_parser("build", help="extract, build the graph, write the graph files and the report")
+    build = commands.add_parser(
+        "build", help="extract, build the graph, write the graph files and the report"
+    )
     build.add_argument("input", type=Path, help="an .osm.pbf or .osm file")
     build.add_argument("--overrides", type=Path, default=Path("data/overrides.yaml"))
     build.add_argument("--no-overrides", action="store_true", help="ignore --overrides")
-    build.add_argument("--expected", type=Path, action="append", default=None, help="repeatable")
-    build.add_argument("--previous", type=Path, help="networks.json of the previous build, to compare against")
     build.add_argument(
-        "--accept-changes", action="store_true", help="report the changes from --previous without failing on them"
+        "--expected", type=Path, action="append", default=None, help="repeatable"
     )
-    build.add_argument("--max-network-change", type=float, default=DiffLimits.max_change)
+    build.add_argument(
+        "--previous",
+        type=Path,
+        help="networks.json of the previous build, to compare against",
+    )
+    build.add_argument(
+        "--accept-changes",
+        action="store_true",
+        help="report the changes from --previous without failing on them",
+    )
+    build.add_argument(
+        "--max-network-change", type=float, default=DiffLimits.max_change
+    )
     build.add_argument("--min-network-km", type=float, default=DiffLimits.min_km)
     outputs(build)
 
-    tiles = commands.add_parser("tiles", help="tile the last build, check the budget, write latest.json")
+    tiles = commands.add_parser(
+        "tiles", help="tile the last build, check the budget, write latest.json"
+    )
     tiles.add_argument("--tippecanoe", default="tippecanoe")
     outputs(tiles)
 
-    budget = commands.add_parser("budget", help="check the file-count and file-size budget of dist")
+    budget = commands.add_parser(
+        "budget", help="check the file-count and file-size budget of dist"
+    )
     outputs(budget)
 
     update = commands.add_parser(
@@ -71,11 +95,20 @@ def main(argv: list[str] | None = None) -> int:
             accept_changes=args.accept_changes,
         )
         failed = [e["name"] for e in report["expected"] if e["status"] == "fail"]
-        print(f"build {report['build_id']}: {'pass' if report['ok'] else 'FAIL'}; report in {paths.work / REPORT_MD}")
+        print(
+            f"build {report['build_id']}: {'pass' if report['ok'] else 'FAIL'}; report in {paths.work / REPORT_MD}"
+        )
         for name in failed:
             print(f"  failed: {name}", file=sys.stderr)
-        if report["previous"] and report["previous"]["failed"] and not report["previous"]["accepted"]:
-            print("  failed: network length change against the previous build", file=sys.stderr)
+        if (
+            report["previous"]
+            and report["previous"]["failed"]
+            and not report["previous"]["accepted"]
+        ):
+            print(
+                "  failed: network length change against the previous build",
+                file=sys.stderr,
+            )
         for problem in report["override_problems"]:
             print(f"  failed: override {problem}", file=sys.stderr)
         breaks = report["gauge_breaks"]

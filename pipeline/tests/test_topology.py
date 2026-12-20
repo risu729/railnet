@@ -4,7 +4,12 @@ import pytest
 from conftest import block_of_way, build_osm, rail
 
 from railnet_pipeline.graph import NEAR_MISS_M
-from railnet_pipeline.model import FLAG_FREIGHT_ONLY, FLAG_LINEAR_MOTOR, MAX_GAUGES, MAX_POWERS
+from railnet_pipeline.model import (
+    FLAG_FREIGHT_ONLY,
+    FLAG_LINEAR_MOTOR,
+    MAX_GAUGES,
+    MAX_POWERS,
+)
 
 LAT = 40.0
 C = 100  # the node where the lines meet or cross
@@ -12,7 +17,10 @@ CROSSING = {"railway": "railway_crossing"}
 
 
 def linked(build, a: int, b: int) -> bool:
-    return tuple(sorted((block_of_way(build, a), block_of_way(build, b)))) in build.graph.links
+    return (
+        tuple(sorted((block_of_way(build, a), block_of_way(build, b))))
+        in build.graph.links
+    )
 
 
 def cross_nodes(center_tags: dict[str, str] | None = None) -> dict:
@@ -27,13 +35,22 @@ def cross_nodes(center_tags: dict[str, str] | None = None) -> dict:
 
 
 def test_shared_end_joins(tmp_path):
-    build = build_osm(tmp_path / "a.osm.pbf", cross_nodes(), {11: ([1, C], rail()), 12: ([C, 2], rail())})
+    build = build_osm(
+        tmp_path / "a.osm.pbf",
+        cross_nodes(),
+        {11: ([1, C], rail()), 12: ([C, 2], rail())},
+    )
     assert block_of_way(build, 11) == block_of_way(build, 12)
 
 
 def test_force_split_cuts_an_end_to_end_join(tmp_path):
     split = [{"node": C, "force_split": True, "source": "https://example.com/x"}]
-    build = build_osm(tmp_path / "a.osm.pbf", cross_nodes(), {11: ([1, C], rail()), 12: ([C, 2], rail())}, split)
+    build = build_osm(
+        tmp_path / "a.osm.pbf",
+        cross_nodes(),
+        {11: ([1, C], rail()), 12: ([C, 2], rail())},
+        split,
+    )
     assert block_of_way(build, 11) != block_of_way(build, 12)
     assert build.graph.links == []
     assert build.override_problems == []
@@ -46,15 +63,26 @@ def test_force_split_keeps_a_through_way_unless_listed(tmp_path):
     assert len({s.block for s in kept.segments if s.way == 11}) == 1
     assert block_of_way(kept, 12) != block_of_way(kept, 11)
     assert kept.graph.links == []
-    cut = build_osm(tmp_path / "b.osm.pbf", cross_nodes(), ways, [{**split, "split_ways": [11]}])
+    cut = build_osm(
+        tmp_path / "b.osm.pbf", cross_nodes(), ways, [{**split, "split_ways": [11]}]
+    )
     assert len({s.block for s in cut.segments if s.way == 11}) == 2
     assert cut.graph.links == []
     assert cut.override_problems == []
 
 
 def test_force_split_can_cut_a_way_that_no_other_way_reaches(tmp_path):
-    split = [{"node": C, "force_split": True, "split_ways": [11], "source": "https://example.com/x"}]
-    build = build_osm(tmp_path / "a.osm.pbf", cross_nodes(), {11: ([1, C, 2], rail())}, split)
+    split = [
+        {
+            "node": C,
+            "force_split": True,
+            "split_ways": [11],
+            "source": "https://example.com/x",
+        }
+    ]
+    build = build_osm(
+        tmp_path / "a.osm.pbf", cross_nodes(), {11: ([1, C, 2], rail())}, split
+    )
     assert len({s.block for s in build.segments if s.way == 11}) == 2
 
 
@@ -77,7 +105,12 @@ def test_two_through_ways_at_a_crossing(tmp_path):
 
 
 def test_crossing_with_both_lines_split(tmp_path):
-    ways = {11: ([1, C], rail()), 12: ([C, 2], rail()), 13: ([3, C], rail()), 14: ([C, 4], rail())}
+    ways = {
+        11: ([1, C], rail()),
+        12: ([C, 2], rail()),
+        13: ([3, C], rail()),
+        14: ([C, 4], rail()),
+    }
     build = build_osm(tmp_path / "a.osm.pbf", cross_nodes(CROSSING), ways)
     assert block_of_way(build, 11) == block_of_way(build, 12)
     assert block_of_way(build, 13) == block_of_way(build, 14)
@@ -90,7 +123,11 @@ def test_crossing_bearing_is_measured_along_the_arm(tmp_path):
     """The last edge before the crossing bends by about 50 degrees, but 15 m along the
     arm the line runs straight on."""
     nodes = cross_nodes(CROSSING) | {5: (139.99998, LAT + 0.00002)}
-    ways = {11: ([1, 5, C], rail()), 12: ([C, 2], rail()), 13: ([3, C, 4], {"railway": "tram", "gauge": "1067"})}
+    ways = {
+        11: ([1, 5, C], rail()),
+        12: ([C, 2], rail()),
+        13: ([3, C, 4], {"railway": "tram", "gauge": "1067"}),
+    }
     build = build_osm(tmp_path / "a.osm.pbf", nodes, ways)
     assert block_of_way(build, 11) == block_of_way(build, 12)
     assert block_of_way(build, 13) != block_of_way(build, 11)
@@ -104,12 +141,21 @@ def test_unpaired_crossing_end_is_reported(tmp_path):
 
 
 def test_closed_way(tmp_path):
-    nodes = {1: (140.0, LAT), 2: (140.01, LAT), 3: (140.01, LAT + 0.01), 4: (140.02, LAT)}
+    nodes = {
+        1: (140.0, LAT),
+        2: (140.01, LAT),
+        3: (140.01, LAT + 0.01),
+        4: (140.02, LAT),
+    }
     loop = build_osm(tmp_path / "a.osm.pbf", nodes, {11: ([1, 2, 3, 1], rail())})
-    assert len(loop.segments) == 1 and loop.graph.nblocks == 1 and loop.graph.links == []
+    assert (
+        len(loop.segments) == 1 and loop.graph.nblocks == 1 and loop.graph.links == []
+    )
     assert loop.near_misses == []
     branched = build_osm(
-        tmp_path / "b.osm.pbf", nodes, {11: ([1, 2, 3, 1], rail()), 12: ([2, 4], rail(service="siding"))}
+        tmp_path / "b.osm.pbf",
+        nodes,
+        {11: ([1, 2, 3, 1], rail()), 12: ([2, 4], rail(service="siding"))},
     )
     assert len({s.block for s in branched.segments if s.way == 11}) == 1
     assert linked(branched, 11, 12)
@@ -117,8 +163,15 @@ def test_closed_way(tmp_path):
 
 def test_near_miss_measures_distance_to_edges(tmp_path):
     """Way 12 ends about 2 m north of the middle of an edge of way 11, far from its nodes."""
-    nodes = {1: (139.99, LAT), 2: (140.01, LAT), 3: (140.0, LAT + 0.01), 4: (140.0, LAT + 0.00002)}
-    build = build_osm(tmp_path / "a.osm.pbf", nodes, {11: ([1, 2], rail()), 12: ([3, 4], rail())})
+    nodes = {
+        1: (139.99, LAT),
+        2: (140.01, LAT),
+        3: (140.0, LAT + 0.01),
+        4: (140.0, LAT + 0.00002),
+    }
+    build = build_osm(
+        tmp_path / "a.osm.pbf", nodes, {11: ([1, 2], rail()), 12: ([3, 4], rail())}
+    )
     assert [(m.node, m.way, m.other_way) for m in build.near_misses] == [(4, 12, 11)]
     assert build.near_misses[0].distance == pytest.approx(2.22, abs=0.05)
     assert build.near_misses[0].distance <= NEAR_MISS_M
@@ -126,8 +179,15 @@ def test_near_miss_measures_distance_to_edges(tmp_path):
 
 def test_near_miss_skips_ways_that_already_join(tmp_path):
     """A 3 m stub from way 11 ends near way 11 itself: it is connected, not a near miss."""
-    nodes = {1: (139.99, LAT), 2: (140.0, LAT), 3: (140.01, LAT), 4: (140.0, LAT + 0.00003)}
-    build = build_osm(tmp_path / "a.osm.pbf", nodes, {11: ([1, 2, 3], rail()), 12: ([2, 4], rail())})
+    nodes = {
+        1: (139.99, LAT),
+        2: (140.0, LAT),
+        3: (140.01, LAT),
+        4: (140.0, LAT + 0.00003),
+    }
+    build = build_osm(
+        tmp_path / "a.osm.pbf", nodes, {11: ([1, 2, 3], rail()), 12: ([2, 4], rail())}
+    )
     assert build.near_misses == []
 
 
@@ -140,14 +200,20 @@ def test_gauge_is_not_inferred_from_rubber_tyred_or_monorail_track(tmp_path):
     }
     build = build_osm(tmp_path / "a.osm.pbf", nodes, ways)
     assert build.graph.gauge_keys(block_of_way(build, 12)) == ["unknown"]
-    steel = build_osm(tmp_path / "b.osm.pbf", nodes, {**ways, 14: ([4, 1], rail("1435"))})
+    steel = build_osm(
+        tmp_path / "b.osm.pbf", nodes, {**ways, 14: ([4, 1], rail("1435"))}
+    )
     assert steel.graph.gauge_keys(block_of_way(steel, 12)) == ["unknown"]
     assert [s.gauge_source for s in steel.segments if s.way == 12] == ["unknown"]
 
 
 def test_gauge_is_inferred_through_a_run_of_untagged_rail(tmp_path):
     nodes = {1: (140.0, LAT), 2: (140.01, LAT), 3: (140.02, LAT), 4: (140.03, LAT)}
-    ways = {11: ([1, 2], rail("1372")), 12: ([2, 3], rail(None)), 13: ([3, 4], rail(None))}
+    ways = {
+        11: ([1, 2], rail("1372")),
+        12: ([2, 3], rail(None)),
+        13: ([3, 4], rail(None)),
+    }
     build = build_osm(tmp_path / "a.osm.pbf", nodes, ways)
     assert build.graph.gauge_keys(block_of_way(build, 13)) == ["1372"]
 
@@ -174,7 +240,10 @@ def test_more_power_keys_than_the_bitmask_holds(tmp_path):
     for i in range(40):
         nodes[2 * i + 1] = (140.0, LAT + i * 0.001)
         nodes[2 * i + 2] = (140.01 + i * 0.0001, LAT + i * 0.001)
-        ways[1000 + i] = ([2 * i + 1, 2 * i + 2], rail(electrified="contact_line", voltage=str(100 + 10 * i)))
+        ways[1000 + i] = (
+            [2 * i + 1, 2 * i + 2],
+            rail(electrified="contact_line", voltage=str(100 + 10 * i)),
+        )
     nodes[100], nodes[101] = (141.0, LAT), (141.01, LAT)
     ways[2000] = ([100, 101], rail(electrified="no"))
     build = build_osm(tmp_path / "a.osm.pbf", nodes, ways)
@@ -182,7 +251,9 @@ def test_more_power_keys_than_the_bitmask_holds(tmp_path):
     assert build.graph.powers[-2:] == ["none", "unknown"]
     folded = [o for o in build.odd_powers if o.reason == "folded"]
     # 40 systems and "none", 30 bits for the systems: the ten shortest are folded.
-    assert {o.value for o in folded} == {f"dc:{100 + 10 * i}:contact_line" for i in range(10)}
+    assert {o.value for o in folded} == {
+        f"dc:{100 + 10 * i}:contact_line" for i in range(10)
+    }
     assert build.graph.power_keys(block_of_way(build, 1000)) == ["unknown"]
     assert build.graph.power_keys(block_of_way(build, 1039)) == ["dc:490:contact_line"]
 
@@ -190,12 +261,20 @@ def test_more_power_keys_than_the_bitmask_holds(tmp_path):
 def test_linear_motor_overrides(tmp_path):
     nodes = {i: (140.0 + i * 0.01, LAT) for i in range(1, 6)}
     named = rail("1435", name="リニア線")
-    ways = {11: ([1, 2], named), 12: ([2, 3], named), 13: ([3, 4], rail("1435")), 14: ([4, 5], rail("1435"))}
+    ways = {
+        11: ([1, 2], named),
+        12: ([2, 3], named),
+        13: ([3, 4], rail("1435")),
+        14: ([4, 5], rail("1435")),
+    }
     source = "https://example.com/x"
     entries = [{"name": "リニア線", "linear_motor": True, "source": source}]
     # A way that has the name but is not part of the line can be cleared.
     build = build_osm(
-        tmp_path / "a.osm.pbf", nodes, ways, [*entries, {"way": 12, "linear_motor": False, "source": source}]
+        tmp_path / "a.osm.pbf",
+        nodes,
+        ways,
+        [*entries, {"way": 12, "linear_motor": False, "source": source}],
     )
     flags = build.graph.block_flags
     assert flags[block_of_way(build, 11)] & FLAG_LINEAR_MOTOR
@@ -213,7 +292,9 @@ def test_linear_motor_overrides(tmp_path):
             {"way": 14, "linear_motor": True, "source": source},
         ],
     )
-    assert build.override_problems == ["way 11: linear_motor is already true without the override"]
+    assert build.override_problems == [
+        "way 11: linear_motor is already true without the override"
+    ]
     assert build.graph.block_flags[block_of_way(build, 14)] & FLAG_LINEAR_MOTOR
 
 
@@ -271,18 +352,25 @@ def test_label_override_names_unnamed_track(tmp_path):
         tmp_path / "a.osm.pbf",
         nodes,
         ways,
-        [{"way": 11, "label": "製鉄所構内線", "source": source}, {"way": 12, "label": "別名", "source": source}],
+        [
+            {"way": 11, "label": "製鉄所構内線", "source": source},
+            {"way": 12, "label": "別名", "source": source},
+        ],
     )
     assert build.graph.name_of(block_of_way(build, 11)) == "製鉄所構内線"
     # A way that has a name keeps it, and the label is a problem in the report.
     assert build.graph.name_of(block_of_way(build, 12)) == "臨港線"
-    assert build.override_problems == ["way 12: label is set but the way already has a name"]
+    assert build.override_problems == [
+        "way 12: label is set but the way already has a name"
+    ]
 
 
 def test_label_on_a_way_named_by_a_route_relation_is_a_problem(tmp_path):
     source = "https://www.openstreetmap.org/way/64591805"
     nodes = {1: (140.0, 40.0), 2: (140.001, 40.0)}
-    relations = {9: ([("w", 11, "")], {"type": "route", "route": "railway", "name": "A線"})}
+    relations = {
+        9: ([("w", 11, "")], {"type": "route", "route": "railway", "name": "A線"})
+    }
     build = build_osm(
         tmp_path / "a.osm.pbf",
         nodes,
@@ -291,13 +379,20 @@ def test_label_on_a_way_named_by_a_route_relation_is_a_problem(tmp_path):
         relations=relations,
     )
     assert build.graph.name_of(block_of_way(build, 11)) == "A線"
-    assert build.override_problems == ["way 11: label is set but a route=railway relation names the way"]
+    assert build.override_problems == [
+        "way 11: label is set but a route=railway relation names the way"
+    ]
 
 
 def test_label_beats_a_service_relation_name(tmp_path):
     source = "https://www.openstreetmap.org/way/64591805"
     nodes = {1: (140.0, 40.0), 2: (140.001, 40.0)}
-    relations = {9: ([("w", 11, "")], {"type": "route", "route": "train", "name": "A線 (甲 => 乙)"})}
+    relations = {
+        9: (
+            [("w", 11, "")],
+            {"type": "route", "route": "train", "name": "A線 (甲 => 乙)"},
+        )
+    }
     build = build_osm(
         tmp_path / "a.osm.pbf",
         nodes,
@@ -316,7 +411,13 @@ def test_names_prefer_route_master_and_way_name_over_service_relations(tmp_path)
     # the same relations; 13 (0.1 km) is a named siding in no relation. 14, a block of
     # its own by its gauge, is in a directional route=railway relation grouped by a
     # route_master.
-    nodes = {1: (140.0, 40.0), 2: (140.117, 40.0), 3: (140.129, 40.0), 4: (140.13, 40.0), 5: (140.2, 40.0)}
+    nodes = {
+        1: (140.0, 40.0),
+        2: (140.117, 40.0),
+        3: (140.129, 40.0),
+        4: (140.13, 40.0),
+        5: (140.2, 40.0),
+    }
     ways = {
         11: ([1, 2], rail()),
         12: ([2, 3], rail(name="甲本線")),
@@ -324,13 +425,31 @@ def test_names_prefer_route_master_and_way_name_over_service_relations(tmp_path)
         14: ([4, 5], rail(gauge="1435")),
     }
     relations = {
-        21: ([("w", 11, ""), ("w", 12, "")], {"type": "route", "route": "train", "name": "甲線（上り）"}),
-        22: ([("w", 11, ""), ("w", 12, "")], {"type": "route", "route": "train", "name": "甲線（下り）"}),
-        23: ([("w", 14, "")], {"type": "route", "route": "railway", "name": "乙線（上り）"}),
-        31: ([("r", 21, ""), ("r", 22, "")], {"type": "route_master", "route_master": "train", "name": "甲線"}),
-        32: ([("r", 23, "")], {"type": "route_master", "route_master": "railway", "name": "乙線"}),
+        21: (
+            [("w", 11, ""), ("w", 12, "")],
+            {"type": "route", "route": "train", "name": "甲線（上り）"},
+        ),
+        22: (
+            [("w", 11, ""), ("w", 12, "")],
+            {"type": "route", "route": "train", "name": "甲線（下り）"},
+        ),
+        23: (
+            [("w", 14, "")],
+            {"type": "route", "route": "railway", "name": "乙線（上り）"},
+        ),
+        31: (
+            [("r", 21, ""), ("r", 22, "")],
+            {"type": "route_master", "route_master": "train", "name": "甲線"},
+        ),
+        32: (
+            [("r", 23, "")],
+            {"type": "route_master", "route_master": "railway", "name": "乙線"},
+        ),
         # A route_master of another mode is not read.
-        33: ([("r", 21, "")], {"type": "route_master", "route_master": "bus", "name": "甲バス"}),
+        33: (
+            [("r", 21, "")],
+            {"type": "route_master", "route_master": "bus", "name": "甲バス"},
+        ),
     }
     build = build_osm(tmp_path / "a.osm.pbf", nodes, ways, relations=relations)
     by_way = {s.way: s for s in build.segments}
