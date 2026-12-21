@@ -104,7 +104,7 @@ jobs:
       - name: Install locked tools
         uses: jdx/mise-action@v5.6.2
         with:
-          version: 2026.12.13
+          version: 2026.12.14
       - name: Download the latest data build
         env:
           GH_TOKEN: ${{ github.token }}
