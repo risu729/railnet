@@ -72,7 +72,7 @@ npm のバックエンドで道具を入れる mise の設定（`npm:<package>` 
 
 ## Renovate の PR
 
-更新を誰が扱うかと毎日の確認は、handbook の [repository ownership](https://github.com/risu729/handbook/blob/main/agents/repository-ownership.md) と [daily development review](https://github.com/risu729/handbook/blob/main/agents/scheduled-tasks.md) に従う。この repo は Repos が保守するので、ここの更新はすべて Repos が扱う。
+更新を誰が扱うかと毎日の確認は、handbook の [repository ownership](https://github.com/risu729/handbook/blob/main/agents/repository-ownership.md) と [daily development review](https://github.com/risu729/handbook/blob/main/agents/scheduled-tasks.md) に従う。この repo は handbook の担当表にある Repos プロジェクトが保守するので、ここの更新はすべて Repos が扱う。
 
 Renovate の設定が許すものは Renovate が自動でマージするので、手でマージしない。メジャーの更新か、それを含むグループの PR は次のように扱う（オーナー 2026-12-20）。
 
@@ -84,7 +84,7 @@ Renovate のブランチには push せず、PR を閉じたり開き直した�
 
 [共通のプリセット][preset]（使う repo はそのリリースを固定するので、`main` と違うときは固定したタグを見る）は、タイムスタンプのあるリリースから 1 日待つ（`minimumReleaseAge`）。`risu729/**` と `@risu729/**` のパッケージは待たない。マイナー・パッチ・pin・digest・ロックファイルの保守の更新と、CalVer を使う mise 自身のすべての更新（メジャーも）を自動でマージする。Renovate はそれらに GitHub の自動マージを設定し、必須のチェックが通ると GitHub がマージする（Renovate の既定の `platformAutomerge: true`）。開いたままの Renovate の PR は、たいていチェックが失敗しているか、メジャーの更新である。
 
-Renovate の PR が失敗したら、再実行せずに根本の原因を探す。同じ更新はよく複数の repo に同時に来る（hk・oxlint・mise など共通の開発の道具）。ほかの repo の同じ更新も確かめ、原因を 1 回直し、影響を受けるすべての repo に同じ直しを入れる。原因が共通の設定の repo にあるときは、リリースが出るよう `fix:` か `feat:` のコミットでそこを直す。使う repo は、固定を上げる Renovate の更新でそれを受け取る。
+Renovate の PR が失敗したら、再実行せずに根本の原因を探す。同じ更新はよく複数の repo に同時に来る（hk・oxlint・mise など共通の開発の道具）。ほかの repo の同じ更新も確かめ、原因を 1 回直し、影響を受ける repo のうち、handbook の担当の決まりで Repos が受け持つものすべてに同じ直しを入れる。原因が共通の設定の repo にあるときは、リリースが出るよう `fix:` か `feat:` のコミットでそこを直す。使う repo は、固定を上げる Renovate の更新でそれを受け取る。
 
 [preset]: https://github.com/risu729/renovate-config/blob/main/src/default.json5
 [mise-npm-deps]: https://github.com/jdx/mise/blob/v2026.11.8/src/backend/npm.rs#L1039-L1046
