@@ -49,7 +49,7 @@
 
 ## マージ
 
-[マージ](docs/delivery.md#マージ) に従う。マージの方法は squash だけ。[関連する repo](#関連する-repo) に挙げた 8 つ以外の repo では、オーナーに言われない限り PR をマージしない。
+[マージ](docs/delivery.md#マージ) に従う。マージの方法は squash だけ。ほかの repo の PR は、handbook の [repository ownership](https://github.com/risu729/handbook/blob/main/agents/repository-ownership.md) が認めるものだけを、その repo のレビュー・CI・リリースの決まりに従ってマージする（オーナー 2026-12-20）。
 
 ## 外部の道具
 
@@ -59,7 +59,7 @@ npm のバックエンドで道具を入れる mise の設定（`npm:<package>` 
 
 ## 関連する repo
 
-次の repo は一緒に保守する。共通の設定の repo はそれぞれ別にリリースし、使う repo はリリースした版を固定し、Renovate がその固定を上げる。
+共通の設定の repo はそれぞれ別にリリースし、使う repo はリリースした版を固定し、Renovate がその固定を上げる。
 
 - [renovate-config](https://github.com/risu729/renovate-config) は Renovate のプリセットを提供する。使う repo は `.github/renovate.json` か `.github/renovate.json5` で継承する（この repo は `extends: ["github>risu729/renovate-config#<版>"]`）。
 - [hk-config](https://github.com/risu729/hk-config) は hk の `presets.pkl` と `helpers.pkl`（と `tombi.toml`）を提供する。使う repo は `hk.pkl` でタグの URL から amends・import する（`https://raw.githubusercontent.com/risu729/hk-config/v<版>/presets.pkl`）。
@@ -68,19 +68,19 @@ npm のバックエンドで道具を入れる mise の設定（`npm:<package>` 
 
 [dotfiles](https://github.com/risu729/dotfiles)・[github-notification-cleanup](https://github.com/risu729/github-notification-cleanup)・[fuyugomori](https://github.com/risu729/fuyugomori) は 3 つの共通の設定をすべて使い、wrangler-deploy-action を呼ぶ。この repo も 3 つの共通の設定を使い、デプロイで wrangler-deploy-action を呼ぶ（[デプロイ](docs/delivery.md#デプロイ)）。wrangler-deploy-action は renovate-config と hk-config を使う。共通の設定の repo も互いを使う。renovate-config は hk-config と tsconfigs を、tsconfigs は renovate-config と hk-config を、hk-config は renovate-config を使う。
 
-共通の設定の repo と wrangler-deploy-action には、この 8 つ以外にも使う repo がある。それらを変える前に、その repo の AGENTS.md に従う。
+共通の設定の repo と wrangler-deploy-action には、ほかにも使う repo がある。それらを変える前に、その repo の AGENTS.md に従う。
 
 ## Renovate の PR
 
-[関連する repo](#関連する-repo) に挙げた 8 つの repo の open な Renovate の PR を毎日確かめる。
+更新を誰が扱うかと毎日の確認は、handbook の [repository ownership](https://github.com/risu729/handbook/blob/main/agents/repository-ownership.md) と [daily development review](https://github.com/risu729/handbook/blob/main/agents/scheduled-tasks.md) に従う。この repo は Repos が保守するので、ここの更新はすべて Repos が扱う。
 
-Renovate の PR を手でマージするのは、メジャーの更新か、それを含むグループの PR で、次の条件をすべて満たすときだけ。
+Renovate の設定が許すものは Renovate が自動でマージするので、手でマージしない。メジャーの更新か、それを含むグループの PR は次のように扱う（オーナー 2026-12-20）。
 
-- この repo のコードや設定を変える必要が無い。
-- この repo が取り入れたい新しい機能を持ち込まない。
-- この repo に影響しない。たとえば、この repo が頼るコマンド・チェック・ビルドの出力の動きを変えない。
+- リリースノートと変更履歴を読み、分からないときは新しい版のソースを読む。この repo への影響を確かめる。
+- コードや設定を変える必要があるとき、または取り入れたい機能があるときは、別の PR で変える。更新と同時に入れる必要があるときは、その PR に更新も含める。
+- 変えるものが残っていなければ、[マージ](docs/delivery.md#マージ) の決まりに従ってマージする。
 
-条件はリリースノートと変更履歴から、分からないときは新しい版のソースから判断し、[マージ](docs/delivery.md#マージ) の決まりに従う。ほかの Renovate の PR は手でマージせず、Renovate の設定が許すものは Renovate が自動でマージする。メジャーの更新が条件を満たさないときは、そのためにコードを変えず、何が要るかをオーナーに伝える。
+Renovate のブランチには push せず、PR を閉じたり開き直したりもしない。rebase が要るときは Renovate に頼む。
 
 [共通のプリセット][preset]（使う repo はそのリリースを固定するので、`main` と違うときは固定したタグを見る）は、タイムスタンプのあるリリースから 1 日待つ（`minimumReleaseAge`）。`risu729/**` と `@risu729/**` のパッケージは待たない。マイナー・パッチ・pin・digest・ロックファイルの保守の更新と、CalVer を使う mise 自身のすべての更新（メジャーも）を自動でマージする。Renovate はそれらに GitHub の自動マージを設定し、必須のチェックが通ると GitHub がマージする（Renovate の既定の `platformAutomerge: true`）。開いたままの Renovate の PR は、たいていチェックが失敗しているか、メジャーの更新である。
 
