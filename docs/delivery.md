@@ -43,7 +43,7 @@ PR・ほかのブランチ・fork の実行は何もデプロイしない。最�
 2. この repo の `main` で、定期か手動で始まった最後に成功した `Data build` の実行の `dist` のアーティファクトを `dist/` に落とす（`actions: read`）。実行の head のブランチだけでは見分けられない。`main` という名前のブランチからの fork の PR は、`build-data.yml` に自分のきっかけを足して、どんなアーティファクトでも上げられる。そういう実行が無いか、アーティファクトが無いか期限切れのときは、ジョブはメッセージを出して失敗し、何もデプロイしない。`main` でデータのビルドをもう一度動かす。
 3. `mise run //apps/web:worker` を動かす。これはアセットを組み立て（`mise run //apps/web:assets`、[Web アプリ](web.md#配信)）、cf の dry run でそこから cf の Build Output（`apps/web/.cloudflare/output/v1`）を書く。
 4. 組み立てたアセットを、無料プランの上限（20,000 ファイル、1 ファイル 25 MiB）と `railnet-pipeline budget` で照らす。
-5. `risu729/wrangler-deploy-action` v4.0.1 の `dry-run` のモードで Build Output を検証する。
+5. `risu729/wrangler-deploy-action` の `dry-run` のモードで Build Output を検証する。
 6. secret `CLOUDFLARE_API_TOKEN` か変数 `CLOUDFLARE_ACCOUNT_ID` が空なら、値を出さずに失敗する。
 7. 同じ action の `production` のモードで、`production-strategy: deploy` と `deploy-triggers: 'true'` でデプロイする。`cf deploy --prebuilt` が版を公開し、action はそれがトラフィックの 100% を受けていることを確かめ、Custom Domain `railnet.takuk.me` を付けるか、変わっていないことを確かめる。
 
@@ -78,6 +78,6 @@ GitHub は 7 日使われないキャッシュを消すので、毎週のビル�
 
 エージェントは、独立したレビューが済み、その指摘とレビューのスレッドが片付き、最後の head のコミットで `CI Check` が通ったら（コードスキャンを使えるようになったら CodeQL も）、自分の PR を squash merge でマージする。マージの前に PR の説明とコメントを読む。オーナーへの未解決の問いがあればマージしない。マージを通すために repo の設定や ruleset を変えず、管理者による迂回を使わない。
 
-Renovate の PR は、共通のプリセットの自動マージでマージされる。エージェントが手でマージしてよいのは、[AGENTS.md の「Renovate の PR」](../AGENTS.md#renovate-の-pr) の条件を満たすメジャーの更新だけ。エージェントがほかのボットの PR をマージするのはオーナーに頼まれたときだけで、自分が開いていない PR に push したり、閉じたり、開き直したりしない。ただし、自分のマージした PR で要らなくなった PR は、それへのリンクを付けたコメントとともに閉じてよい。
+Renovate の PR は、共通のプリセットの自動マージでマージされる。エージェントが手でマージしてよいのは、[AGENTS.md の「Renovate の PR」](../AGENTS.md#renovate-の-pr) に従って確かめたメジャーの更新だけ。エージェントがほかのボットの PR をマージするのはオーナーに頼まれたときだけで、自分が開いていない PR に push したり、閉じたり、開き直したりしない。ただし、自分のマージした PR で要らなくなった PR は、Renovate の PR を除き、それへのリンクを付けたコメントとともに閉じてよい。
 
 中身がもう要らないブランチ（PR がマージされたか閉じられたエージェントのブランチなど）は消す。ボットのブランチと、開いている PR のブランチは決して消さない。
