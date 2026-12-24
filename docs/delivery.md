@@ -4,7 +4,7 @@
 
 ## ワークフロー
 
-- [`ci.yml`](../.github/workflows/ci.yml) は、すべての PR、main へのすべての push、手動の実行で、ロックした道具で `mise run check` を動かす。ジョブは `CI Check` の 1 つだけで、必須のステータスチェックにする想定。PR に新しい push があると古い実行を取り消す。main への push はどれも自分の実行を最後まで終える。CI は `tests/fixtures/` の合成のフィクスチャだけを使い、OpenStreetMap のデータは決して落とさない。
+- [`ci.yml`](../.github/workflows/ci.yml) は、すべての PR、main へのすべての push、手動の実行で、ロックした道具で `mise run check` を動かす。ジョブは `CI Check` の 1 つだけで、`main` の ruleset の必須のステータスチェック（[repo の設定](#repo-の設定)）。PR に新しい push があると古い実行を取り消す。main への push はどれも自分の実行を最後まで終える。CI は `tests/fixtures/` の合成のフィクスチャだけを使い、OpenStreetMap のデータは決して落とさない。
 - [`codeql.yml`](../.github/workflows/codeql.yml) は、すべての PR、main へのすべての push、毎週の実行で、`javascript-typescript`・`python`・`actions` を `security-extended` のクエリと `build-mode: none` で解析する。risu729/kogane のワークフローの日程を変えたもの。advanced setup なので、CodeQL の default setup は切ったままにする。2 つは一緒に動かせない。
 - [`build-data.yml`](../.github/workflows/build-data.yml) は、毎週と手動の実行で、OpenStreetMap からデータを作って検証する（[データのビルド](#データのビルド)）。
 - [`refresh-osm.yml`](../.github/workflows/refresh-osm.yml) は、キャッシュした日本の抽出ファイルを更新するだけで、2 回のデータのビルドの間に毎週と、手動の実行で動く（[データのビルド](#データのビルド)）。
@@ -19,7 +19,9 @@
 
 ## repo の設定
 
-この repo は 2026-12-09 に risu729/senro として作り、同じ日に公開した。オーナーは 15:17 UTC（12-10 00:17 JST）に英語の名前 railnet を選び、repo の設定で名前を変えた。GitHub は古い名前から転送する。設定（マージの方法、`main` の ruleset、Actions の権限、secret scanning）は、まだオーナーのほかの repo に揃えていない。手本は risu729/nebus の [delivery の文書](https://github.com/risu729/nebus/blob/main/docs/delivery.md) にある。変えるにはオーナーの承認が要る。
+この repo は 2026-12-09 に risu729/senro として作り、同じ日に公開した。オーナーは 15:17 UTC（12-10 00:17 JST）に英語の名前 railnet を選び、repo の設定で名前を変えた。GitHub は古い名前から転送する。設定（マージの方法、`main` の ruleset、Actions の権限、secret scanning）はオーナーのほかの repo と共通で、risu729/infra の Terraform（`github/`）が管理する。変えるときは infra に PR を出す。オーナーの承認が要る。
+
+`main` の ruleset は 2026-12-24 に足した。変更は PR からの squash merge だけで、レビューのスレッドの解決、`CI Check`、CodeQL の結果が要る。直接の push、force push、削除はできない。同じ日に GitHub の自動マージも有効にした。それまでは ruleset が無く、自動マージが CI を待てないので切っていた。オーナーは 2026-12-24 の 03:16 UTC（12:16 JST）に自動マージを、03:57 UTC（12:57 JST）に ruleset を承認した。
 
 [不具合](../.github/ISSUE_TEMPLATE/1-bug.yml)と[線路のデータの誤り](../.github/ISSUE_TEMPLATE/2-data.yml)のフォームでは `type: bug`、[要望](../.github/ISSUE_TEMPLATE/3-feature.yml)のフォームでは `type: feature` を issue に付ける。画面の不具合には `area: web`、線路のデータの誤りには `area: data` も付ける。フォームで決まらない分類は[エージェントの手順](../AGENTS.md#issue-のラベル)に従って補う。PR には分類用のラベルを付けない（2026-12-20 17:02 UTC（12-21 02:02 JST）に記録）。
 
@@ -78,7 +80,7 @@ GitHub は 7 日使われないキャッシュを消すので、毎週のビル�
 
 ## マージ
 
-エージェントは、独立したレビューが済み、その指摘とレビューのスレッドが片付き、最後の head のコミットで `CI Check` が通ったら（コードスキャンを使えるようになったら CodeQL も）、自分の PR を squash merge でマージする。マージの前に PR の説明とコメントを読む。オーナーへの未解決の問いがあればマージしない。マージを通すために repo の設定や ruleset を変えず、管理者による迂回を使わない。
+エージェントは、独立したレビューが済み、その指摘とレビューのスレッドが片付き、最後の head のコミットで `CI Check` と CodeQL が通ったら、自分の PR を squash merge でマージする。マージの前に PR の説明とコメントを読む。オーナーへの未解決の問いがあればマージしない。マージを通すために repo の設定や ruleset を変えず、管理者による迂回を使わない。
 
 Renovate の PR は、共通のプリセットの自動マージでマージされる。エージェントが手でマージしてよいのは、[AGENTS.md の「Renovate の PR」](../AGENTS.md#renovate-の-pr) に従って確かめたメジャーの更新だけ。エージェントがほかのボットの PR をマージするのはオーナーに頼まれたときだけで、自分が開いていない PR に push したり、閉じたり、開き直したりしない。ただし、自分のマージした PR で要らなくなった PR は、Renovate の PR を除き、それへのリンクを付けたコメントとともに閉じてよい。
 
