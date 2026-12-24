@@ -21,7 +21,7 @@
 
 この repo は 2026-12-09 に risu729/senro として作り、同じ日に公開した。オーナーは 15:17 UTC（12-10 00:17 JST）に英語の名前 railnet を選び、repo の設定で名前を変えた。GitHub は古い名前から転送する。設定（マージの方法、`main` の ruleset、Actions の権限、secret scanning）はオーナーのほかの repo と共通で、risu729/infra の Terraform（`github/`）が管理する。変えるときは infra に PR を出す。オーナーの承認が要る。
 
-`main` の ruleset は 2026-12-24 に足した。変更は PR からの squash merge だけで、レビューのスレッドの解決、`CI Check`、CodeQL の結果が要る。直接の push、force push、削除はできない。同じ日に GitHub の自動マージも有効にした。それまでは ruleset が無く、自動マージが CI を待てないので切っていた。
+`main` の ruleset は 2026-12-24 に足した。変更は PR からの squash merge だけで、レビューのスレッドの解決、`CI Check`、CodeQL の結果が要る。直接の push、force push、削除はできない。同じ日に GitHub の自動マージも有効にした。それまでは ruleset が無く、自動マージが CI を待てないので切っていた。オーナーは 2026-12-24 の 03:16 UTC（12:16 JST）に自動マージを、03:57 UTC（12:57 JST）に ruleset を承認した。
 
 [不具合](../.github/ISSUE_TEMPLATE/1-bug.yml)と[線路のデータの誤り](../.github/ISSUE_TEMPLATE/2-data.yml)のフォームでは `type: bug`、[要望](../.github/ISSUE_TEMPLATE/3-feature.yml)のフォームでは `type: feature` を issue に付ける。画面の不具合には `area: web`、線路のデータの誤りには `area: data` も付ける。フォームで決まらない分類は[エージェントの手順](../AGENTS.md#issue-のラベル)に従って補う。PR には分類用のラベルを付けない（2026-12-20 17:02 UTC（12-21 02:02 JST）に記録）。
 
