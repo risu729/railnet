@@ -12,6 +12,12 @@
 - PR・issue・コミット・ワークフローの実行・URL は Markdown のリンクで書き、裸の `#123`・SHA・URL にしない。SHA は短い形で書く。
 - 時刻は UTC で書き、日本時間を括弧で添える。例：`09:20 UTC（18:20 JST）`。
 
+## issue のラベル
+
+- issue の作成時に種類と該当する領域を付ける。既存の issue で不足に気づいたら、本文や関連するコードを読んで判断し、オーナーに確認せず補ってよい。既存の割り当ては残し、この repo にあるラベルだけを使う。PR には付けない。
+- 種類は `type: bug`、`type: feature`、`type: docs`、`type: refactor`、`type: task`、`type: security` から主なものを1つ選ぶ。セキュリティ上の問題には、必要に応じて具体的な種類と `type: security` を併用する。
+- 線路データや接続の誤りには `area: data`、データ処理やタイル生成には `area: pipeline`、地図の表示・操作には `area: web`、ビルドや配信には `area: ci`、依存関係には `area: dependencies` を使う。
+
 ## 決めたことは repo に残す
 
 - コード・データ・設定を変える前に [docs/README.md](docs/README.md) と、その部分を受け持つ文書を読む。[docs/connectivity.md](docs/connectivity.md) はパイプラインと Web アプリの間の約束なので、両側とこの文書を一緒に変える。

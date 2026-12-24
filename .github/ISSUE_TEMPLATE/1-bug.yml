@@ -1,7 +1,8 @@
 name: 不具合
 description: 画面の表示や動きがおかしい
 labels:
-  - bug
+  - 'type: bug'
+  - 'area: web'
 body:
   - type: textarea
     id: what

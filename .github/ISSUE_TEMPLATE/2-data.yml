@@ -1,7 +1,8 @@
 name: 線路のデータの誤り
 description: 繋がっているはずの線路が切れている、繋がっていないはずが繋がっている、軌間や電化が違う
 labels:
-  - bug
+  - 'type: bug'
+  - 'area: data'
 body:
   - type: markdown
     attributes:
