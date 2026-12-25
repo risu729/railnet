@@ -8,11 +8,12 @@ export default defineConfig({
   worker: {
     name: "railnet",
     compatibilityDate: "2026-12-01",
-    // A Custom Domain already turns workers.dev off by default (cf 1.0.0). Left unset,
-    // previewUrls is not sent and preview URLs follow the workers.dev setting; set it
-    // so that the Build Output states it.
+    // Always set this: without a route or domain in this file, cf turns workers.dev
+    // on by default (cf 1.4.0). risu729/infra manages the hostname.
+    workersDev: false,
+    // Left unset, previewUrls is not sent and preview URLs follow the workers.dev
+    // setting; set it so that the Build Output states it.
     previewUrls: false,
-    domains: ["railnet.takuk.me"],
     // assets.notFoundHandling stays at its default ("none"): a missing tile must
     // answer 404, never index.html.
   },
