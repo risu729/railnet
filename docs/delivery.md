@@ -27,7 +27,7 @@
 
 ## デプロイ
 
-Web アプリと生成したデータは、Cloudflare Workers の静的アセットとして（[ADR 0003](adr/0003-static-tiles-on-workers-assets.md)）、1 つの Worker `railnet` が Custom Domain `railnet.takuk.me` で配信する。オーナーは 2026-12-09 15:42 UTC（12-10 00:42 JST）にこのホストを選んだ。`workers.dev` とプレビューの URL は無効にしている。
+Web アプリと生成したデータは、Cloudflare Workers の静的アセットとして（[ADR 0003](adr/0003-static-tiles-on-workers-assets.md)）、1 つの Worker `railnet` が `railnet.takuk.me` で配信する。オーナーは 2026-12-09 15:42 UTC（12-10 00:42 JST）にこのホストを選んだ。ホスト名は [risu729/infra](https://github.com/risu729/infra) が管理するので、`cloudflare.config.ts` には書かない。`workers.dev` とプレビューの URL は無効にしている。
 
 ### デプロイが動くとき
 
@@ -49,13 +49,13 @@ PR・ほかのブランチ・fork の実行は何もデプロイしない。最�
 4. 組み立てたアセットを、無料プランの上限（20,000 ファイル、1 ファイル 25 MiB）と `railnet-pipeline budget` で照らす。
 5. `risu729/wrangler-deploy-action` の `dry-run` のモードで Build Output を検証する。
 6. secret `CLOUDFLARE_API_TOKEN` か変数 `CLOUDFLARE_ACCOUNT_ID` が空なら、値を出さずに失敗する。
-7. 同じ action の `production` のモードで、`production-strategy: deploy` と `deploy-triggers: 'true'` でデプロイする。`cf deploy --prebuilt` が版を公開し、action はそれがトラフィックの 100% を受けていることを確かめ、Custom Domain `railnet.takuk.me` を付けるか、変わっていないことを確かめる。
+7. 同じ action の `production` のモードで、`production-strategy: deploy` と `deploy-triggers: 'true'` でデプロイする。`cf deploy --prebuilt` が版を公開し、action はそれがトラフィックの 100% を受けていることを確かめる。`workers.dev` とプレビューの URL の設定もこのとき反映する。
 
 アプリは先端をチェックアウトするが、データは最後のデータのビルドのもので、それより古いことがある。そのため、グラフの形式（[繋がり](connectivity.md)）を変えたら、マージの直後に `main` でデータのビルドが要る。それまで、デプロイしたアプリは地図の代わりに形式のエラーを出す。
 
 ### 資格情報
 
-GitHub の Environment `production` からデプロイできるブランチは `main` だけ。Cloudflare のアカウント ID を変数 `CLOUDFLARE_ACCOUNT_ID`、デプロイ用トークンを secret `CLOUDFLARE_API_TOKEN` に登録している。トークンは [infra の PR 235](https://github.com/risu729/infra/pull/235) で定義し、[移行時の実行](https://github.com/risu729/infra/actions/runs/49508624165)で作成した。権限は Worker `railnet` の Individual Workers Editor と、Custom Domain の設定に必要な `takuk.me` ゾーンの Workers Routes Write。
+GitHub の Environment `production` からデプロイできるブランチは `main` だけ。Cloudflare のアカウント ID を変数 `CLOUDFLARE_ACCOUNT_ID`、デプロイ用トークンを secret `CLOUDFLARE_API_TOKEN` に登録している。トークンは [infra の PR 235](https://github.com/risu729/infra/pull/235) で定義し、[移行時の実行](https://github.com/risu729/infra/actions/runs/49508624165)で作成した。権限は Worker `railnet` の Individual Workers Editor と、`takuk.me` ゾーンの Workers Routes Write。
 
 ### 初回公開
 

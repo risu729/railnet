@@ -73,7 +73,7 @@
 
 ## 配信
 
-`cloudflare.config.ts` は、Cloudflare の CLI である cf（npm の `cf`、`package.json` で固定）に渡す Worker の設定で、Custom Domain `railnet.takuk.me` で配信する、アセットだけ（エントリーポイントなし）の Worker `railnet` を書いている。Custom Domain があると cf は既定で `workers.dev` を切る。`previewUrls: false` は版ごとの URL も切る。指定しないと cf はこの値を送らず、Worker は API の決めるままになる（cf 1.0.0）。`assets.notFoundHandling` は既定（`none`）のままなので、無いタイルには `index.html` ではなく 404 を返す。`public/_headers`（ビルドに写す）は、すべてのパスに `X-Content-Type-Options: nosniff` と、スクリプト・Worker・スタイルはサイトからだけ、取得はサイトと `https://tiles.openfreemap.org`（背景地図のスタイル・タイル・グリフ・スプライト）からだけを許す Content-Security-Policy を設定する。`/tiles/*` には `Content-Type: application/x-protobuf` と 1 年の immutable なキャッシュ、`/graph/*` と `/assets/*` には同じキャッシュ（パスはビルドごとに変わる）、`/latest.json` には `max-age=60, must-revalidate` を設定する。
+`cloudflare.config.ts` は、Cloudflare の CLI である cf（npm の `cf`、`package.json` で固定）に渡す Worker の設定で、アセットだけ（エントリーポイントなし）の Worker `railnet` を書いている。ホスト名 `railnet.takuk.me` は [risu729/infra](https://github.com/risu729/infra) が管理する。設定にルートも Custom Domain も無いと cf は既定で `workers.dev` を有効にするので、`workersDev: false` で切る（cf 1.4.0）。`previewUrls: false` は版ごとの URL も切る。指定しないと cf はこの値を送らず、Worker は API の決めるままになる（cf 1.0.0）。`assets.notFoundHandling` は既定（`none`）のままなので、無いタイルには `index.html` ではなく 404 を返す。`public/_headers`（ビルドに写す）は、すべてのパスに `X-Content-Type-Options: nosniff` と、スクリプト・Worker・スタイルはサイトからだけ、取得はサイトと `https://tiles.openfreemap.org`（背景地図のスタイル・タイル・グリフ・スプライト）からだけを許す Content-Security-Policy を設定する。`/tiles/*` には `Content-Type: application/x-protobuf` と 1 年の immutable なキャッシュ、`/graph/*` と `/assets/*` には同じキャッシュ（パスはビルドごとに変わる）、`/latest.json` には `max-age=60, must-revalidate` を設定する。
 
 本物のデータは次のように繋ぐ。
 
