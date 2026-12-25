@@ -76,6 +76,7 @@ Web アプリの `tsconfig.json` は、共通の [risu729/tsconfigs](https://git
 | `oxfmt` | JavaScript・TypeScript・JSON の整形 |
 | `tsc` | `apps/web` の TypeScript の型チェック（`tsc --noEmit`）。`apps/web/package.json` で固定した TypeScript（`apps/web/node_modules/.bin/tsc`）を使い、mise には `npm:typescript` を足さない。その前に隠した手順 `web-deps` が `mise --cd apps/web deps install` で `apps/web/node_modules` を入れる。hk は tsc を直接動かすので、`apps/web` のタスクの前に入れる mise の `[deps.bun]` が働かない。hk は別の実行グループの手順への `depends` を無視するので、`tsc` は選ぶ一覧の最後に置き、`web-deps` と同じグループにする |
 | `github-actions` | arbitre（pedantic。CI の `ci` プロファイルではオンラインの照会も。ワークフローと `action.yml`）、gh-actions-lock（`.github/workflows/actions.lock`） |
+| `cf-config` | `cloudflare.config.ts` に Custom Domain（`domains`）と cf が非推奨とする設定が無いこと（ast-grep） |
 | `tombi` | TOML の lint と整形。表と dotted key の順序の乱れと空のキーは tombi の既定で警告になり、lint は警告でも失敗する。tombi はスキーマのカタログを 1 日キャッシュし、キャッシュが無いか古いときはネットワークが要る |
 | `rumdl` | Markdown の lint と整形 |
 | `ryl` | ryl（YAML の lint と整形） |
