@@ -17,7 +17,7 @@ python = "3.15.3"
 uv = "0.14.0"
 # Builds the vector tiles; neither the mise registry nor aqua has it.
 "conda:tippecanoe" = "2.79.0"
-hk = "2.18.0"
+hk = "2.19.0"
 pkl = "0.33.2"
 oxlint = "1.99.0"
 "aqua:oxc-project/oxc/oxfmt" = "0.84.0"
