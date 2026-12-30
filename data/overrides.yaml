@@ -2249,30 +2249,6 @@
   force_split: true
   source: https://tetsudo-ch.com/11423499.html
   note: As node 448129789.
-- way:
-    - 180892789
-    - 180928728
-    - 180928730
-    - 180928734
-    - 180928736
-    - 180928737
-    - 180928739
-    - 180928741
-    - 180928744
-    - 183187953
-  gauge: '1435'
-  source: https://www.haisenryakuzu.net/documents/jr/shinkansen/tohoku/
-  note: >-
-    Tracks of the 東京新幹線車両センター at 田端 tagged 1067 mm. They join only one another
-    and the depot's 1435
-    mm tracks (ways 180892785, 180892790, 180928733 and 180959561), never other
-    1067 mm track, and
-    lie in the area 東京新幹線車両ベース (way 53559387). The diagram (figure 010_01) draws
-    the whole depot as
-    1435 mm 25 kV track. The real 1067 mm link at 田端 is a non-electrified
-    three-rail track (figure
-    081_03 of https://www.haisenryakuzu.net/documents/jr/east/tohoku_1/), not
-    these ways.
 - way: 502319048
   gauge: '1435'
   source: https://www.haisenryakuzu.net/documents/jr/east/tohoku_1/
