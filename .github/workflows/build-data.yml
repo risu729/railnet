@@ -45,7 +45,7 @@ jobs:
       - name: Install locked tools
         uses: jdx/mise-action@v5.8.0
         with:
-          version: 2026.12.22
+          version: 2026.12.23
       - name: Restore the Japan extract
         uses: actions/cache/restore@v6.1.0
         with:
