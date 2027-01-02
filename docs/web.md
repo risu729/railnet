@@ -95,7 +95,7 @@
 | `mise run //apps/web:worker` | アセットを組み立て、Worker の Build Output を書いて検証する |
 | `mise run //apps/web:bench` | 計算のベンチマーク（CI では動かさない） |
 | `mise run //apps/web:bench-browser` | ヘッドレスの Chrome で地図のベンチマーク（CI では動かさない） |
-| `mise run //apps/web:ci` | テスト、ビルド。`mise run check` の一部。型チェックは hk の `tsc` の手順（[開発](development.md#チェック)） |
+| `mise run //apps/web:ci` | テスト、ビルド。`mise run check` の一部。型チェックは hk の `tsrs` の手順（[開発](development.md#チェック)） |
 
 ## まだしていないこと
 

@@ -1,8 +1,8 @@
 amends
-  "package://github.com/risu729/repo-checks/releases/download/v12.2.0/repo-checks@12.2.0#/presets.pkl"
+  "package://github.com/risu729/repo-checks/releases/download/v13.0.0/repo-checks@13.0.0#/presets.pkl"
 
 import
-  "package://github.com/risu729/repo-checks/releases/download/v12.2.0/repo-checks@12.2.0#/helpers.pkl"
+  "package://github.com/risu729/repo-checks/releases/download/v13.0.0/repo-checks@13.0.0#/helpers.pkl"
 
 // Synthetic OpenStreetMap fixtures keep their exact committed bytes.
 exclude = List("**/fixtures/**")
@@ -28,11 +28,11 @@ local picked =
       "betterleaks"
       // Last, so the web-deps step below joins its run group: hk ignores `depends` on a step
       // outside the group, and a step added to `picked` goes after every picked one.
-      "tsc"
+      "tsrs"
     }),
   )
 
-local tsc = picked["tsc"] as Step
+local tsrs = picked["tsrs"] as Step
 
 steps = (picked) {
   ["ruff"] =
@@ -57,17 +57,17 @@ steps = (picked) {
         ),
       List(),
     )
-  // tsc reads apps/web/node_modules. mise's `[deps.bun]` installs it only before apps/web
-  // tasks and `mise exec` there, and hk runs tsc directly.
+  // tsrs reads apps/web/node_modules. mise's `[deps.bun]` installs it only before apps/web
+  // tasks and `mise exec` there, and hk runs tsrs directly.
   ["web-deps"] = new Step {
-    glob = tsc.glob
+    glob = tsrs.glob
     check = "mise --cd apps/web deps install"
     hide = true
   }
-  // Run apps/web's own TypeScript (package.json), which web-deps installs, instead of pinning
-  // `npm:typescript` in mise.toml a second time.
-  ["tsc"] = (tsc) {
-    check = "apps/web/node_modules/.bin/tsc --noEmit -p {{workspace_indicator}}"
+  // Run apps/web's own tsrs (package.json), which web-deps installs, instead of pinning
+  // `npm:tsrs` in mise.toml a second time.
+  ["tsrs"] = (tsrs) {
+    check = "apps/web/node_modules/.bin/tsrs --noEmit -p {{workspace_indicator}}"
     depends = List("web-deps")
   }
 }
@@ -80,7 +80,7 @@ hooks {
       ["projects"] = new Step {
         check = "mise run --continue-on-error checks"
         // `mise run` installs apps/web's dependencies too. Run after web-deps, so two bun
-        // installs never rewrite apps/web/node_modules while tsc reads it.
+        // installs never rewrite apps/web/node_modules while tsrs reads it.
         depends = List("web-deps")
       }
     }

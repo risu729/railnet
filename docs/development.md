@@ -41,9 +41,9 @@ CI の外では、`mise install` が `mise.toml` の `[hooks] postinstall` で `
 | `mise run //apps/web:test` | Web アプリの `bun test` の単体テスト |
 | `mise run //apps/web:build` | Web アプリを `apps/web/dist/` にビルドする |
 
-Web アプリの依存関係は `apps/web/bun.lock` でロックする。入れるのは `apps/web/mise.toml` の mise の deps のプロバイダー `[deps.bun]` だけで、`auto = true` により、`apps/web` のタスク（`mise run //apps/web:<task>`、`checks` から動くものも）と `mise exec` の前に `bun install --frozen-lockfile` を動かし、`bun.lock` と `package.json` が変わらず `node_modules` があるあいだは飛ばす。インストールのタスクや、タスクの中のインストールのコマンド、CI の `bun install` の手順は足さない。hk の `tsc` の前だけは、隠した手順 `web-deps`（下の表）が `mise --cd apps/web deps install` で同じプロバイダーを動かす。設定するのは既定と違う `auto` と `run`（既定は `auto = false`、`bun install`）だけ。`[deps]` は mise では実験的な機能で、ルートの `experimental = true` が要る。`apps/web/bunfig.toml` の `minimumReleaseAge = "1d"` により、bun が版を選ぶとき（`bun add`・`bun update`・ロックの作り直し）は公開から 1 日以上たった版だけを使う。共通の Renovate のプリセットが 1 日待つのと揃えている。プリセットは `@risu729/**` をリリースの直後に上げるので、`minimumReleaseAgeExcludes` で `@risu729/tsconfigs` だけを外す。
+Web アプリの依存関係は `apps/web/bun.lock` でロックする。入れるのは `apps/web/mise.toml` の mise の deps のプロバイダー `[deps.bun]` だけで、`auto = true` により、`apps/web` のタスク（`mise run //apps/web:<task>`、`checks` から動くものも）と `mise exec` の前に `bun install --frozen-lockfile` を動かし、`bun.lock` と `package.json` が変わらず `node_modules` があるあいだは飛ばす。インストールのタスクや、タスクの中のインストールのコマンド、CI の `bun install` の手順は足さない。hk の `tsrs` の前だけは、隠した手順 `web-deps`（下の表）が `mise --cd apps/web deps install` で同じプロバイダーを動かす。設定するのは既定と違う `auto` と `run`（既定は `auto = false`、`bun install`）だけ。`[deps]` は mise では実験的な機能で、ルートの `experimental = true` が要る。`apps/web/bunfig.toml` の `minimumReleaseAge = "1d"` により、bun が版を選ぶとき（`bun add`・`bun update`・ロックの作り直し）は公開から 1 日以上たった版だけを使う。共通の Renovate のプリセットが 1 日待つのと揃えている。プリセットは `@risu729/**` をリリースの直後に上げるので、`minimumReleaseAgeExcludes` で `@risu729/tsconfigs` だけを外す。
 
-Web アプリの `tsconfig.json` は、共通の [risu729/tsconfigs](https://github.com/risu729/tsconfigs) の `@risu729/tsconfigs/bundler`（`package.json` で版を固定し、Renovate が上げる）を継承し、この repo に要るもの（`target`・DOM を含む `lib`・`types`・`jsx`・`include`）だけを書く。プリセットの `incremental` が `tsc` に書かせる `*.tsbuildinfo` は Git で無視する。
+Web アプリの `tsconfig.json` は、共通の [risu729/tsconfigs](https://github.com/risu729/tsconfigs) の `@risu729/tsconfigs/bundler`（`package.json` で版を固定し、Renovate が上げる）を継承し、この repo に要るもの（`target`・DOM を含む `lib`・`types`・`jsx`・`include`）だけを書く。プリセットの `incremental` が `tsrs` に書かせる `*.tsbuildinfo` は Git で無視する。
 
 ## パイプライン
 
@@ -74,7 +74,7 @@ Web アプリの `tsconfig.json` は、共通の [risu729/tsconfigs](https://git
 | --- | --- |
 | `oxlint` | JavaScript と TypeScript の lint |
 | `oxfmt` | JavaScript・TypeScript・JSON の整形 |
-| `tsc` | `apps/web` の TypeScript の型チェック（`tsc --noEmit`）。`apps/web/package.json` で固定した TypeScript（`apps/web/node_modules/.bin/tsc`）を使い、mise には `npm:typescript` を足さない。その前に隠した手順 `web-deps` が `mise --cd apps/web deps install` で `apps/web/node_modules` を入れる。hk は tsc を直接動かすので、`apps/web` のタスクの前に入れる mise の `[deps.bun]` が働かない。hk は別の実行グループの手順への `depends` を無視するので、`tsc` は選ぶ一覧の最後に置き、`web-deps` と同じグループにする |
+| `tsrs` | `apps/web` の TypeScript の型チェック（`tsrs --noEmit`）。[tsrs](https://github.com/oxc-project/tsrs) は TypeScript 7 のコンパイラーを Rust に移植したもの。`apps/web/package.json` で固定した tsrs（`apps/web/node_modules/.bin/tsrs`）を使い、mise には `npm:tsrs` を足さない。その前に隠した手順 `web-deps` が `mise --cd apps/web deps install` で `apps/web/node_modules` を入れる。hk は tsrs を直接動かすので、`apps/web` のタスクの前に入れる mise の `[deps.bun]` が働かない。hk は別の実行グループの手順への `depends` を無視するので、`tsrs` は選ぶ一覧の最後に置き、`web-deps` と同じグループにする |
 | `github-actions` | arbitre（pedantic。CI の `ci` プロファイルではオンラインの照会も。ワークフローと `action.yml`）、gh-actions-lock（`.github/workflows/actions.lock`） |
 | `cf-config` | `cloudflare.config.ts` にホスト名（Custom Domain の `domains` と `triggers.fetch`）と cf が非推奨とする設定が無いこと（ast-grep） |
 | `tombi` | TOML の lint と整形。表と dotted key の順序の乱れと空のキーは tombi の既定で警告になり、lint は警告でも失敗する。tombi はスキーマのカタログを 1 日キャッシュし、キャッシュが無いか古いときはネットワークが要る |
